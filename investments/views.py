@@ -208,11 +208,18 @@ def set_selection(request):
     """The portfolio / broker / as-at selectors (a plain GET form posts here so the choice is remembered)."""
     profile = profile_or_404(request)
     key = f"inv_sel_{profile.pk}"
+    from .viewutil import safe_next
+
+    if request.POST.get("reset") == "1":
+        # Reset: every portfolio and broker, as at today, and the page itself with none of its filters (Financial Year, Type,
+        # Status, Search, Action, Tentative) in the address. The Period of the Overview is a saved display choice and stays.
+        request.session[key] = {"portfolio": "", "broker": "", "asat": ""}
+        from urllib.parse import urlsplit
+
+        return redirect(urlsplit(safe_next(request, reverse("investments_dashboard"))).path)
     # Transactions and Dividends have no As at box (they filter by Financial Year), so keep the date chosen on the other pages.
     asat = request.POST["asat"] if "asat" in request.POST else (request.session.get(key) or {}).get("asat", "")
     request.session[key] = {"portfolio": request.POST.get("portfolio", ""), "broker": request.POST.get("broker", ""), "asat": asat}
-    from .viewutil import safe_next
-
     target = safe_next(request, reverse("investments_dashboard"))
     if "type" in request.POST or "status" in request.POST:
         # Holdings filters ride along in the query string of the page we return to.

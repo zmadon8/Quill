@@ -139,6 +139,20 @@ class PageTests(InvTestCase):
         self.assertIn("type=fund", r["Location"])
         self.assertNotIn("bogus", r["Location"])
 
+    def test_reset_clears_the_selection_and_the_page_filters(self):
+        nxt = reverse("investments_holdings")
+        self.post("investments_set_selection", {"portfolio": str(self.portfolio.pk), "broker": str(self.zerodha.pk), "asat": "2024-01-01", "next": nxt})
+        r = self.post("investments_set_selection", {"reset": "1", "next": nxt + "?type=fund&status=all"})
+        self.assertEqual(r["Location"], nxt)
+        self.assertEqual(self.client.session[f"inv_sel_{self.profile.pk}"], {"portfolio": "", "broker": "", "asat": ""})
+        page = self.client.get(nxt).content.decode()
+        self.assertIn('form="sel-reset-form"', page)
+        self.assertIn('id="sel-reset-form"', page)
+
+    def test_the_overview_period_box_is_the_reports_size(self):
+        self.assertIn('class="period-pick"', self.client.get(reverse("investments_dashboard")).content.decode())
+        self.assertIn('class="period-pick"', self.client.get(reverse("investments_performance")).content.decode())
+
     def test_investment_page_has_refresh_price_and_edit_buttons(self):
         r = self.client.get(reverse("investments_investment", args=[self.reliance.pk]))
         self.assertContains(r, 'id="refresh-price"')

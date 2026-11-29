@@ -487,7 +487,8 @@ class ReadingScreenTests(TestCase):
             resp = self.client.get(url)
             self.assertContains(resp, 'class="breadcrumb"')
             self.assertContains(resp, '<a href="%s"' % reverse("diary_home"))
-            self.assertContains(resp, ">Index of Subjects</a>")
+            self.assertContains(resp, ">Subjects</a>")
+            self.assertNotContains(resp, ">Index of Subjects</a>")
 
     def test_subject_links_open_whole_subject_view(self):
         self.client.force_login(self.users["reader"])
