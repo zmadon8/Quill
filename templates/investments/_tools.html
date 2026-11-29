@@ -7,7 +7,7 @@
     {% else %}
     <div class="sel"><label for="sel-asat"><span>As at</span></label><input id="sel-asat" type="date" name="asat" value="{{ sel_asat|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}" onchange="this.form.submit()"></div>
     {% if card_period_choices %}{# Overview: Period sits right after As at. It belongs to the small GET form below the figures (form="ov-period-form"), because this form saves the selection. #}
-    <div class="sel"><label for="ov-period"><span>Period</span></label><select id="ov-period" name="period" form="ov-period-form" onchange="document.getElementById('ov-period-form').submit()">{% for key, label in card_period_choices %}<option value="{{ key }}"{% if key == card_period_key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="sel"><label for="ov-period"><span>Period</span></label><select id="ov-period" class="period-pick" name="period" form="ov-period-form" onchange="document.getElementById('ov-period-form').submit()">{% for key, label in card_period_choices %}<option value="{{ key }}"{% if key == card_period_key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
     {% endif %}
     {% endif %}
     {% if txn_filters %}{# Transactions: Search and Action sit in the same box and apply on change or Enter; set_selection puts them back in the page's query #}
@@ -21,6 +21,9 @@
     <div class="sel"><label for="sel-type"><span>Type</span></label><select id="sel-type" name="type" onchange="this.form.submit()">{% for key, label in kinds %}<option value="{{ key }}"{% if key == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
     <div class="sel"><label for="sel-status"><span>Status</span></label><select id="sel-status" name="status" onchange="this.form.submit()">{% for key, label in status_choices %}<option value="{{ key }}"{% if key == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
     {% endif %}
+    {# Reset belongs to its own small form (form="sel-reset-form"), so Enter in a box of this form never resets it. #}
+    <div class="sel sel-reset"><button class="btn q" type="submit" form="sel-reset-form" title="Back to All Portfolios, all brokers, today and no other filters">Reset</button></div>
   </form>
+  <form id="sel-reset-form" method="post" action="{% url 'investments_set_selection' %}" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><input type="hidden" name="reset" value="1"></form>
   <div class="status"><span id="update-status">{{ inv_status|default:"Prices are entered by hand." }}</span>{% if sel_asat and fy_choices is None %} &middot; <b>As at {{ sel_asat|date:"j M Y" }}</b>{% endif %}</div>
 </div>

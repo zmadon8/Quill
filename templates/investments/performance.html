@@ -5,7 +5,7 @@
 <h1 class="visually-hidden">Performance</h1>
 <form method="get" class="sec" style="justify-content:flex-start;gap:16px;flex-wrap:wrap;align-items:flex-end">
   <div class="sel"><span>Measure</span><select name="measure"><option value="xirr"{% if measure == "xirr" %} selected{% endif %}>XIRR (your actual trades)</option><option value="cagr"{% if measure == "cagr" %} selected{% endif %}>CAGR (the investment's own price)</option></select></div>
-  <div class="sel"><span>Period</span><select name="period">{% for k, l in periods %}<option value="{{ k }}"{% if k == period %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="sel"><span>Period</span><select name="period" class="period-pick">{% for k, l in periods %}<option value="{{ k }}"{% if k == period %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
   <div class="sel"><span>From</span><input type="date" name="from" value="{{ start|date:'Y-m-d' }}"></div><div class="sel"><span>To</span><input type="date" name="to" value="{{ end|date:'Y-m-d' }}"></div>
   {% include "investments/_held_only.html" %}
   <button class="btn q" type="submit">Show</button>
