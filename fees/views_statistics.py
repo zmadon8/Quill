@@ -16,6 +16,7 @@ from fees.pages import TEXT_TYPE, XLSX_TYPE, file_response, flag, int_or_none, j
 from fees.services import filter_options, firms, fy_options, prefs, statistics
 from fees.services.financial_year import current_financial_year
 from fees.services.heavy import heavy_operation
+from fees.services.statistics.periods import total_of
 from fees.services.statistics.projection import PROJECTED_MEASURES, project_months
 from fees.projection_charts import running_total_svg, year_columns_svg
 
@@ -150,23 +151,16 @@ def _table(stats):
     return rows
 
 
-#: Metrics that add up across periods (the Total column); ratios do not.
-_SUMMED_METRICS = frozenset(
-    ("num_appearances", "num_conferences", "num_drafts", "amount_billed", "amount_recovered",
-     "amount_received", "amount_received_plus_tds", "working_days_entered", "days_completed")
-)
-
-
 def _display_table(stats):
-    """The period table for the page: like ``_table`` but with the working-days rows and a Total per summable metric.
-    A figure entered by hand looks like any other (owner round 2026-11). The JSON endpoint keeps using ``_table``."""
+    """The period table for the page: like ``_table`` but with the working-days rows and a Total for every metric. The Total adds up
+    the counts and amounts, and works out the rates (% Recovered, Fees / Day, the per-week figures) from those totals by the same
+    formulas as each period. A figure entered by hand looks like any other (owner round 2026-11). The JSON endpoint keeps using ``_table``."""
     periods = stats["periods"]
+    totals = total_of(periods) if periods else {}
     rows = []
     for key, label, is_money in STANDARD_ROWS:
         cells = [{"value": period.get(key), "current": bool(period.get("is_current_month"))} for period in periods]
-        total = None
-        if key in _SUMMED_METRICS and periods:
-            total = sum((period.get(key) or 0 for period in periods), 0)
+        total = totals.get(key)
         rows.append({"key": key, "label": label, "money": is_money, "cells": cells, "total": total})
     return rows
 

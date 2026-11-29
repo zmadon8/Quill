@@ -47,7 +47,7 @@ from fees.services.financial_year import derive_financial_year
 from fees.services.money import round2
 from fees.services.statistics._common import FY_RE, max_fy
 
-__all__ = ["get_period_statistics", "working_days_completed", "last_30_days_start", "month_working_days"]
+__all__ = ["get_period_statistics", "working_days_completed", "last_30_days_start", "month_working_days", "total_of", "with_ratios"]
 
 _ZERO = Decimal("0")
 
@@ -209,6 +209,45 @@ def _per_week(count, working_days) -> Decimal:
     return _ZERO
 
 
+def with_ratios(period, eff_wd):
+    """Fills the derived figures of a period once its base figures are final: the per-week rates (on ``eff_wd``, the effective
+    working days), % Recovered, and Fees / Day (on ``days_completed``). Also keeps ``eff_wd`` as ``effective_working_days`` so that
+    several periods can be added up and given the same figures (the Statistics page's Total column, ``total_of``)."""
+    days_completed = period.get("days_completed") or 0
+    billed = period["amount_billed"]
+    recovered = period["amount_recovered"]
+    period["effective_working_days"] = eff_wd
+    period["appearances_per_week"] = _per_week(period["num_appearances"], eff_wd)
+    period["conferences_per_week"] = _per_week(period["num_conferences"], eff_wd)
+    period["drafts_per_week"] = _per_week(period["num_drafts"], eff_wd)
+    period["fees_per_week"] = _per_week(billed, eff_wd)
+    period["percent_recovered"] = (
+        round2((recovered / billed) * 100) if billed > 0 else _ZERO
+    )
+    period["fees_per_day"] = (
+        round2(billed / Decimal(str(days_completed))) if days_completed > 0 else _ZERO
+    )
+    return period
+
+
+#: The figures of a period that add up across periods; the rest are worked out from them (``with_ratios``).
+SUMMED_FIELDS = (
+    "num_appearances", "num_conferences", "num_drafts", "amount_billed", "amount_recovered", "amount_received",
+    "amount_received_plus_tds", "working_days_entered", "days_completed",
+)
+
+
+def total_of(periods):
+    """One period that adds up ``periods`` (the Total column): the summed figures, and the derived ones worked out from those sums by
+    the same formulas as each period (so Fees / Week is the total billed over the total effective working days, not a sum of rates)."""
+    total = {}
+    for field in SUMMED_FIELDS:
+        value = sum((p.get(field) or 0 for p in periods), 0)
+        total[field] = round2(value) if field.startswith("amount_") else value
+    eff_wd = sum((p.get("effective_working_days") or 0 for p in periods), 0)
+    return with_ratios(total, eff_wd)
+
+
 def last_30_days_start(today) -> datetime.date:
     """First day of "the last 30 days": 29 days before today, so the window is exactly 30 calendar days with today included (19 Nov -> 21 Oct; 21 Oct to 19 Nov)."""
     return today - datetime.timedelta(days=29)
@@ -362,23 +401,6 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
     def cal_year_for_fy_month(fy, cal_month):
         first = int(fy[:4])
         return first if cal_month >= 4 else first + 1
-
-    def with_ratios(period, eff_wd):
-        """Fills the derived ratios once a period's base figures are final."""
-        days_completed = period.get("days_completed") or 0
-        billed = period["amount_billed"]
-        recovered = period["amount_recovered"]
-        period["appearances_per_week"] = _per_week(period["num_appearances"], eff_wd)
-        period["conferences_per_week"] = _per_week(period["num_conferences"], eff_wd)
-        period["drafts_per_week"] = _per_week(period["num_drafts"], eff_wd)
-        period["fees_per_week"] = _per_week(billed, eff_wd)
-        period["percent_recovered"] = (
-            round2((recovered / billed) * 100) if billed > 0 else _ZERO
-        )
-        period["fees_per_day"] = (
-            round2(billed / Decimal(str(days_completed))) if days_completed > 0 else _ZERO
-        )
-        return period
 
     def month_part(fy, month):
         """One month's final period dict (overrides, extras, pro-rating applied)."""
