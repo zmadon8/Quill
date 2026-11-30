@@ -131,6 +131,7 @@ SETTINGS_KEYS = frozenset(
         "draft_memos_enabled",
         "hide_matter_name",
         "hide_matter_short_name",
+        "memos_default_all_years",
         "memo_signature_default",
         "list_default_filter",
         "export_owner_name",
@@ -333,6 +334,7 @@ def _validate_candidate(key, value):
         "draft_memos_enabled",
         "hide_matter_name",
         "hide_matter_short_name",
+        "memos_default_all_years",
         "memo_signature_default",
     ):
         return bool(value)

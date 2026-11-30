@@ -333,8 +333,10 @@ def memo_data_from_post(post):
         data[name] = parse_int(post.get(name), name.replace("_", " ").capitalize())
     for name in MEMO_RATE_FIELDS:
         data[name] = parse_decimal(post.get(name), name.replace("_", " ").capitalize()) or Decimal("0")
+    custom_off = post.get("custom_amounts_present") == "1" and post.get("custom_amounts") != "1"
     for name in MEMO_CUSTOM_FIELDS:
-        data[name] = parse_decimal(post.get(name), name.replace("_", " ").capitalize())
+        # The form showed the Enter custom amounts tick and it was left off: no custom amounts, whatever the hidden boxes hold.
+        data[name] = None if custom_off else parse_decimal(post.get(name), name.replace("_", " ").capitalize())
     # The signature box is sent (a hidden 0 before the box) only when the profile has a signature
     # image; when absent the memo keeps what it has.
     if "include_signature" in post:
@@ -439,6 +441,7 @@ SETTINGS_FLAGS = (
     "draft_memos_enabled",
     "hide_matter_name",
     "hide_matter_short_name",
+    "memos_default_all_years",
     "memo_signature_default",
 )
 #: Settings keys that are text or choices (passed through as typed; the service validates them).

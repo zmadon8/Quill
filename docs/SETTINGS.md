@@ -199,6 +199,7 @@ are noted: Opening page and Items per page are personal only (section 4.2).
 | `memo_filename_pattern` | File name pattern of every Word memo | Word documents | Per profile | Everyone in this profile |
 | `initial_financial_year` | Statistics start year | Years and statistics | Per profile | Everyone in this profile |
 | `memos_start_year` | Memos start year | Years and statistics | Per profile | Everyone in this profile |
+| `memos_default_all_years` | Memos page opens on All Years (default off: the current year, or the latest year that has memos). Applies to Memos and Draft Memos. Not in the Excel backup file (the site backup carries it) | Years and statistics | Per profile | Everyone in this profile |
 | `feebook_start_year` | Feebook start year | Years and statistics | Per profile | Everyone in this profile |
 | `User.statistics_enabled` | Statistics and Dashboard on or off, one switch for both pages and the Dashboard figures (off: neither is in the header or Home; the Dashboard address and an Opening page of Dashboard open Memos). Moved from the profile to the user (owner round 2026-11); `FeesSettings.statistics_enabled` is no longer read | Settings > Fee Register > Display | Only you | You |
 | `dashboard_kpis` | Dashboard boxes: which boxes the Dashboard shows, and in what order (moved from the Dashboard's Customise panel, owner round 2026-12) | Settings > Fee Register > Years And Statistics > Dashboard boxes (Editors) | Per profile | Everyone in this profile |

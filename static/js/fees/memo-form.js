@@ -33,8 +33,10 @@
       custom_total_fees: 0
     };
   }
+  var customBoxes = form.querySelector("[data-custom-boxes]");
   function setCustom(on, fill) {
     var auto = autoFigures();
+    if (customBoxes) { customBoxes.hidden = !on; }   // the boxes show only while "Enter custom amounts" is ticked
     CUSTOM.forEach(function (n) {
       var f = field(n);
       if (!f) { return; }

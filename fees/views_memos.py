@@ -32,8 +32,9 @@ def _list_page(request, draft_mode, template):
     filters = memo_filters(request.GET, current)
     options = filter_options.memo_options(profile, filters, draft_mode)
     if "fy" not in request.GET:
-        # No year in the link: the current year, or the newest year with rows when the current year has none.
-        chosen = filter_options.default_year(options["years"], current)
+        # No year in the link: the current year, or the newest year with rows when the current year has none; All Years when
+        # Settings > Years and statistics says the Memos page opens on All Years.
+        chosen = None if getattr(settings, "memos_default_all_years", False) else filter_options.default_year(options["years"], current)
         if chosen != filters.get("financial_year"):
             filters = {k: v for k, v in filters.items() if k != "financial_year"}
             if chosen:

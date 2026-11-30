@@ -101,6 +101,8 @@ GROUPS = (
             "SHOW_MISC",
             "SHOW_PLAINTIFF",
             "SHOW_DEFENDANT",
+            "SHOW_PLAINTIFF_TYPE",
+            "SHOW_DEFENDANT_TYPE",
             "SHOW_CLIENT",
         ),
     ),

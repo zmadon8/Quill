@@ -30,6 +30,8 @@ FLAG_ALIASES = {
     "SHOW_MISC": "IF_MISC",
     "SHOW_PLAINTIFF": "IF_PL",
     "SHOW_DEFENDANT": "IF_DEF",
+    "SHOW_PLAINTIFF_TYPE": "IF_PL_TYPE",
+    "SHOW_DEFENDANT_TYPE": "IF_DEF_TYPE",
     "SHOW_CLIENT": "IF_CLIENT",
 }
 
@@ -137,6 +139,8 @@ TAG_DOCS = {
     ),
     "SHOW_PLAINTIFF": ("Block kept when a plaintiff name has been entered", "{{#IF_PL}} ... {{/IF_PL}}"),
     "SHOW_DEFENDANT": ("Block kept when a defendant name has been entered", "{{#IF_DEF}} ... {{/IF_DEF}}"),
+    "SHOW_PLAINTIFF_TYPE": ("Block kept when a plaintiff type has been chosen or typed", "{{#IF_PL_TYPE}} ... {{/IF_PL_TYPE}}"),
+    "SHOW_DEFENDANT_TYPE": ("Block kept when a defendant type has been chosen or typed", "{{#IF_DEF_TYPE}} ... {{/IF_DEF_TYPE}}"),
     "SHOW_CLIENT": ("Block kept when Brief on Behalf of has been entered", "{{#IF_CLIENT}} ... {{/IF_CLIENT}}"),
 }
 
@@ -245,6 +249,8 @@ def _base_map(memo):
         "SHOW_MISC": show_misc,
         "SHOW_PLAINTIFF": bool(plaintiff.strip()),
         "SHOW_DEFENDANT": bool(defendant.strip()),
+        "SHOW_PLAINTIFF_TYPE": bool((memo.get("plaintiff_type") or "").strip()),
+        "SHOW_DEFENDANT_TYPE": bool((memo.get("defendant_type") or "").strip()),
         "SHOW_CLIENT": bool(client.strip()),
         "LINE_16_NUM_APPEARANCES": str(num_app) if num_app else "",
         "L16W": _count_with_noun(num_app, "Appearance", "Appearances"),
