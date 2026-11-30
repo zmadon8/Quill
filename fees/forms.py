@@ -405,6 +405,8 @@ def matter_data_from_post(post):
     has no partner), so a save can clear it."""
     defaults = {}
     for name in matter_service.MEMO_DEFAULT_FIELDS:
+        if name == "short_name" and name not in post:
+            continue   # the box is removed in Settings: keep the stored short name
         if name == "addressee_use_firm_name":
             defaults[name] = (post.get(name) or "") == "1"
         else:
@@ -416,7 +418,8 @@ def matter_data_from_post(post):
     firm = (post.get("firm_id") or "").strip()
     group = (post.get("group_id") or "").strip()
     return (
-        clean_text(post, "name", Matter, "Name"),
+        # None when the Name box is removed in Settings: the service keeps (or works out) the name.
+        clean_text(post, "name", Matter, "Name") if "name" in post else None,
         int(group) if group.isdigit() else matter_service.NO_PARTNER,
         int(firm) if firm.isdigit() else None,
         defaults,
@@ -434,6 +437,8 @@ SETTINGS_FLAGS = (
     "show_bank",
     "written_off_enabled",
     "draft_memos_enabled",
+    "hide_matter_name",
+    "hide_matter_short_name",
     "memo_signature_default",
 )
 #: Settings keys that are text or choices (passed through as typed; the service validates them).

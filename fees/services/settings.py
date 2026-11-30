@@ -129,6 +129,8 @@ SETTINGS_KEYS = frozenset(
         "show_bank",
         "written_off_enabled",
         "draft_memos_enabled",
+        "hide_matter_name",
+        "hide_matter_short_name",
         "memo_signature_default",
         "list_default_filter",
         "export_owner_name",
@@ -329,6 +331,8 @@ def _validate_candidate(key, value):
         "show_bank",
         "written_off_enabled",
         "draft_memos_enabled",
+        "hide_matter_name",
+        "hide_matter_short_name",
         "memo_signature_default",
     ):
         return bool(value)
