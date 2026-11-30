@@ -110,6 +110,8 @@ class FeesSettings(models.Model):
     # Hiding only removes the box: stored names and short names are kept. A matter saved with no name is named "Plaintiff v. Defendant".
     hide_matter_name = models.BooleanField(default=False)
     hide_matter_short_name = models.BooleanField(default=False)
+    # Owner round (2026-11): the Memos page (and Draft Memos) can open on All Years instead of the current / latest year (Settings > Years and statistics).
+    memos_default_all_years = models.BooleanField(default=False)
     # New file-name settings (requirements R-FN-1, R-FN-2).
     export_owner_name = models.CharField(max_length=80, default="Ziyad Madon")
     memo_filename_pattern = models.CharField(max_length=200, blank=True, default="")

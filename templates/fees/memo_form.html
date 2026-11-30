@@ -74,9 +74,10 @@
   </fieldset>
   <fieldset class="memo-card" data-custom-amounts>
     <legend class="sr-only">Custom amounts</legend>
-    <label class="check"><input type="checkbox" data-custom-tick> Enter custom amounts (override auto-calculation)</label>
-    <p class="muted hint">Custom amounts replace the per-line calculation above. Disabled lines are excluded; the boxes start from the auto-calculated figures and can be edited.</p>
-    <div class="memo-grid cols-2">
+    <input type="hidden" name="custom_amounts_present" value="1">
+    <label class="check"><input type="checkbox" name="custom_amounts" value="1" data-custom-tick> Enter custom amounts (override auto-calculation)</label>
+    <p class="muted hint">Tick to show the boxes. Custom amounts replace the per-line calculation above. Disabled lines are excluded; the boxes start from the auto-calculated figures and can be edited. Unticking clears them.</p>
+    <div class="memo-grid cols-2" data-custom-boxes>
       <label>Fees for appearances <input type="text" inputmode="decimal" name="custom_fees_appearances" value="{{ form.custom_fees_appearances }}"></label>
       <label>Fees for conferences <input type="text" inputmode="decimal" name="custom_fees_conferences" value="{{ form.custom_fees_conferences }}"></label>
       <label>Fees for drafts / misc <input type="text" inputmode="decimal" name="custom_fees_misc" value="{{ form.custom_fees_misc }}"></label>

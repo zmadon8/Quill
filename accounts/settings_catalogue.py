@@ -178,6 +178,8 @@ SETTINGS = (
        "Settings > {fees} > Word Documents", EVERYONE, "fees_settings", "?tab=word#pdf-export", FEES, words="pdf microsoft onedrive graph"),
     _s("fees", "Statistics, Memos and Feebook start years", "The first year each area shows in its year list.",
        "Settings > {fees} > Years And Statistics", PROFILE, "fees_settings", "?tab=years", FEES, words="financial year"),
+    _s("fees", "Memos page opens on All Years", "Off: the Memos page opens on the current year (or the latest year with memos). On: it opens on All Years.",
+       "Settings > {fees} > Years And Statistics", PROFILE, "fees_settings", "?tab=years", FEES, words="memos financial year default all years"),
     _s("fees", "Edit Statistics", "Adjust the statistics figures year by year.",
        "Settings > {fees} > Years And Statistics", PROFILE, "fees_settings", "?tab=years", FEES, words="adjustment"),
     _s("fees", "Figures (full, thousands, lacs, crores)", "Whether amounts show in full or in short figures.",
