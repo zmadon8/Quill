@@ -17,8 +17,8 @@
   <input type="hidden" name="firm_id" value="{{ form.firm_id }}">
   <fieldset class="memo-card"><legend class="sr-only">Matter</legend>
   <div class="memo-grid cols-2">
-  <label>Name <input type="text" name="name" value="{{ form.name }}" maxlength="150" required></label>
-  <label>Short name <input type="text" name="short_name" value="{{ form.short_name }}" maxlength="150"></label>
+  {% if not fees_settings.hide_matter_name %}<label>Name <span class="muted">(leave blank to use Plaintiff v. Defendant)</span> <input type="text" name="name" value="{{ form.name }}" maxlength="150"></label>{% endif %}
+  {% if not fees_settings.hide_matter_short_name %}<label>Short name <input type="text" name="short_name" value="{{ form.short_name }}" maxlength="150"></label>{% endif %}
   <label>Partner <select name="group_id"><option value="">No partner</option>{% for g in group_choices %}<option value="{{ g.pk }}"{% if form.group_id == g.pk %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></label>
   <div class="field"><label>Client <select name="client_id"><option value="">None</option>{% for c in client_choices %}<option value="{{ c.id }}"{% if form.client_id == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
     <label>or type a client's name <input type="text" name="client_new" title="The list shows the clients of this firm. Type a new client's name here to add it to this firm; a name this firm already has is reused." value="{{ form.client_new }}" maxlength="200" size="24"></label></div>

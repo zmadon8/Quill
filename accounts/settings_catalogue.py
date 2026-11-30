@@ -140,6 +140,8 @@ SETTINGS = (
     # ---- Fee Register -------------------------------------------------------------------------------------------------
     _s("fees", "Draft memos", "On: a memo can be saved as a draft, and the Memos page has Memos and Draft Memos tabs. Off: no Save as Draft button and no tabs. Cannot be switched off while the profile has a draft memo.",
        "Settings > {fees} > Memos > Draft memos", PROFILE, "fees_settings", "?tab=memos", FEES, words="drafts tab save as draft"),
+    _s("fees", "Matter form: remove Name and Short name", "Two switches. Remove Name: the matter form has no Name box, and a matter with no name is named Plaintiff v. Defendant from its party names. Remove Short name: the matter form has no Short name box.",
+       "Settings > {fees} > Memos > Matter form", PROFILE, "fees_settings", "?tab=memos", FEES, words="matter name short name plaintiff defendant hide"),
     _s("fees", "Default fees", "The fee per appearance, the fee per conference and the charge per draft a new memo starts with.",
        "Settings > {fees} > Memos > Default fees", PROFILE, "fees_settings", "?tab=memos", FEES, words="fees per appearance conference misc draft"),
     _s("fees", "Memo text defaults", "The caption, name, designation, PAN, address and bank details a new memo and the Word memo start with.",

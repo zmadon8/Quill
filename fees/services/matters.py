@@ -82,6 +82,24 @@ def validate_name(raw):
     return trimmed
 
 
+def auto_name(plaintiff_name, defendant_name):
+    """The name of a matter saved with no name: ``Plaintiff v. Defendant`` (just the one that is filled in when only one is).
+    ``""`` when both are blank. Cut to the 150-character name limit."""
+    plaintiff, defendant = (plaintiff_name or "").strip(), (defendant_name or "").strip()
+    name = f"{plaintiff} v. {defendant}" if plaintiff and defendant else plaintiff or defendant
+    return name[:MAX_MATTER_NAME].strip()
+
+
+def _name_or_auto(raw, plaintiff_name, defendant_name):
+    """The trimmed ``raw`` name; when it is blank, the Plaintiff v. Defendant name. Raises ``INVALID_MATTER_NAME`` if neither exists."""
+    if (raw or "").strip():
+        return validate_name(raw)
+    derived = auto_name(plaintiff_name, defendant_name)
+    if not derived:
+        raise FeesError("INVALID_MATTER_NAME", "Enter a matter name, or a plaintiff name and a defendant name to name it from")
+    return derived
+
+
 #: ``group_id`` meaning "no partner" (owner round 2026-11). ``update_matter`` keeps ``None`` as "unchanged", so clearing needs this.
 NO_PARTNER = "none"
 
@@ -136,7 +154,7 @@ def create_matter(profile, firm_id, group_id, name, **memo_defaults):
     the firm (``DUPLICATE_MATTER_NAME``). ``memo_defaults`` are the optional
     matter-level memo-default text fields. Returns the created ``Matter``.
     """
-    clean = validate_name(name)
+    clean = _name_or_auto(name, memo_defaults.get("plaintiff_name"), memo_defaults.get("defendant_name"))
 
     firm = Firm.objects.filter(profile=profile, pk=firm_id).first()
     if firm is None:
@@ -200,10 +218,19 @@ def update_matter(profile, matter_id, name=None, firm_id=None, group_id=None, **
             raise FeesError("FIRM_NOT_FOUND", f"Firm {target_firm_id} not found")
         _group_in_firm_or_raise(profile, target_firm_id, target_group_id)
 
+    # A blank name is the Plaintiff v. Defendant name. A matter that has no name box (it is removed in Settings) and is still named
+    # that way keeps following its parties when they change.
+    plaintiff = memo_defaults.get("plaintiff_name", matter.plaintiff_name)
+    defendant = memo_defaults.get("defendant_name", matter.defendant_name)
+    if name is None and matter.name == auto_name(matter.plaintiff_name, matter.defendant_name):
+        derived = auto_name(plaintiff, defendant)
+        if derived and derived != matter.name:
+            name = derived
+
     # Name uniqueness is always checked against the TARGET firm.
     new_name = None
     if name is not None:
-        new_name = validate_name(name)
+        new_name = _name_or_auto(name, plaintiff, defendant)
         clash_name = new_name
     elif moved:
         clash_name = matter.name

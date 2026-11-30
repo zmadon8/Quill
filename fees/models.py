@@ -106,6 +106,10 @@ class FeesSettings(models.Model):
     # Memos page and the Save as Draft button, and the Drafts address goes back to Memos. It cannot be switched off while the profile
     # has a draft memo (fees.services.settings.update_settings).
     draft_memos_enabled = models.BooleanField(default=True)
+    # Owner round (2026-11): the Name and Short name boxes of the matter form can each be removed (Settings > Memos > Matter form).
+    # Hiding only removes the box: stored names and short names are kept. A matter saved with no name is named "Plaintiff v. Defendant".
+    hide_matter_name = models.BooleanField(default=False)
+    hide_matter_short_name = models.BooleanField(default=False)
     # New file-name settings (requirements R-FN-1, R-FN-2).
     export_owner_name = models.CharField(max_length=80, default="Ziyad Madon")
     memo_filename_pattern = models.CharField(max_length=200, blank=True, default="")
