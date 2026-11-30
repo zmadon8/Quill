@@ -230,6 +230,13 @@ class CustomAmountsTickTests(WriteBase):
         script = (Path(__file__).resolve().parents[2] / "static" / "js" / "fees" / "memo-form.js").read_text()
         self.assertIn("customBoxes.hidden = !on", script)
 
+    def test_the_style_sheet_lets_the_hidden_attribute_win_over_the_grid(self):
+        # .memo-grid sets display:grid, which overrides [hidden] unless a rule says otherwise (the boxes stayed visible without it).
+        from pathlib import Path
+
+        css = (Path(__file__).resolve().parents[2] / "static" / "css" / "fees.css").read_text()
+        self.assertIn("[data-custom-boxes][hidden] { display: none; }", css)
+
     def test_ticked_custom_amounts_are_used(self):
         self.post("fees_memo_new", self.memo_post(custom_amounts_present="1", custom_amounts="1", custom_total_fees="7000"))
         self.assertEqual(self.saved().total_fees, Decimal("7000.00"))
