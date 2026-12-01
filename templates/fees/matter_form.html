@@ -138,7 +138,6 @@
   </fieldset>
   {% if can_edit %}<p class="button-bar"><a class="button" href="{% if matter %}{% url 'fees_matter_detail' matter.pk %}{% else %}{% url 'fees_firms' %}{% endif %}">Cancel</a> <button type="submit" class="primary">Save</button></p>{% endif %}
 </form>
-{% endif %}{# /document_form_layout #}
 </div>
 {% endblock %}
 {% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/party-type.js' %}"></script><script src="{% static 'js/fees/additional-details.js' %}"></script>{% endif %}{% endblock %}
