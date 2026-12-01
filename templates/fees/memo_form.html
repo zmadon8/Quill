@@ -116,33 +116,35 @@
 
       <div class="doc-fee-row" data-line="appearances">
         <div class="doc-fee-lbl">
-          Fees for <input type="text" inputmode="numeric" name="num_appearances" value="{{ form.num_appearances }}" class="doc-fee-num"> Appearance(s) on
-          <input type="text" name="dates_of_appearances" value="{{ form.dates_of_appearances }}" class="doc-fee-dates">
+          Fees for <input type="text" inputmode="numeric" name="num_appearances" value="{{ form.num_appearances }}" class="doc-fee-num" data-doc-count="appearances"> Appearance(s) on
+          <textarea name="dates_of_appearances" rows="1" class="doc-fee-dates" style="resize:vertical">{{ form.dates_of_appearances }}</textarea>
         </div>
-        <div class="doc-fee-amt" data-line-total="appearances"></div>
+        <div class="doc-fee-amt"><span class="doc-line-total" data-doc-line-total="appearances"></span></div>
       </div>
-      <div class="doc-fee-hint">(@ Rs. <input type="text" inputmode="decimal" name="fees_per_appearance" value="{{ form.fees_per_appearance }}" class="doc-fee-rate"> per appearance)</div>
+      <div class="doc-fee-hint">(@ Rs. <input type="text" inputmode="decimal" name="fees_per_appearance" value="{{ form.fees_per_appearance }}" class="doc-fee-rate" data-doc-rate="appearances"> per appearance)</div>
 
       <div class="doc-fee-row" data-line="conferences">
         <div class="doc-fee-lbl">
-          Fees for <input type="text" inputmode="numeric" name="num_conferences" value="{{ form.num_conferences }}" class="doc-fee-num"> Conference(s) on
-          <input type="text" name="dates_of_conferences" value="{{ form.dates_of_conferences }}" class="doc-fee-dates">
+          Fees for <input type="text" inputmode="numeric" name="num_conferences" value="{{ form.num_conferences }}" class="doc-fee-num" data-doc-count="conferences"> Conference(s) on
+          <textarea name="dates_of_conferences" rows="1" class="doc-fee-dates" style="resize:vertical">{{ form.dates_of_conferences }}</textarea>
         </div>
-        <div class="doc-fee-amt" data-line-total="conferences"></div>
+        <div class="doc-fee-amt"><span class="doc-line-total" data-doc-line-total="conferences"></span></div>
       </div>
-      <div class="doc-fee-hint">(@ Rs. <input type="text" inputmode="decimal" name="fees_per_conference" value="{{ form.fees_per_conference }}" class="doc-fee-rate"> per conference)</div>
+      <div class="doc-fee-hint">(@ Rs. <input type="text" inputmode="decimal" name="fees_per_conference" value="{{ form.fees_per_conference }}" class="doc-fee-rate" data-doc-rate="conferences"> per conference)</div>
 
       {% if fees_settings.statistics_enabled %}
-      <div class="memo-grid cols-3 drafts-row" style="padding:4px 0 6px;font-size:13px;color:var(--muted)">
-        <label>No. of drafts (statistics only) <input type="text" inputmode="numeric" name="num_drafts" value="{{ form.num_drafts }}" style="width:3ch;text-align:center;"></label>
+      <div class="doc-fee-row" style="border-bottom:0;padding-bottom:2px">
+        <div class="doc-fee-lbl" style="color:var(--muted);font-size:12px">
+          No. of drafts <input type="text" inputmode="numeric" name="num_drafts" value="{{ form.num_drafts }}" class="doc-fee-num"> <span style="font-style:italic">(statistics only)</span>
+        </div>
       </div>
       {% else %}<input type="hidden" name="num_drafts" value="{{ form.num_drafts }}">{% endif %}
 
       <div class="doc-fee-row" data-line="misc">
         <div class="doc-fee-lbl">
-          <input type="text" name="misc_drafting_description" value="{{ form.misc_drafting_description }}" style="flex:1;min-width:12ch;" placeholder="Drafting / misc description">
+          Fees for <textarea name="misc_drafting_description" rows="1" class="doc-fee-dates" style="resize:vertical;flex:1" placeholder="drafting / misc description">{{ form.misc_drafting_description }}</textarea>
         </div>
-        <div class="doc-fee-amt"><input type="text" inputmode="decimal" name="fees_misc_drafting" value="{{ form.fees_misc_drafting }}" style="width:8ch;text-align:right;"></div>
+        <div class="doc-fee-amt"><input type="text" inputmode="decimal" name="fees_misc_drafting" value="{{ form.fees_misc_drafting }}" style="width:13ch;text-align:right;"></div>
       </div>
 
       {# Custom amounts #}
@@ -297,4 +299,40 @@
 </form>
 {% endif %}{# /document_form_layout #}
 {% endblock %}
-{% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/party-type.js' %}"></script><script src="{% static 'js/fees/additional-details.js' %}"></script><script src="{% static 'js/fees/memo-form.js' %}"></script><script src="{% static 'js/fees/memo-picker.js' %}"></script>{% endif %}{% endblock %}
+{% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/party-type.js' %}"></script><script src="{% static 'js/fees/additional-details.js' %}"></script><script src="{% static 'js/fees/memo-form.js' %}"></script><script src="{% static 'js/fees/memo-picker.js' %}"></script>{% endif %}
+{% if fees_settings.document_form_layout and can_edit %}
+<script>
+(function () {
+  /* Live line-total calculator for the document form layout.
+     For each fee line (appearances, conferences) multiplies count × rate and
+     writes the formatted result into the [data-doc-line-total] span. */
+  function stripCommas(s) { return (s || '').replace(/,/g, ''); }
+  function fmt(n) {
+    if (!isFinite(n) || n <= 0) return '–';
+    // Indian grouping: last 3 digits, then groups of 2
+    var s = Math.round(n).toString();
+    if (s.length <= 3) return s;
+    var last3 = s.slice(-3);
+    var rest = s.slice(0, s.length - 3);
+    return rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + last3;
+  }
+  function recalc(line) {
+    var countEl = document.querySelector('[data-doc-count="' + line + '"]');
+    var rateEl  = document.querySelector('[data-doc-rate="'  + line + '"]');
+    var totalEl = document.querySelector('[data-doc-line-total="' + line + '"]');
+    if (!countEl || !rateEl || !totalEl) return;
+    var count = parseFloat(stripCommas(countEl.value)) || 0;
+    var rate  = parseFloat(stripCommas(rateEl.value))  || 0;
+    totalEl.textContent = fmt(count * rate);
+  }
+  ['appearances', 'conferences'].forEach(function (line) {
+    ['[data-doc-count="' + line + '"]', '[data-doc-rate="' + line + '"]'].forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (el) el.addEventListener('input', function () { recalc(line); });
+    });
+    recalc(line);
+  });
+}());
+</script>
+{% endif %}
+{% endblock %}
