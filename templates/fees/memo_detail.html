@@ -31,7 +31,7 @@
   <tbody>
     <tr><td>Appearances {{ memo.dates_of_appearances }}</td><td>{{ memo.num_appearances }}</td><td>{{ memo.fees_per_appearance|fees_money:money_unit }}</td><td>{{ memo.fees_appearances|fees_money:money_unit }}</td></tr>
     <tr><td>Conferences {{ memo.dates_of_conferences }}</td><td>{{ memo.num_conferences }}</td><td>{{ memo.fees_per_conference|fees_money:money_unit }}</td><td>{{ memo.fees_conferences|fees_money:money_unit }}</td></tr>
-    <tr><td>{{ memo.misc_drafting_description|default:"Miscellaneous and drafting" }} ({{ memo.num_drafts }} drafts)</td><td></td><td></td><td>{{ memo.fees_misc|fees_money:money_unit }}</td></tr>
+    <tr><td>{{ memo.misc_drafting_description|default:"Miscellaneous and drafting" }}</td><td class="money">{{ memo.num_drafts }}</td><td></td><td>{{ memo.fees_misc|fees_money:money_unit }}</td></tr>
   </tbody>
   <tfoot>
     <tr><th scope="row" colspan="3">Total fees</th><td class="money">{{ memo.total_fees|fees_money:money_unit }}</td></tr>
