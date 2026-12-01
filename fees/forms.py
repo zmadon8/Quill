@@ -443,6 +443,7 @@ SETTINGS_FLAGS = (
     "hide_matter_short_name",
     "memos_default_all_years",
     "memo_signature_default",
+    "document_form_layout",
 )
 #: Settings keys that are text or choices (passed through as typed; the service validates them).
 SETTINGS_TEXT = (
