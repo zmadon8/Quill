@@ -5,7 +5,7 @@
 {% block page_title %}{% if matter %}Edit matter{% else %}New matter{% endif %} - {{ program_label }}{% endblock %}
 {% block crumb_nav %}{% if matter %}{% url 'fees_matter_detail' matter.pk as back %}{% include "fees/_back.html" with url=back label=matter.name %}{% else %}{% url 'fees_firms' as back %}{% include "fees/_back.html" with url=back label="Firms" %}{% endif %}{% endblock %}
 {% block content %}
-{% if fees_settings.document_form_layout %}
+{% if fees_settings.document_form_layout %}<div class="doc-layout-only">{% else %}<div class="doc-layout-only" style="display:none">{% endif %}
 <h1 class="doc-hidden" aria-hidden="true">{% if matter %}Edit {{ matter.name }}{% else %}New matter{% endif %}</h1>
 {% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
 
@@ -94,7 +94,8 @@
   {% if can_edit %}<p class="button-bar"><a class="button" href="{% if matter %}{% url 'fees_matter_detail' matter.pk %}{% else %}{% url 'fees_firms' %}{% endif %}">Cancel</a> <button type="submit" class="primary">Save</button></p>{% endif %}
 </form>
 
-{% else %}
+</div>
+{% if fees_settings.document_form_layout %}<div class="std-layout-only" style="display:none">{% else %}<div class="std-layout-only">{% endif %}
 <h1>{% if matter %}Edit {{ matter.name }}{% else %}New matter{% endif %}</h1>
 {% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
 <form method="get" action="{{ request.path }}" class="filters compact" aria-label="{% if matter %}Move to another firm{% else %}Choose a firm{% endif %}">
@@ -138,5 +139,6 @@
   {% if can_edit %}<p class="button-bar"><a class="button" href="{% if matter %}{% url 'fees_matter_detail' matter.pk %}{% else %}{% url 'fees_firms' %}{% endif %}">Cancel</a> <button type="submit" class="primary">Save</button></p>{% endif %}
 </form>
 {% endif %}{# /document_form_layout #}
+</div>
 {% endblock %}
 {% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/party-type.js' %}"></script><script src="{% static 'js/fees/additional-details.js' %}"></script>{% endif %}{% endblock %}
