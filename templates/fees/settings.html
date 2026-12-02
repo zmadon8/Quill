@@ -188,12 +188,12 @@
     <h3 class="small-caps">Header labels</h3>
     <p class="setting-help">Rename any navigation item. Leave a box blank to keep the default name. {% include "_who_tag.html" with who="profile" %}</p>
     <div class="grid-3">
-      <div class="setting-row"><label>Statistics <input type="text" name="header_label_statistics" value="{{ config.header_labels.statistics|default:'' }}" maxlength="40" placeholder="Statistics"></label></div>
-      <div class="setting-row"><label>Memos <input type="text" name="header_label_memos" value="{{ config.header_labels.memos|default:'' }}" maxlength="40" placeholder="Memos"></label></div>
-      <div class="setting-row"><label>Firms <input type="text" name="header_label_firms" value="{{ config.header_labels.firms|default:'' }}" maxlength="40" placeholder="Firms"></label></div>
-      <div class="setting-row"><label>Feebook <input type="text" name="header_label_feebook" value="{{ config.header_labels.feebook|default:'' }}" maxlength="40" placeholder="Feebook"></label></div>
-      <div class="setting-row"><label>Outstanding <input type="text" name="header_label_outstanding" value="{{ config.header_labels.outstanding|default:'' }}" maxlength="40" placeholder="Outstanding"></label></div>
-      <div class="setting-row"><label>History <input type="text" name="header_label_history" value="{{ config.header_labels.history|default:'' }}" maxlength="40" placeholder="History"></label></div>
+      <div class="setting-row"><label>Statistics <input type="text" name="header_label_statistics" value="{{ config.header_labels.statistics|default:'' }}" maxlength="40" placeholder="Statistics"></label><span class="setting-help">Leave blank to keep the default name.</span></div>
+      <div class="setting-row"><label>Memos <input type="text" name="header_label_memos" value="{{ config.header_labels.memos|default:'' }}" maxlength="40" placeholder="Memos"></label><span class="setting-help">Leave blank to keep the default name.</span></div>
+      <div class="setting-row"><label>Firms <input type="text" name="header_label_firms" value="{{ config.header_labels.firms|default:'' }}" maxlength="40" placeholder="Firms"></label><span class="setting-help">Leave blank to keep the default name.</span></div>
+      <div class="setting-row"><label>Feebook <input type="text" name="header_label_feebook" value="{{ config.header_labels.feebook|default:'' }}" maxlength="40" placeholder="Feebook"></label><span class="setting-help">Leave blank to keep the default name.</span></div>
+      <div class="setting-row"><label>Outstanding <input type="text" name="header_label_outstanding" value="{{ config.header_labels.outstanding|default:'' }}" maxlength="40" placeholder="Outstanding"></label><span class="setting-help">Leave blank to keep the default name.</span></div>
+      <div class="setting-row"><label>History <input type="text" name="header_label_history" value="{{ config.header_labels.history|default:'' }}" maxlength="40" placeholder="History"></label><span class="setting-help">Leave blank to keep the default name.</span></div>
     </div>
   </fieldset>
   {% if can_edit %}<p class="section-actions"><button type="submit" class="primary">Save</button> <span class="dirty-note" data-dirty-note hidden>You have unsaved changes.</span></p>{% endif %}
