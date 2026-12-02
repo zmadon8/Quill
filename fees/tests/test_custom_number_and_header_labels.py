@@ -8,6 +8,8 @@ Two Settings features:
 * Settings > Display > "Header names" (``header_labels``). A renamed page shows its new name in the
   header bar only: the URL, the page's own heading and exports keep the default names.
 """
+import datetime
+
 from django.test import override_settings
 from django.urls import reverse
 
@@ -75,7 +77,10 @@ class CustomMemoNumberSwitchTests(UiPageBase):
         _switch_off(self.profile)
         text = self.memo_form_page("fees_memo_detail", {"memo_id": self.ids()["draft"]})
         self.assertNotIn('name="custom_memo_number"', text)
-        memo = memos.finalize_draft(self.profile, self.ids()["draft"], None)
+        draft = self.seed["draft"]
+        draft.date = datetime.date(2026, 8, 1)   # a draft needs a date before it can be finalised
+        draft.save(update_fields=["date"])
+        memo = memos.finalize_draft(self.profile, draft.pk, None)
         self.assertRegex(memo.memo_number or "", r"\d{4}-\d{2}/\d+")
 
     def test_settings_page_shows_the_switch(self):
