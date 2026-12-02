@@ -444,6 +444,7 @@ SETTINGS_FLAGS = (
     "memos_default_all_years",
     "memo_signature_default",
     "document_form_layout",
+    "custom_memo_number_enabled",
 )
 #: Settings keys that are text or choices (passed through as typed; the service validates them).
 SETTINGS_TEXT = (
@@ -495,4 +496,15 @@ def settings_data_from_post(post):
         if name in post:
             value = (post.get(name) or "").strip()
             data[name] = value or None
+    # The header-name boxes of Settings > Display: "header_label_<page key>", blank keeps the default name.
+    from fees.services.settings import HEADER_LABEL_KEYS
+
+    if any(("header_label_" + key) in post for key in HEADER_LABEL_KEYS):
+        labels = {}
+        for key in HEADER_LABEL_KEYS:
+            if ("header_label_" + key) in post:
+                name = (post.get("header_label_" + key) or "").strip()
+                if name:
+                    labels[key] = name
+        data["header_labels"] = labels
     return data

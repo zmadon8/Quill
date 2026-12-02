@@ -29,6 +29,7 @@
     {% if draft_count and config.draft_memos_enabled %}<div class="setting-row"><span class="setting-label">Draft memos: on</span>{% include "_who_tag.html" with who="profile" %}
       <span class="setting-help">This profile has {{ draft_count }} draft memo{{ draft_count|pluralize }}, so Draft memos cannot be switched off. Finalise or delete {{ draft_count|pluralize:"it,them" }} first (Memos &gt; Draft Memos).</span></div>
     {% else %}<div class="setting-row"><label><input type="hidden" name="draft_memos_enabled" value="0"><input type="checkbox" name="draft_memos_enabled" value="1"{% if config.draft_memos_enabled %} checked{% endif %}> Draft memos</label>{% include "_who_tag.html" with who="profile" %}<span class="setting-help">On: a memo can be saved as a draft (no number yet) and the Memos page has Memos and Draft Memos tabs. Off: no Save as Draft button and no tabs on the Memos page. It cannot be switched off while the profile has a draft memo.</span></div>{% endif %}
+    <div class="setting-row"><label><input type="hidden" name="custom_memo_number_enabled" value="0"><input type="checkbox" name="custom_memo_number_enabled" value="1"{% if config.custom_memo_number_enabled %} checked{% endif %}> Custom memo number</label>{% include "_who_tag.html" with who="profile" %}<span class="setting-help">On: the memo form has a "Custom" tick beside the memo number, so a number of your own can be typed when creating or editing a memo (and when numbering a draft). Off: the tick and its box are hidden and every memo takes the next automatic number. Memos already saved with a custom number keep it.</span></div>
     <h3 class="small-caps">Default fees</h3>
     <div class="grid-3">
       <div class="setting-row"><label>Fees / appearance <input type="text" inputmode="decimal" name="default_fees_per_appearance" value="{{ config.default_fees_per_appearance|fees_plain }}"></label>{% include "_who_tag.html" with who="profile" %}<span class="setting-help">The fee for one appearance on a new memo.</span></div>
@@ -182,6 +183,16 @@
       <div class="setting-row"><label>Firms and matters: show by default <select name="list_default_filter"><option value="all"{% if config.list_default_filter == "all" %} selected{% endif %}>All</option><option value="active"{% if config.list_default_filter == "active" %} selected{% endif %}>Active Only</option></select></label>{% include "_who_tag.html" with who="profile" %}<span class="setting-help">Whether the Firms and Matters lists start with everything or only active ones.</span></div>
     </div>
     <p class="setting-help">The letters after shortened figures (k, lac, cr) are chosen by each person on <a href="{% url 'my_settings' %}?tab=display">Settings &gt; Display</a>.</p>
+    <h3 class="small-caps">Header names</h3>
+    <div class="grid-2">
+      <div class="setting-row"><label>Statistics header <input type="text" name="header_label_statistics" value="{{ config.header_labels.statistics }}" maxlength="40" placeholder="Statistics"></label>{% include "_who_tag.html" with who="profile" %}</div>
+      <div class="setting-row"><label>Memos header <input type="text" name="header_label_memos" value="{{ config.header_labels.memos }}" maxlength="40" placeholder="Memos"></label>{% include "_who_tag.html" with who="profile" %}</div>
+      <div class="setting-row"><label>Firms header <input type="text" name="header_label_firms" value="{{ config.header_labels.firms }}" maxlength="40" placeholder="Firms"></label>{% include "_who_tag.html" with who="profile" %}</div>
+      <div class="setting-row"><label>Feebook header <input type="text" name="header_label_feebook" value="{{ config.header_labels.feebook }}" maxlength="40" placeholder="Feebook"></label>{% include "_who_tag.html" with who="profile" %}</div>
+      <div class="setting-row"><label>Outstanding header <input type="text" name="header_label_outstanding" value="{{ config.header_labels.outstanding }}" maxlength="40" placeholder="Outstanding"></label>{% include "_who_tag.html" with who="profile" %}</div>
+      <div class="setting-row"><label>History header <input type="text" name="header_label_history" value="{{ config.header_labels.history }}" maxlength="40" placeholder="History"></label>{% include "_who_tag.html" with who="profile" %}</div>
+    </div>
+    <p class="setting-help">The name shown in the header bar for each page. Leave a box blank to keep the default name; for example, typing "Payments" for the Feebook header shows Payments in the header bar instead. Only the header name changes: the page, its address and every export keep their own names.</p>
   </fieldset>
   {% if can_edit %}<p class="section-actions"><button type="submit" class="primary">Save</button> <span class="dirty-note" data-dirty-note hidden>You have unsaved changes.</span></p>{% endif %}
 </form>

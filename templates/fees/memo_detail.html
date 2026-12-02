@@ -51,7 +51,7 @@
 {% if can_edit and memo.is_draft %}
 <h2>Actions</h2>
 <form method="post" action="{% url 'fees_memo_finalise' memo.id %}">{% csrf_token %}
-  <label>Custom number (leave blank for the next number) <input type="text" name="custom_memo_number" maxlength="100"></label>
+  {% if fees_custom_number_on %}<label>Custom number (leave blank for the next number) <input type="text" name="custom_memo_number" maxlength="100"></label>{% endif %}
   <button type="submit">Finalise And Number This Draft</button>
 </form>
 {% endif %}

@@ -80,16 +80,27 @@ def drafts_on(settings):
     return _flag(settings, "draft_memos_enabled")
 
 
+def custom_number_on(settings):
+    """True unless the Custom memo number tick is switched off in Settings > Memos: then the "Custom" tick and its
+    number box are hidden on the memo form (creating, editing and numbering a draft). Existing memos are untouched."""
+    return _flag(settings, "custom_memo_number_enabled")
+
+
 def nav_for(request, settings):
     """The header entries for this page. The first entry is Statistics with the Dashboard as its first tab; it is left
-    out when Statistics (which covers the Dashboard) is switched off."""
+    out when Statistics (which covers the Dashboard) is switched off. A page renamed in Settings > Display shows its
+    renamed name in the header bar only."""
     match = getattr(request, "resolver_match", None)
     current = (match.url_name or "") if match else ""
+    labels = {}
+    if settings is not None:
+        raw = settings.get("header_labels") if isinstance(settings, dict) else getattr(settings, "header_labels", {})
+        labels = raw or {}
     items = []
     for key, label, url_name, prefixes in _NAV:
         if key == "statistics" and not dashboard_on(settings):
             continue
-        items.append({"url": reverse(url_name), "name": label, "on": current.startswith(prefixes)})
+        items.append({"url": reverse(url_name), "name": labels.get(key) or label, "on": current.startswith(prefixes), "key": key})
     return items
 
 
@@ -118,6 +129,9 @@ def render_page(request, template, context=None, status=200):
         # False when Written off memos is switched off in Settings: no write-off control, key or status shows anywhere.
         "fees_written_off_on": written_off_on(settings),
         "fees_drafts_on": drafts_on(settings),
+        # False when the Custom memo number tick is switched off in Settings > Memos: the "Custom" tick and its
+        # number box are hidden on the memo form. Existing memos are untouched.
+        "fees_custom_number_on": custom_number_on(settings),
         # The user's other Fee Register profiles, for the header switcher (memberships are cached, so no query).
         "fees_other_profiles": [m.profile for m in request_memberships(request, KEY_FEES)[1:]],
         # The user's saved column widths per table id, embedded in the page (one small query).

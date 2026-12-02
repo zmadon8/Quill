@@ -114,6 +114,15 @@ class FeesSettings(models.Model):
     memos_default_all_years = models.BooleanField(default=False)
     # Owner round 2026-12: memo and matter forms can be shown as a document preview (mimicking the printed memo layout).
     document_form_layout = models.BooleanField(default=False)
+    # Owner round (2026-12): when off (Settings > Memos), the "Custom" tick and its number box are hidden on the memo
+    # form (creating or editing a memo, and numbering a draft). Only the control is removed: existing memos are
+    # untouched, and a memo already carrying a custom number keeps it (an update changes the number only when a new
+    # one is typed).
+    custom_memo_number_enabled = models.BooleanField(default=True)
+    # Owner round (2026-12): per-profile rename of the header-bar labels ({"feebook": "Payments", ...}), edited in
+    # Settings > Display. Only the name in the header bar changes; the page, its address, exports and the rest of
+    # the app keep their own names.
+    header_labels = models.JSONField(default=dict, blank=True)
     # New file-name settings (requirements R-FN-1, R-FN-2).
     export_owner_name = models.CharField(max_length=80, default="Ziyad Madon")
     memo_filename_pattern = models.CharField(max_length=200, blank=True, default="")

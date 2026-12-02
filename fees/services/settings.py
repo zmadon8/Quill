@@ -65,6 +65,8 @@ __all__ = [
     "MAX_SUFFIX",
     "MAX_PARTY_TYPES",
     "MAX_PARTY_TYPE",
+    "HEADER_LABEL_KEYS",
+    "MAX_HEADER_LABEL",
     "party_type_lines",
     "party_types",
     "SETTINGS_KEYS",
@@ -145,8 +147,16 @@ SETTINGS_KEYS = frozenset(
         "defendant_types",
         "payment_modes",
         "document_form_layout",
+        "custom_memo_number_enabled",
+        "header_labels",
     )
 )
+
+#: The header-bar entries whose name a profile may rename (Settings > Display): the pages of the Fee Register.
+HEADER_LABEL_KEYS = ("statistics", "memos", "firms", "feebook", "outstanding", "history")
+#: A renamed header label is at most this many characters.
+MAX_HEADER_LABEL = 40
+
 
 #: Limits of the Plaintiff type and Defendant type lists (an entry has to fit the 100-character type column of a memo and a matter).
 MAX_PARTY_TYPES = 50
@@ -338,8 +348,11 @@ def _validate_candidate(key, value):
         "memos_default_all_years",
         "memo_signature_default",
         "document_form_layout",
+        "custom_memo_number_enabled",
     ):
         return bool(value)
+    if key == "header_labels":
+        return _header_labels(value)
     if key == "list_default_filter":
         if value not in _LIST_FILTER_CHOICES:
             raise _invalid("Invalid default list filter")
@@ -381,6 +394,23 @@ def _validate_candidate(key, value):
         return text
     # A known key with no extra rule: store the raw value.
     return value
+
+
+def _header_labels(value):
+    """The validated ``header_labels`` dict: known pages only, each name trimmed, at most 40 characters, blank dropped."""
+    if not isinstance(value, dict):
+        raise _invalid("Header names must be a list of page names")
+    labels = {}
+    for key, raw in value.items():
+        name = str(raw or "").strip()
+        if key not in HEADER_LABEL_KEYS:
+            raise _invalid(f'"{key}" is not a page whose header name can be changed')
+        if not name:
+            continue
+        if len(name) > MAX_HEADER_LABEL:
+            raise _invalid(f"A header name must be at most {MAX_HEADER_LABEL} characters")
+        labels[key] = name
+    return labels
 
 
 def _merge(settings, data):
