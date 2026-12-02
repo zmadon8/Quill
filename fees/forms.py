@@ -444,6 +444,8 @@ SETTINGS_FLAGS = (
     "memos_default_all_years",
     "memo_signature_default",
     "document_form_layout",
+    "show_page_title",
+    "custom_memo_enabled",
 )
 #: Settings keys that are text or choices (passed through as typed; the service validates them).
 SETTINGS_TEXT = (
@@ -495,4 +497,15 @@ def settings_data_from_post(post):
         if name in post:
             value = (post.get(name) or "").strip()
             data[name] = value or None
+    # Header labels: each nav key may be posted as header_label_<key>.
+    _NAV_KEYS = ("statistics", "memos", "firms", "feebook", "outstanding", "history")
+    header_labels = {}
+    any_label = False
+    for key in _NAV_KEYS:
+        field = f"header_label_{key}"
+        if field in post:
+            any_label = True
+            header_labels[key] = (post.get(field) or "").strip()
+    if any_label:
+        data["header_labels"] = header_labels
     return data

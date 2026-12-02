@@ -1,0 +1,19 @@
+{# Inline new-matter panel for the New Memo picker. Hidden by default; shown by JS when "— New Matter —" is chosen. #}
+{# party_types must be in context (passed from memo_form.html via the picker include). #}
+<div id="mp-new-matter-panel" class="picker-new-matter-panel" style="display:none" aria-label="New matter details">
+  <p class="picker-new-matter-heading">New matter</p>
+  <div class="picker-new-matter-fields">
+    <label>Plaintiff <input type="text" id="mp-nm-plaintiff" name="nm_plaintiff_name" maxlength="300" autocomplete="off"></label>
+    <label>Plaintiff type {% include "fees/_party_type.html" with name="nm_plaintiff_type" label="Plaintiff type" types=party_types.plaintiff value="" %}</label>
+    <label>Defendant <input type="text" id="mp-nm-defendant" name="nm_defendant_name" maxlength="300" autocomplete="off"></label>
+    <label>Defendant type {% include "fees/_party_type.html" with name="nm_defendant_type" label="Defendant type" types=party_types.defendant value="" %}</label>
+    <label>Name <span class="muted" style="font-size:.8em">(leave blank to use Plaintiff v. Defendant)</span> <input type="text" id="mp-nm-name" name="nm_name" maxlength="150" autocomplete="off"></label>
+    <label>Addressee <input type="text" id="mp-nm-addressee" name="nm_addressee_line1" maxlength="300" autocomplete="off"></label>
+    <label>Caption <textarea id="mp-nm-caption" name="nm_court_name" rows="2" style="resize:vertical"></textarea></label>
+  </div>
+  <p class="picker-new-matter-actions">
+    <button type="button" id="mp-new-matter-save" class="small primary">Create Matter</button>
+    <button type="button" id="mp-new-matter-cancel" class="small ghost">Cancel</button>
+    <span id="mp-new-matter-status" class="muted hint" role="status" aria-live="polite"></span>
+  </p>
+</div>

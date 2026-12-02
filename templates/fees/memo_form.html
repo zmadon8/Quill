@@ -9,9 +9,12 @@
 {% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
 {% if not memo %}
 <form method="get" action="{% url 'fees_memo_new' %}" class="filters memo-picker" id="memo-picker" data-memo-picker{% if picker.autofilled %} data-autofilled-fields="{{ picker.autofilled }}"{% endif %}
-      data-picker-url="{% url 'fees_memo_picker' %}" data-defaults-url="{% url 'fees_memo_matter_defaults' %}">
-  <label>Firm <select name="firm" id="mp-firm" data-picker-firm><option value="">Choose a firm</option>{% for f in picker.firms %}<option value="{{ f.pk }}"{% if picker.firm_id == f.pk %} selected{% endif %}>{{ f.name }}{% if f.status == 'archived' %} (archived){% endif %}</option>{% endfor %}</select></label>
-  <label>Matter <select name="matter" id="mp-matter" data-picker-matter{% if not picker.firm_id %} disabled{% endif %}><option value="">{% if picker.firm_id %}Choose a matter{% else %}Choose a firm first{% endif %}</option>{% for g in picker.matter_groups %}{% if picker.matter_groups|length > 1 %}<optgroup label="{{ g.name }}">{% endif %}{% for m in g.matters %}<option value="{{ m.pk }}"{% if form.matter_id == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}{% if m.is_archived %} (archived){% endif %}</option>{% endfor %}{% if picker.matter_groups|length > 1 %}</optgroup>{% endif %}{% endfor %}</select></label>
+      data-picker-url="{% url 'fees_memo_picker' %}" data-defaults-url="{% url 'fees_memo_matter_defaults' %}"
+      data-new-firm-url="{% url 'fees_firm_create_json' %}" data-new-matter-json-url="{% url 'fees_matter_create_json' %}">
+  <label>Firm <select name="firm" id="mp-firm" data-picker-firm><option value="">Choose a firm</option><option value="__new__">— New Firm —</option>{% for f in picker.firms %}<option value="{{ f.pk }}"{% if picker.firm_id == f.pk %} selected{% endif %}>{{ f.name }}{% if f.status == 'archived' %} (archived){% endif %}</option>{% endfor %}</select></label>
+  <div id="mp-new-firm-row" class="memo-picker-new-firm" style="display:none"><label>New firm name <input type="text" id="mp-new-firm-name" name="new_firm_name" maxlength="200" placeholder="Enter firm name" autocomplete="off"></label> <button type="button" id="mp-new-firm-save" class="small primary">Create Firm</button> <span id="mp-new-firm-status" class="muted hint" role="status" aria-live="polite"></span></div>
+  <label>Matter <select name="matter" id="mp-matter" data-picker-matter{% if not picker.firm_id %} disabled{% endif %}><option value="">{% if picker.firm_id %}Choose a matter{% else %}Choose a firm first{% endif %}</option><option value="__new__"{% if not picker.firm_id %} disabled{% endif %}>— New Matter —</option>{% for g in picker.matter_groups %}{% if picker.matter_groups|length > 1 %}<optgroup label="{{ g.name }}">{% endif %}{% for m in g.matters %}<option value="{{ m.pk }}"{% if form.matter_id == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}{% if m.is_archived %} (archived){% endif %}</option>{% endfor %}{% if picker.matter_groups|length > 1 %}</optgroup>{% endif %}{% endfor %}</select></label>
+  {% include "fees/_picker_new_matter.html" %}
   <label class="check"><input type="checkbox" name="archived" value="1" data-picker-archived{% if picker.show_archived %} checked{% endif %}> Show archived firms and matters</label>
   <noscript><button type="submit">Show matters and load defaults</button></noscript>
   <span class="muted hint" data-picker-status role="status" aria-live="polite"></span>
@@ -148,12 +151,12 @@
       </div>
 
       {# Custom amounts #}
+      {% if fees_custom_memo_on %}
       <fieldset data-custom-amounts style="border:0;padding:0;margin:0">
         <legend class="sr-only">Custom amounts</legend>
         <input type="hidden" name="custom_amounts_present" value="1">
         <div class="doc-custom">
-          <label class="check"><input type="checkbox" name="custom_amounts" value="1" data-custom-tick> Enter custom amounts</label>
-          <div class="memo-grid cols-2" data-custom-boxes style="margin-top:8px">
+          <label class="check"><input type="checkbox" name="custom_amounts" value="1" data-custom-tick> Enter custom amounts</label>          <div class="memo-grid cols-2" data-custom-boxes style="margin-top:8px">
             <label>Appearances <input type="text" inputmode="decimal" name="custom_fees_appearances" value="{{ form.custom_fees_appearances }}"></label>
             <label>Conferences <input type="text" inputmode="decimal" name="custom_fees_conferences" value="{{ form.custom_fees_conferences }}"></label>
             <label>Drafts / misc <input type="text" inputmode="decimal" name="custom_fees_misc" value="{{ form.custom_fees_misc }}"></label>
@@ -166,6 +169,7 @@
           <p class="muted">A preview. The total is worked out again when you save.</p>
         </div>
       </fieldset>
+      {% endif %}
 
       {# Total row #}
       <div class="doc-total-row" data-fee-total-row>
@@ -207,9 +211,12 @@
 {% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
 {% if not memo %}
 <form method="get" action="{% url 'fees_memo_new' %}" class="filters memo-picker" id="memo-picker" data-memo-picker{% if picker.autofilled %} data-autofilled-fields="{{ picker.autofilled }}"{% endif %}
-      data-picker-url="{% url 'fees_memo_picker' %}" data-defaults-url="{% url 'fees_memo_matter_defaults' %}">
-  <label>Firm <select name="firm" id="mp-firm" data-picker-firm><option value="">Choose a firm</option>{% for f in picker.firms %}<option value="{{ f.pk }}"{% if picker.firm_id == f.pk %} selected{% endif %}>{{ f.name }}{% if f.status == 'archived' %} (archived){% endif %}</option>{% endfor %}</select></label>
-  <label>Matter <select name="matter" id="mp-matter" data-picker-matter{% if not picker.firm_id %} disabled{% endif %}><option value="">{% if picker.firm_id %}Choose a matter{% else %}Choose a firm first{% endif %}</option>{% for g in picker.matter_groups %}{% if picker.matter_groups|length > 1 %}<optgroup label="{{ g.name }}">{% endif %}{% for m in g.matters %}<option value="{{ m.pk }}"{% if form.matter_id == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}{% if m.is_archived %} (archived){% endif %}</option>{% endfor %}{% if picker.matter_groups|length > 1 %}</optgroup>{% endif %}{% endfor %}</select></label>
+      data-picker-url="{% url 'fees_memo_picker' %}" data-defaults-url="{% url 'fees_memo_matter_defaults' %}"
+      data-new-firm-url="{% url 'fees_firm_create_json' %}" data-new-matter-json-url="{% url 'fees_matter_create_json' %}">
+  <label>Firm <select name="firm" id="mp-firm" data-picker-firm><option value="">Choose a firm</option><option value="__new__">— New Firm —</option>{% for f in picker.firms %}<option value="{{ f.pk }}"{% if picker.firm_id == f.pk %} selected{% endif %}>{{ f.name }}{% if f.status == 'archived' %} (archived){% endif %}</option>{% endfor %}</select></label>
+  <div id="mp-new-firm-row" class="memo-picker-new-firm" style="display:none"><label>New firm name <input type="text" id="mp-new-firm-name" name="new_firm_name" maxlength="200" placeholder="Enter firm name" autocomplete="off"></label> <button type="button" id="mp-new-firm-save" class="small primary">Create Firm</button> <span id="mp-new-firm-status" class="muted hint" role="status" aria-live="polite"></span></div>
+  <label>Matter <select name="matter" id="mp-matter" data-picker-matter{% if not picker.firm_id %} disabled{% endif %}><option value="">{% if picker.firm_id %}Choose a matter{% else %}Choose a firm first{% endif %}</option><option value="__new__"{% if not picker.firm_id %} disabled{% endif %}>— New Matter —</option>{% for g in picker.matter_groups %}{% if picker.matter_groups|length > 1 %}<optgroup label="{{ g.name }}">{% endif %}{% for m in g.matters %}<option value="{{ m.pk }}"{% if form.matter_id == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}{% if m.is_archived %} (archived){% endif %}</option>{% endfor %}{% if picker.matter_groups|length > 1 %}</optgroup>{% endif %}{% endfor %}</select></label>
+  {% include "fees/_picker_new_matter.html" %}
   <label class="check"><input type="checkbox" name="archived" value="1" data-picker-archived{% if picker.show_archived %} checked{% endif %}> Show archived firms and matters</label>
   <noscript><button type="submit">Show matters and load defaults</button></noscript>
   <span class="muted hint" data-picker-status role="status" aria-live="polite"></span>
@@ -272,6 +279,7 @@
       <label>Fees for misc / drafting <input type="text" inputmode="decimal" name="fees_misc_drafting" value="{{ form.fees_misc_drafting }}"></label>
     </div></div>
   </fieldset>
+  {% if fees_custom_memo_on %}
   <fieldset class="memo-card" data-custom-amounts>
     <legend class="sr-only">Custom amounts</legend>
     <input type="hidden" name="custom_amounts_present" value="1">
@@ -289,6 +297,7 @@
       <p class="muted">A preview. The total is worked out again when you save.</p>
     </div>
   </fieldset>
+  {% endif %}
   {% if can_edit %}<p class="button-bar">
     <span class="muted" data-shortcut-hint hidden>Ctrl+Enter saves.</span>
     <a class="button" href="{% if memo %}{% url 'fees_memo_detail' memo.id %}{% else %}{% url 'fees_memos' %}{% endif %}">Cancel</a>
@@ -300,7 +309,178 @@
 </form>
 </div>
 {% endblock %}
-{% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/party-type.js' %}"></script><script src="{% static 'js/fees/additional-details.js' %}"></script><script src="{% static 'js/fees/memo-form.js' %}"></script><script src="{% static 'js/fees/memo-picker.js' %}"></script>{% endif %}
+{% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/party-type.js' %}"></script><script src="{% static 'js/fees/additional-details.js' %}"></script><script src="{% static 'js/fees/memo-form.js' %}"></script><script src="{% static 'js/fees/memo-picker.js' %}"></script>
+<script>
+(function () {
+  "use strict";
+  /* New Firm / New Matter inline in the memo picker. */
+  var picker = document.querySelector("[data-memo-picker]");
+  if (!picker || !window.fetch) { return; }
+  var newFirmUrl   = picker.getAttribute("data-new-firm-url");
+  var newMatterUrl = picker.getAttribute("data-new-matter-json-url");
+  if (!newFirmUrl) { return; }
+  var firmSel   = picker.querySelector("[data-picker-firm]");
+  var matterSel = picker.querySelector("[data-picker-matter]");
+  if (!firmSel || !matterSel) { return; }
+
+  /* ---- shared helpers ---- */
+  function csrfToken() {
+    var el = document.querySelector("[name=csrfmiddlewaretoken]");
+    return el ? el.value : "";
+  }
+  function postJSON(url, params) {
+    return fetch(url, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Accept": "application/json", "X-CSRFToken": csrfToken() },
+      body: new URLSearchParams(params)
+    }).then(function (r) { return r.json(); });
+  }
+
+  /* ---- keep __new__ options after picker AJAX rebuilds the lists ---- */
+  function ensureNewOptions() {
+    if (!firmSel.querySelector('option[value="__new__"]')) {
+      var o = document.createElement("option");
+      o.value = "__new__"; o.textContent = "— New Firm —";
+      firmSel.insertBefore(o, firmSel.options[1] || null);
+    }
+    if (!matterSel.querySelector('option[value="__new__"]')) {
+      var mo = document.createElement("option");
+      mo.value = "__new__"; mo.textContent = "— New Matter —";
+      mo.disabled = matterSel.disabled;
+      matterSel.insertBefore(mo, matterSel.options[1] || null);
+    } else {
+      var ex = matterSel.querySelector('option[value="__new__"]');
+      if (ex) { ex.disabled = matterSel.disabled; }
+    }
+  }
+  if (window.MutationObserver) {
+    var obs = new MutationObserver(ensureNewOptions);
+    obs.observe(firmSel,   { childList: true });
+    obs.observe(matterSel, { childList: true, attributes: true });
+  }
+
+  /* ---- NEW FIRM ---- */
+  var newFirmRow       = document.getElementById("mp-new-firm-row");
+  var newFirmNameInput = document.getElementById("mp-new-firm-name");
+  var newFirmSaveBtn   = document.getElementById("mp-new-firm-save");
+  var newFirmStatus    = document.getElementById("mp-new-firm-status");
+
+  function sayFirm(t) { if (newFirmStatus) { newFirmStatus.textContent = t || ""; } }
+
+  firmSel.addEventListener("change", function (e) {
+    var isNew = firmSel.value === "__new__";
+    if (isNew) { e.stopImmediatePropagation(); }
+    if (newFirmRow) { newFirmRow.style.display = isNew ? "" : "none"; }
+    if (isNew && newFirmNameInput) { newFirmNameInput.focus(); }
+  }, true);
+
+  function doCreateFirm() {
+    var name = newFirmNameInput ? newFirmNameInput.value.trim() : "";
+    if (!name) { sayFirm("Enter a name for the new firm."); return; }
+    if (newFirmSaveBtn) { newFirmSaveBtn.disabled = true; }
+    sayFirm("Creating…");
+    postJSON(newFirmUrl, { name: name }).then(function (d) {
+      if (newFirmSaveBtn) { newFirmSaveBtn.disabled = false; }
+      if (!d.ok) { sayFirm(d.message || "Could not create the firm."); return; }
+      var o = document.createElement("option");
+      o.value = d.firm.id; o.textContent = d.firm.name;
+      firmSel.appendChild(o);
+      firmSel.value = d.firm.id;
+      if (newFirmRow)      { newFirmRow.style.display = "none"; }
+      if (newFirmNameInput){ newFirmNameInput.value = ""; }
+      sayFirm("");
+      firmSel.dispatchEvent(new Event("change"));
+    }).catch(function () {
+      if (newFirmSaveBtn) { newFirmSaveBtn.disabled = false; }
+      sayFirm("Could not create the firm. Check your connection.");
+    });
+  }
+  if (newFirmSaveBtn) { newFirmSaveBtn.addEventListener("click", doCreateFirm); }
+  if (newFirmNameInput) {
+    newFirmNameInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); doCreateFirm(); }
+    });
+  }
+
+  /* ---- NEW MATTER ---- */
+  var nmPanel     = document.getElementById("mp-new-matter-panel");
+  var nmSaveBtn   = document.getElementById("mp-new-matter-save");
+  var nmCancelBtn = document.getElementById("mp-new-matter-cancel");
+  var nmStatus    = document.getElementById("mp-new-matter-status");
+
+  function sayMatter(t) { if (nmStatus) { nmStatus.textContent = t || ""; } }
+
+  function showMatterPanel(show) {
+    if (!nmPanel) { return; }
+    nmPanel.style.display = show ? "" : "none";
+    if (show) {
+      nmPanel.querySelectorAll("input[type=text], textarea").forEach(function (el) { el.value = ""; });
+      nmPanel.querySelectorAll("select").forEach(function (sel) { sel.selectedIndex = 0; });
+      sayMatter("");
+      var first = nmPanel.querySelector("input[type=text]");
+      if (first) { first.focus(); }
+    }
+  }
+
+  matterSel.addEventListener("change", function (e) {
+    if (matterSel.value !== "__new__") { return; }
+    e.stopImmediatePropagation();
+    if (!newMatterUrl) { return; }
+    matterSel.value = "";
+    showMatterPanel(true);
+  }, true);
+
+  function partyChoice(prefix) {
+    var sel = nmPanel ? nmPanel.querySelector('[name="' + prefix + '_choice"]') : null;
+    var txt = nmPanel ? nmPanel.querySelector('[name="' + prefix + '_custom"]') : null;
+    if (!sel) {
+      var plain = nmPanel ? nmPanel.querySelector('[name="' + prefix + '"]') : null;
+      return plain ? plain.value.trim() : "";
+    }
+    return (sel.value === "" || sel.value === "__custom__") ? (txt ? txt.value.trim() : "") : sel.value;
+  }
+
+  function doCreateMatter() {
+    if (!newMatterUrl) { return; }
+    var firmId = firmSel.value;
+    if (!firmId || firmId === "__new__") { sayMatter("Choose a firm first."); return; }
+    function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; }
+    var params = {
+      firm_id:         firmId,
+      name:            val("mp-nm-name"),
+      plaintiff_name:  val("mp-nm-plaintiff"),
+      plaintiff_type:  partyChoice("nm_plaintiff_type"),
+      defendant_name:  val("mp-nm-defendant"),
+      defendant_type:  partyChoice("nm_defendant_type"),
+      addressee_line1: val("mp-nm-addressee"),
+      court_name:      (function () { var el = document.getElementById("mp-nm-caption"); return el ? el.value : ""; }())
+    };
+    if (nmSaveBtn) { nmSaveBtn.disabled = true; }
+    sayMatter("Creating…");
+    postJSON(newMatterUrl, params).then(function (d) {
+      if (nmSaveBtn) { nmSaveBtn.disabled = false; }
+      if (!d.ok) { sayMatter(d.message || "Could not create the matter."); return; }
+      showMatterPanel(false);
+      var o = document.createElement("option");
+      o.value = d.matter.id; o.textContent = d.matter.name;
+      matterSel.appendChild(o);
+      matterSel.value = d.matter.id;
+      matterSel.dispatchEvent(new Event("change")); /* picker.js loads defaults */
+    }).catch(function () {
+      if (nmSaveBtn) { nmSaveBtn.disabled = false; }
+      sayMatter("Could not create the matter. Check your connection.");
+    });
+  }
+  if (nmSaveBtn)   { nmSaveBtn.addEventListener("click", doCreateMatter); }
+  if (nmCancelBtn) { nmCancelBtn.addEventListener("click", function () { showMatterPanel(false); matterSel.value = ""; }); }
+  if (nmPanel) {
+    nmPanel.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") { e.preventDefault(); doCreateMatter(); }
+    });
+  }
+}());
+</script>
+{% endif %}
 {% if fees_settings.document_form_layout and can_edit %}
 <script>
 (function () {

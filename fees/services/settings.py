@@ -145,6 +145,9 @@ SETTINGS_KEYS = frozenset(
         "defendant_types",
         "payment_modes",
         "document_form_layout",
+        "show_page_title",
+        "custom_memo_enabled",
+        "header_labels",
     )
 )
 
@@ -338,8 +341,24 @@ def _validate_candidate(key, value):
         "memos_default_all_years",
         "memo_signature_default",
         "document_form_layout",
+        "show_page_title",
+        "custom_memo_enabled",
     ):
         return bool(value)
+    if key == "header_labels":
+        if not isinstance(value, dict):
+            raise _invalid("Header labels must be a dictionary")
+        clean = {}
+        allowed = {"statistics", "memos", "firms", "feebook", "outstanding", "history"}
+        for k, v in value.items():
+            if k not in allowed:
+                raise _invalid(f"Unknown nav key: {k}")
+            text = str(v).strip()
+            if len(text) > 40:
+                raise _invalid("Each header label must be at most 40 characters")
+            if text:
+                clean[k] = text
+        return clean
     if key == "list_default_filter":
         if value not in _LIST_FILTER_CHOICES:
             raise _invalid("Invalid default list filter")

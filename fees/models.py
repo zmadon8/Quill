@@ -114,6 +114,12 @@ class FeesSettings(models.Model):
     memos_default_all_years = models.BooleanField(default=False)
     # Owner round 2026-12: memo and matter forms can be shown as a document preview (mimicking the printed memo layout).
     document_form_layout = models.BooleanField(default=False)
+    # Settings > Display: show the page name (Memos, Feebook, etc.) as a title below the header bar.
+    show_page_title = models.BooleanField(default=False)
+    # Settings > Memos: when off, the "Enter custom amounts" checkbox is hidden on the memo form (existing memos are unaffected).
+    custom_memo_enabled = models.BooleanField(default=True)
+    # Settings > Display: per-profile rename of nav / page header labels ({"memos": "Bills", "feebook": "Payments", ...}).
+    header_labels = models.JSONField(default=dict, blank=True)
     # New file-name settings (requirements R-FN-1, R-FN-2).
     export_owner_name = models.CharField(max_length=80, default="Ziyad Madon")
     memo_filename_pattern = models.CharField(max_length=200, blank=True, default="")

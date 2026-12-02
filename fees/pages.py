@@ -42,14 +42,17 @@ _NAV = (
     ("history", "History", "fees_history", ("fees_history",)),
 )
 
+#: Default display labels for each nav key (used when header_labels has no override).
+_NAV_DEFAULTS = {key: label for key, label, *_ in _NAV}
 
-def _flag(settings, name):
-    """A switch read from a ``FeesSettings`` row, an unsaved defaults row or a settings dict; on when unknown."""
+
+def _flag(settings, name, default=True):
+    """A switch read from a ``FeesSettings`` row, an unsaved defaults row or a settings dict; falls back to ``default`` when unknown."""
     if settings is None:
-        return True
+        return default
     if isinstance(settings, dict):
-        return bool(settings.get(name, True))
-    return bool(getattr(settings, name, True))
+        return bool(settings.get(name, default))
+    return bool(getattr(settings, name, default))
 
 
 def dashboard_on(settings):
@@ -85,11 +88,16 @@ def nav_for(request, settings):
     out when Statistics (which covers the Dashboard) is switched off."""
     match = getattr(request, "resolver_match", None)
     current = (match.url_name or "") if match else ""
+    labels = {}
+    if settings is not None:
+        raw = settings.get("header_labels") if isinstance(settings, dict) else getattr(settings, "header_labels", {})
+        labels = raw or {}
     items = []
-    for key, label, url_name, prefixes in _NAV:
+    for key, default_label, url_name, prefixes in _NAV:
         if key == "statistics" and not dashboard_on(settings):
             continue
-        items.append({"url": reverse(url_name), "name": label, "on": current.startswith(prefixes)})
+        label = labels.get(key) or default_label
+        items.append({"url": reverse(url_name), "name": label, "on": current.startswith(prefixes), "key": key})
     return items
 
 
@@ -118,6 +126,10 @@ def render_page(request, template, context=None, status=200):
         # False when Written off memos is switched off in Settings: no write-off control, key or status shows anywhere.
         "fees_written_off_on": written_off_on(settings),
         "fees_drafts_on": drafts_on(settings),
+        # True when Settings > Display > Show page title is on: show the page name below the header bar.
+        "fees_show_page_title": _flag(settings, "show_page_title", default=False),
+        # False when Settings > Memos > Custom memo is switched off: the "Enter custom amounts" checkbox is hidden.
+        "fees_custom_memo_on": _flag(settings, "custom_memo_enabled", default=True),
         # The user's other Fee Register profiles, for the header switcher (memberships are cached, so no query).
         "fees_other_profiles": [m.profile for m in request_memberships(request, KEY_FEES)[1:]],
         # The user's saved column widths per table id, embedded in the page (one small query).

@@ -174,3 +174,47 @@ def matter_archive(request, matter_id):
         matters.archive_matter(profile, matter_id)
         messages.success(request, "Matter archived.")
     return redirect("fees_matter_detail", matter_id=matter_id)
+
+
+# ---------------------------------------------------------------------------
+# JSON endpoint: create a matter from the New Memo picker (inline, no page navigation)
+# ---------------------------------------------------------------------------
+
+@fees_read_write
+@handle_fees_errors(json=True)
+@require_POST
+def matter_create_json(request):
+    """JSON: create a new matter from the memo picker without leaving the page.
+
+    POST: ``firm_id``, optional ``name``, ``plaintiff_name``, ``plaintiff_type``,
+    ``defendant_name``, ``defendant_type``, ``addressee_line1``, ``court_name``.
+    Returns ``{ok, matter: {id, name, firm_id}}``.
+    """
+    from fees.pages import json_ok
+    from fees.models import Matter as MatterModel
+    from fees.services.matters import NO_PARTNER
+
+    profile, _settings = scope.context(request)
+
+    firm_id = int_or_none(request.POST.get("firm_id"))
+    if firm_id is None:
+        raise FeesError("INVALID_MATTER", "Choose a firm first.")
+
+    defaults = {}
+    for field in MEMO_DEFAULT_FIELDS:
+        if field in ("notes", "short_name", "addressee_use_firm_name"):
+            continue
+        value = (request.POST.get(field) or "").replace("\r\n", "\n")
+        # Enforce the model field's max_length where applicable
+        try:
+            limit = MatterModel._meta.get_field(field).max_length
+        except Exception:
+            limit = None
+        if limit is not None and len(value) > limit:
+            label = field.replace("_", " ").capitalize()
+            raise FeesError("INVALID_MATTER", f"{label} must be at most {limit} characters.")
+        defaults[field] = value
+
+    name = (request.POST.get("name") or "").strip() or None
+    matter = matters.create_matter(profile, firm_id, NO_PARTNER, name, **defaults)
+    return json_ok({"matter": {"id": matter.pk, "name": matter.name, "firm_id": matter.firm_id}})

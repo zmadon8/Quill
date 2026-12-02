@@ -66,6 +66,7 @@ urlpatterns = [
     # Firms
     path("firms/", views_firms.firm_list, name="fees_firms"),
     path("firms/new/", views_firms.firm_new, name="fees_firm_new"),
+    path("firms/create-json/", views_firms.firm_create_json, name="fees_firm_create_json"),
     path("firms/<int:firm_id>/", views_firms.firm_detail, name="fees_firm_detail"),
     path("firms/<int:firm_id>/edit/", views_firms.firm_edit, name="fees_firm_edit"),
     path("firms/<int:firm_id>/status/", views_firms.firm_status, name="fees_firm_status"),
@@ -89,6 +90,7 @@ urlpatterns = [
     path("firms/<int:firm_id>/memos/export/", views_exports.firm_memos_export, name="fees_firm_memos_export"),
     # Matters
     path("matters/new/", views_matters.matter_new, name="fees_matter_new"),
+    path("matters/create-json/", views_matters.matter_create_json, name="fees_matter_create_json"),
     path("matters/<int:matter_id>/", views_matters.matter_detail, name="fees_matter_detail"),
     path("matters/<int:matter_id>/edit/", views_matters.matter_edit, name="fees_matter_edit"),
     path("matters/<int:matter_id>/memos/export/", views_exports.matter_memos_export, name="fees_matter_memos_export"),

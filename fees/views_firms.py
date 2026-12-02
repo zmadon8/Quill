@@ -328,3 +328,22 @@ def client_detail(request, client_id):
     if firm_id is None:
         raise Http404("Client not found")
     return redirect("fees_firm_client_detail", firm_id=firm_id, client_id=client_id)
+
+
+# ---------------------------------------------------------------------------
+# JSON endpoint: create a firm from the New Memo picker (Feature 1)
+# ---------------------------------------------------------------------------
+
+@fees_read_write
+@handle_fees_errors(json=True)
+@require_POST
+def firm_create_json(request):
+    """JSON: create a new firm from the memo picker. POST ``name=``. Returns ``{ok, firm: {id, name}}``."""
+    from fees.pages import json_ok
+
+    profile, _settings = scope.context(request)
+    name = (request.POST.get("name") or "").strip()
+    if not name:
+        raise FeesError("INVALID_FIRM_NAME", "Enter a name for the new firm.")
+    firm = firms.create_firm(profile, name)
+    return json_ok({"firm": {"id": firm.pk, "name": firm.name}})
