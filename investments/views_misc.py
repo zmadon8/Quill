@@ -62,8 +62,11 @@ def history_list(request):
         row.can_restore = history.can_restore(profile, row)
         older = InvestmentHistory.objects.filter(profile=profile, record_type=row.record_type, record_id=row.record_id,
                                                  version=row.version - 1).first()
-        row.changes = [c for c in history.diff(older.snapshot if older else {}, row.snapshot)
-                       if c[0] not in ("version", "created_at", "id")][:12] if row.change_kind in ("edit", "complete") else []
+        if row.change_kind in ("edit", "complete") and (older or row.version <= 1):
+            row.changes = [c for c in history.diff(older.snapshot if older else {}, row.snapshot)
+                           if c[0] not in ("version", "created_at", "id")][:12]
+        else:
+            row.changes = []          # the earlier version was pruned (D246): show nothing rather than every field as new
         rows.append(row)
     from .models import Instrument
 

@@ -1,15 +1,16 @@
-"""The permanent edit history (plan 6 and 16.4).
+"""The edit history (plan 6 and 16.4), capped at the newest ``MAX_ROWS`` changes per profile (D246).
 
-``record`` writes one ``InvestmentHistory`` row holding a full JSON snapshot of the record at that version. Rows are never
-changed or removed by this program. A deleted entry can be restored from its ``delete`` row (``restore``): the row is
-re-created with the same id and the whole history is re-checked first, so a restore that would break a selling limit is refused.
+``record`` writes one ``InvestmentHistory`` row holding a full JSON snapshot of the record at that version, then ``prune`` removes
+the rows older than the newest ``MAX_ROWS`` of that profile. Rows are never changed. A deleted entry can be restored from its
+``delete`` row (``restore``) while that row is still kept: the row is re-created with the same id and the whole history is
+re-checked first, so a restore that would break a selling limit is refused. A delete row pruned away cannot be restored.
 """
 import datetime
 import uuid
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 
 from investments.errors import InvestmentsError, not_found
 from investments.models import (
@@ -61,16 +62,45 @@ def _instrument_id(obj, snap):
     return getattr(action, "instrument_id", None)
 
 
+#: How many rows of history a profile keeps (the newest ones).
+MAX_ROWS = 100
+
+
+def prune(profile):
+    """Delete the profile's history rows older than its newest ``MAX_ROWS`` (ordered ``-changed_at, -id`` like ``rows_for``).
+    One exception: the ``transaction`` rows logged in the same group as a kept ``switch`` row stay, because
+    ``attach_portfolio_names`` reads them to name the switch's portfolios. Returns the number of rows deleted."""
+    rows = InvestmentHistory.objects.filter(profile=profile)
+    boundary = list(rows.order_by("-changed_at", "-id").values_list("changed_at", "pk")[MAX_ROWS - 1:MAX_ROWS])
+    if not boundary:
+        return 0
+    when, pk = boundary[0]
+    kept_switch_groups = rows.filter(record_type="switch", group__isnull=False).filter(
+        Q(changed_at__gt=when) | Q(changed_at=when, pk__gte=pk)).values("group")
+    keep = rows.filter(record_type="transaction", group__in=kept_switch_groups).values("pk")
+    old = rows.filter(Q(changed_at__lt=when) | Q(changed_at=when, pk__lt=pk)).exclude(pk__in=keep)
+    return old.delete()[0]
+
+
+def oversized_profile_ids():
+    """Ids of the profiles holding more than ``MAX_ROWS`` history rows (for the nightly catch-up)."""
+    from django.db.models import Count
+
+    return InvestmentHistory.objects.order_by().values("profile").annotate(n=Count("id")).filter(n__gt=MAX_ROWS).values_list("profile", flat=True)
+
+
 def record(profile, user, obj, kind, group=None, summary=""):
-    """Log ``obj`` (its current values, or its last values for a delete) as a new version."""
+    """Log ``obj`` (its current values, or its last values for a delete) as a new version, then trim the profile's history."""
     rtype = record_type_of(obj)
     last = InvestmentHistory.objects.filter(profile=profile, record_type=rtype, record_id=obj.pk).aggregate(m=Max("version"))["m"] or 0
     snap = snapshot_of(obj)
-    return InvestmentHistory.objects.create(
+    row = InvestmentHistory.objects.create(
         profile=profile, record_type=rtype, record_id=obj.pk, version=last + 1, snapshot=snap, change_kind=kind,
         changed_by=user if getattr(user, "pk", None) else None, group=group, summary=summary[:300],
         instrument_id_ref=_instrument_id(obj, snap),
     )
+    prune(profile)
+    return row
 
 
 def previous_snapshot(profile, obj):
