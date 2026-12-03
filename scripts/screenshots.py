@@ -35,6 +35,9 @@ def pages(ids):
         ("fees-statistics", "/fees/statistics/", None),
         ("fees-memos", "/fees/memos/", None),
         ("fees-new-memo", "/fees/memos/new/", None),
+        ("fees-new-memo-doc", "/fees/memos/new/", "doc_layout"),
+        ("fees-new-matter-doc", "/fees/matters/new/?firm={firm}", "doc_layout"),
+        ("fees-edit-memo-doc", "/fees/memos/{memo}/edit/", "doc_layout"),
         ("fees-new-payment", "/fees/payments/new/", None),
         ("fees-firm", "/fees/firms/{firm}/", None),
         ("fees-settings", "/fees/settings/", None),
@@ -87,6 +90,15 @@ def set_index_floor(page, base, on):
     box = page.locator("input[name=index_line_floor_zero]")
     box.set_checked(on)
     page.get_by_role("button", name="Save settings").click()
+    page.wait_for_load_state("load")
+
+
+def set_document_layout(page, base, on):
+    """Switch Settings > Memos > Document form layout on or off through the page itself, so later shots see the default again."""
+    page.goto(f"{base}/fees/settings/?tab=memos")
+    page.wait_for_load_state("load")
+    page.locator("input[type=checkbox][name=document_form_layout]").set_checked(on)
+    page.locator("form[data-section-form]:has(input[name=document_form_layout]) button[type=submit]").first.click()
     page.wait_for_load_state("load")
 
 
@@ -149,6 +161,7 @@ def main():
             if "/login/" in page.url:
                 print("Login failed", file=sys.stderr)
                 return 1
+            doc_layout_on = False
             for name, path, action in pages(ids):
                 if ONLY_AT.get(name, label) != label or (label in NARROW_ONLY and name not in ONLY_AT):
                     continue
@@ -165,6 +178,12 @@ def main():
                 try:
                     if action == "floor_on":
                         set_index_floor(page, args.base, True)
+                    if action == "doc_layout" and not doc_layout_on:
+                        set_document_layout(page, args.base, True)
+                        doc_layout_on = True
+                    elif action != "doc_layout" and doc_layout_on:  # the document pages come together; later shots see the default again
+                        set_document_layout(page, args.base, False)
+                        doc_layout_on = False
                     response = page.goto(args.base + path)
                     page.wait_for_load_state("load")
                     try:  # fetch-driven content (Fees KPIs, Investments overview) fills in after load
@@ -192,6 +211,11 @@ def main():
                             set_index_floor(page, args.base, False)
                         except Exception as exc:
                             failed.append(f"{name}: setting not switched back ({type(exc).__name__})")
+            if doc_layout_on:
+                try:
+                    set_document_layout(page, args.base, False)
+                except Exception as exc:
+                    failed.append(f"document layout not switched back ({type(exc).__name__})")
             context.close()
         browser.close()
 

@@ -59,8 +59,31 @@ body.ledger.doc-layout {
   .doc-identity input[type=text], .doc-identity select { font-size: 13px; width: 100%; }
   .doc-firm-picker { padding: 10px 24px; background: var(--paper-2); border-bottom: 1px solid var(--line); }
   & h1.doc-hidden { display: none; }
-  @media (max-width: 599px) {
-    .doc-header { grid-template-columns: 1fr; }
-    .doc-header-right { align-items: flex-start; }
+  /* Phone: tighter sides, 16px text (no iOS zoom), tap-size boxes, each fee line stacked, party type under the name. */
+  @media (max-width: 600px) {
+    & main { padding: 8px; }
+    .doc-letterhead, .doc-header, .doc-matter-row, .doc-part-bar, .doc-body, .doc-notes, .doc-identity, .doc-firm-picker, .memo-form .button-bar { padding-left: 12px; padding-right: 12px; }
+    .doc-header { grid-template-columns: minmax(0, 1fr); }
+    .doc-header-right { align-items: flex-start; width: 100%; }
+    .doc-header-right > div { text-align: left !important; }
+    .doc-header-right .doc-field-label { text-align: left !important; }
+    .doc-header-right .inline-row { flex-wrap: wrap; }
+    .memo-form input:not([type=checkbox]):not([type=radio]), .memo-form textarea, .memo-form select { font-size: 16px !important; min-height: var(--tap) !important; max-width: 100%; }
+    .memo-form input[type=text]:not([type=checkbox]):not([type=radio]), .memo-form input[type=date], .memo-form textarea, .memo-form select { padding: 4px 6px; }
+    .doc-addr input[type=text] { font-size: 16px; }
+    .doc-party-row { flex-wrap: wrap; gap: 4px 8px; }
+    .doc-party-row input[type=text] { flex: 1 1 0 !important; min-width: 0; }
+    .doc-party-row select, .doc-party-row input[data-party-custom] { flex: 1 1 100%; min-width: 0; }
+    .doc-brief { flex-wrap: wrap; }
+    .doc-brief input[type=text] { flex: 1 1 10em; min-width: 0; max-width: none !important; }
+    .doc-fee-row { flex-wrap: wrap; gap: 4px 8px; padding: 8px 0; }
+    .doc-fee-lbl { flex: 1 1 100%; min-width: 0; }
+    .doc-fee-dates { flex: 1 1 100%; width: 100%; }
+    .doc-fee-amt { flex: 1 1 100%; text-align: right; }
+    .doc-fee-amt input[type=text] { width: 100% !important; }
+    .doc-fee-hint { padding-bottom: 8px; }
+    .doc-fee-rate { width: 12ch; }
+    .memo-form .button-bar > * { flex: 1 1 auto; }
+    .doc-total-row, .doc-sig { padding-left: 0; padding-right: 0; }
   }
 }
