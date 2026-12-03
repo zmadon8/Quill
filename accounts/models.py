@@ -100,6 +100,9 @@ class User(AbstractUser):
     number_citation_lines = models.BooleanField("Number citations on separate lines", default=True)
     # Owner round (2026-12): on, citations and their comments are the size of the Item's text (17px) instead of 14px.
     citation_full_size = models.BooleanField("Citations as large as the Item's text", default=False)
+    # Owner round (2026-12): what the Subjects crumb in the Case Law Diary path does (My Number Formats). Off (default): it opens the
+    # table of contents of every Subject in the side panel (the slide-over on a phone); on: it goes to the Subjects page.
+    subjects_crumb_opens_page = models.BooleanField("Subjects in the path opens the Subjects page", default=False)
     # Who is active (round: markers, payments, activity). ``last_seen_at`` is touched by accounts.middleware at most once
     # a minute; ``can_see_active`` lets an Admin show this user the Active Now panel on Home (Admins always see it).
     last_seen_at = models.DateTimeField(null=True, blank=True)

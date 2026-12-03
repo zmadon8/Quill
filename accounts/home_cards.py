@@ -347,8 +347,9 @@ def _fees_recent(profile):
 def _investments_recent(profile):
     from investments import lump_display
     from investments.models import Instrument, InvestmentHistory
+    from investments.services.history import window_start
 
-    rows = list(InvestmentHistory.objects.filter(profile=profile).select_related("changed_by").order_by("-changed_at", "-id")[:20])
+    rows = list(InvestmentHistory.objects.filter(profile=profile, changed_at__gte=window_start()).select_related("changed_by").order_by("-changed_at", "-id")[:20])
     for r in rows:
         r.description = r.summary
         r.changes = []

@@ -51,7 +51,7 @@ from django.db.models import F
 
 from fees.errors import FeesError
 from fees.models import Allocation, FeesSettings, Matter, Memo, Payment, StatsCache
-from fees.services import history, memo_fees, memo_numbers
+from fees.services import history, history_changes, memo_fees, memo_numbers
 from fees.services.financial_year import (
     current_financial_year,
     derive_financial_year,
@@ -452,6 +452,49 @@ def finalize_draft(profile, memo_id, custom_number=None):
 
 
 # ---------------------------------------------------------------------------
+# History lines (D247): the memo fields an edit lists with old and new values
+# ---------------------------------------------------------------------------
+
+_HISTORY_LABELS = {
+    "memo_number": "Memo number",
+    "date": "Date",
+    "addressee_line1": "Addressee line 1",
+    "addressee_line2": "Addressee line 2",
+    "court_name": "Caption",
+    "additional_details_left": "Additional details (left)",
+    "additional_details_right": "Additional details (right)",
+    "plaintiff_name": "Plaintiff",
+    "plaintiff_type": "Plaintiff type",
+    "defendant_name": "Defendant",
+    "defendant_type": "Defendant type",
+    "client_position": "Client position",
+    "num_appearances": "Appearances",
+    "dates_of_appearances": "Dates of appearances",
+    "fees_per_appearance": "Fees per appearance",
+    "num_conferences": "Conferences",
+    "dates_of_conferences": "Dates of conferences",
+    "fees_per_conference": "Fees per conference",
+    "misc_drafting_description": "Drafting description",
+    "fees_misc_drafting": "Drafting fees",
+    "num_drafts": "Drafts",
+    "include_signature": "Signature",
+    "custom_fees_appearances": "Custom appearance fees",
+    "custom_fees_conferences": "Custom conference fees",
+    "custom_fees_misc": "Custom drafting fees",
+    "custom_total_fees": "Custom total fees",
+    "total_fees": "Total fees",
+}
+
+#: What a deleted memo lists: its number, date, matter, firm and total.
+_HISTORY_DELETE_LABELS = {
+    "memo_number": "Memo number",
+    "date": "Date",
+    "matter": "Matter",
+    "firm": "Firm",
+    "total_fees": "Total fees",
+}
+
+# ---------------------------------------------------------------------------
 # Update
 # ---------------------------------------------------------------------------
 
@@ -484,6 +527,7 @@ def update_memo(profile, memo_id, data):
     validate_memo_input(data, is_draft=memo.is_draft)
 
     with transaction.atomic():
+        before = history_changes.snapshot_of(memo, _HISTORY_LABELS)
         if "date" in data:
             memo.date = data["date"] or None
             if memo.is_draft:
@@ -514,7 +558,8 @@ def update_memo(profile, memo_id, data):
 
         memo.total_fees = _stored_total_fees(memo)
         memo.save()
-        history.record(profile, "update", "memo", memo.pk, f"Changed {history.memo_name(memo)}")
+        changes = history_changes.diff_fields(before, history_changes.snapshot_saved(memo, _HISTORY_LABELS), _HISTORY_LABELS)
+        history.record(profile, "update", "memo", memo.pk, f"Changed {history.memo_name(memo)}", changes=changes)
         touch(profile)
 
     return memo
@@ -584,6 +629,7 @@ def delete_memo(profile, memo_id):
 
     with transaction.atomic():
         name = history.memo_name(memo)
+        gone = history_changes.values_of(memo, _HISTORY_DELETE_LABELS)
         payment_ids = list(
             Allocation.objects.filter(memo=memo)
             .values_list("payment_id", flat=True)
@@ -599,7 +645,7 @@ def delete_memo(profile, memo_id):
             if orphan_ids:
                 Payment.objects.filter(pk__in=orphan_ids).delete()
         memo.delete()
-        history.record(profile, "delete", "memo", memo_id, f"Deleted {name}")
+        history.record(profile, "delete", "memo", memo_id, f"Deleted {name}", changes=gone)
         touch(profile)
 
 

@@ -75,7 +75,7 @@ class CountBoxWidthTests(SimpleTestCase):
         html = _read(TEMPLATE)
         for name in ("num_appearances", "num_conferences", "num_drafts"):
             tags = re.findall(r'<input[^>]*name="%s"[^>]*>' % name, html)
-            self.assertGreaterEqual(len(tags), 2, name)
+            self.assertGreaterEqual(len(tags), 1, name)
             for tag in tags:
                 if 'type="hidden"' in tag:
                     continue

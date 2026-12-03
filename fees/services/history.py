@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+
 from datetime import timedelta
 
 from django.conf import settings
@@ -16,8 +17,12 @@ from django.utils import timezone
 
 from fees.models import FeesHistory
 
-#: How many rows the History tab shows.
-LIMIT = 100
+#: At most this many rows the History tab shows (the window is ``HISTORY_RETENTION_DAYS``, D248).
+LIMIT = 500
+
+#: At most this many changed fields are stored on one line, and each value is cut at ``VALUE_LIMIT`` characters.
+MAX_CHANGES = 20
+VALUE_LIMIT = 120
 
 ACTION_LABELS = {
     "create": "Added",
@@ -76,8 +81,29 @@ def current_user():
     return None
 
 
-def record(profile, action, object_type, object_id=None, summary=""):
-    """Add one line to the History of ``profile``. Call it inside the transaction of the change."""
+def clip(value, limit=VALUE_LIMIT):
+    """A value as stored in ``changes``: None stays None, anything else is text cut at ``limit`` with an ellipsis."""
+    if value is None:
+        return None
+    text = str(value)
+    return text if len(text) <= limit else text[: limit - 3].rstrip() + "..."
+
+
+def _clean_changes(changes):
+    """``[[label, old, new], ...]`` with every value clipped and at most ``MAX_CHANGES`` entries."""
+    out = []
+    for item in list(changes or [])[:MAX_CHANGES]:
+        label, old, new = item
+        out.append([clip(label, 60), clip(old), clip(new)])
+    return out
+
+
+def record(profile, action, object_type, object_id=None, summary="", changes=None):
+    """Add one line to the History of ``profile``.
+
+    ``changes`` is a list of ``[label, old, new]`` (see ``fees.services.history_changes``). Call this inside the
+    transaction of the change.
+    """
     if _quiet.get():
         return None
     return FeesHistory.objects.create(
@@ -87,7 +113,18 @@ def record(profile, action, object_type, object_id=None, summary=""):
         object_type=object_type,
         object_id=object_id,
         summary=(summary or "")[:300],
+        changes=_clean_changes(changes),
     )
+
+
+def window_start(now=None):
+    """The start of the history window: lines before this are older than ``HISTORY_RETENTION_DAYS`` (D248)."""
+    return (now or timezone.now()) - timedelta(days=settings.HISTORY_RETENTION_DAYS)
+
+
+def purgeable(now=None):
+    """History rows older than the window. Only the nightly job deletes them, after a successful backup taken today."""
+    return FeesHistory.objects.filter(at__lt=window_start(now))
 
 
 def memo_name(memo):
@@ -95,12 +132,9 @@ def memo_name(memo):
     return f"memo {memo.memo_number}" if memo.memo_number else "draft memo"
 
 
-def recent(profile, limit=LIMIT):
-    """The latest ``limit`` actions in ``profile``, newest first, with the user loaded."""
-    return list(FeesHistory.objects.filter(profile=profile).select_related("user").order_by("-at", "-id")[:limit])
-
-
-def purgeable(now=None):
-    """History rows older than ``HISTORY_RETENTION_DAYS``."""
-    cutoff = (now or timezone.now()) - timedelta(days=settings.HISTORY_RETENTION_DAYS)
-    return FeesHistory.objects.filter(at__lt=cutoff)
+def recent(profile, limit=LIMIT, object_type=None):
+    """The actions in ``profile`` inside the window (of one ``object_type`` if given), newest first, at most ``limit``, with the user loaded."""
+    rows = FeesHistory.objects.filter(profile=profile, at__gte=window_start())
+    if object_type:
+        rows = rows.filter(object_type=object_type)
+    return list(rows.select_related("user").order_by("-at", "-id")[:limit])
