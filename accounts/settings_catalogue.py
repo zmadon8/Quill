@@ -132,6 +132,8 @@ SETTINGS = (
        "Settings > {diary} > My Number Formats", YOU, "profile_settings", "?tab=numbers", DIARY, words="font size"),
     _s("diary", "Remove the hyphen before the citation", "Leaves out the hyphen between an Item's text and its inline citations, on screen.",
        "Settings > {diary} > My Number Formats", YOU, "profile_settings", "?tab=numbers", DIARY, words="dash"),
+    _s("diary", "Subjects in the path opens the Subjects page", "Off: Subjects in the path under the header opens a table of contents of every Subject. On: it goes to the Subjects page.",
+       "Settings > {diary} > My Number Formats", YOU, "profile_settings", "?tab=numbers", DIARY, words="breadcrumb table of contents"),
     _s("diary", "Export file name", "The start of every exported Word file name for this profile.",
        "Settings > {diary} > Data", PROFILE, "profile_settings", "?tab=data", DIARY, words="word export name"),
     _s("diary", "Import from Word", "Loads a Word diary into an empty profile, after a practice run.",
