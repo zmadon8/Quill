@@ -125,6 +125,27 @@ class HistoryCapTests(InvTestCase):
         self.assertEqual(edited.changes, [])
 
 
+class OversizedProfileTests(InvTestCase):
+    def test_only_profiles_with_prunable_rows_are_listed(self):
+        other = Profile.objects.create(name="other-inv2", program=KEY_INVESTMENTS)
+        for n in range(1, LIMIT + 1):                           # exactly the limit: nothing to prune
+            put(other, n)
+        group = uuid.uuid4()
+        for n in range(1, 3):                                   # old switch transaction rows kept with a kept switch
+            put(self.profile, n, group=group)
+        for n in range(3, 3 + LIMIT - 1):
+            put(self.profile, n)
+        put(self.profile, 3 + LIMIT, record_type="switch", record_id=900, group=group)
+        self.assertEqual(InvestmentHistory.objects.filter(profile=self.profile).count(), LIMIT + 2)
+        self.assertEqual(history.prune(self.profile), 0)
+        self.assertEqual(list(history.oversized_profile_ids()), [])
+
+    def test_a_profile_with_rows_to_delete_is_listed(self):
+        for n in range(1, LIMIT + 4):
+            put(self.profile, n)
+        self.assertEqual(list(history.oversized_profile_ids()), [self.profile.pk])
+
+
 class NightlyCatchUpTests(InvTestCase):
     def test_nightly_purge_prunes_an_oversized_profile(self):
         for n in range(1, LIMIT + 21):

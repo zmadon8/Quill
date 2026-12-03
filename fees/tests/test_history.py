@@ -160,6 +160,15 @@ class CapTests(HistoryBase):
         self.assertEqual(len(self.lines()), 100)
         self.assertEqual(len(self.lines(self.other)), 120)
 
+    def test_oversized_profile_ids_lists_only_profiles_above_the_limit(self):
+        FeesHistory.objects.bulk_create(
+            [FeesHistory(profile=self.profile, action="create", object_type="firm", summary=f"l{n}") for n in range(100)]
+            + [FeesHistory(profile=self.other, action="create", object_type="firm", summary=f"o{n}") for n in range(101)]
+        )
+        self.assertEqual(list(history.oversized_profile_ids()), [self.other.pk])
+        history.prune(self.other)
+        self.assertEqual(list(history.oversized_profile_ids()), [])
+
     def test_old_lines_are_not_removed_by_age(self):
         old = history.record(self.profile, "create", "firm", None, "old")
         FeesHistory.objects.filter(pk=old.pk).update(at=timezone.now() - timedelta(days=4000))
