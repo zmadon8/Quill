@@ -400,8 +400,11 @@ class FirmScreenTests(UiPageBase):
         self.assertNotIn(reverse("fees_firm_new"), text)
         editor = self.html(self.page("fees_firms", user=self.editor))
         self.assertIn('href="%s"' % reverse("fees_firm_new"), editor)
-        self.assertIn("+ Matter</a>", editor)
-        self.assertIn("+ Memo</a>", editor)
+        self.assertNotIn("+ Matter", editor)
+        self.assertNotIn("+ Memo", editor)
+        self.assertNotIn("New matter for", editor)
+        self.assertNotIn("New memo for", editor)
+        self.assertIn(">Archive</button>", editor)
 
     def test_firm_page_for_a_reader_has_no_edit_controls(self):
         i = self.ids()
