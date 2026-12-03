@@ -293,9 +293,9 @@ class RateKpiTests(TestCase):
         self._seed()
         self._enter_working_days()
         kpis = dashboard.get_dashboard_kpis(self.profile, NOW, settings=_config(",".join(self.RATES[:3])))
-        self.assertEqual(kpis["fees_per_day_last30"], "190.48")        # 4000 / 21
-        self.assertEqual(kpis["fees_per_day_this_month"], "285.71")    # 4000 / 14
-        self.assertEqual(kpis["fees_per_day_this_year"], "51.40")      # 11000 / 214
+        self.assertEqual(kpis["fees_per_day_last30"], "223.81")        # (4000 + 700 draft) / 21
+        self.assertEqual(kpis["fees_per_day_this_month"], "335.71")    # (4000 + 700 draft) / 14
+        self.assertEqual(kpis["fees_per_day_this_year"], "54.67")      # (11000 + 700 draft) / 214
         self.assertEqual(dashboard.kpi_kind("fees_per_day_last30"), "money")
 
     def test_appearances_a_week_is_the_daily_figure_times_five(self):
@@ -316,14 +316,14 @@ class RateKpiTests(TestCase):
         with mock.patch.object(dashboard, "get_dashboard_summary", side_effect=AssertionError("summary")), \
                 mock.patch.object(dashboard, "stats_appearances", side_effect=AssertionError("appearances")):
             kpis = dashboard.get_dashboard_kpis(self.profile, NOW, settings=_config("fees_per_day_last30"))
-        self.assertEqual(kpis, {"fees_per_day_last30": "190.48"})
+        self.assertEqual(kpis, {"fees_per_day_last30": "223.81"})
 
     def test_the_month_so_far_counts_the_working_days_gone(self):
         self._seed()
         self._enter_working_days()
         tenth = datetime.date(2026, 2, 10)
         kpis = dashboard.get_dashboard_kpis(self.profile, tenth, settings=_config("fees_per_day_this_month"))
-        self.assertEqual(kpis["fees_per_day_this_month"], "571.43")   # 4000 billed / (20 * 10 / 28 = 7.1 -> 7 working days)
+        self.assertEqual(kpis["fees_per_day_this_month"], "671.43")   # (4000 + 700 draft) billed / (20 * 10 / 28 = 7.1 -> 7 working days)
 
     def test_no_working_days_entered_is_zero(self):
         self._seed()

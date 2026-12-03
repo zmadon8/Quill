@@ -429,6 +429,11 @@ def stats_appearances(profile, now, *, enabled=True):
     return {"month": month_value, "year": year_value}
 
 
+# Rows fetched per round trip when streaming memos. Django's default of 2000 holds that many row dicts at once, which
+# pushed the dashboard past its 3 MB memory cap; a small chunk keeps the peak low for a negligible query-time cost.
+_ROW_CHUNK = 100
+
+
 def get_dashboard_summary(profile, now=None, settings=None, with_appearances=True):
     """The headline Dashboard figures (ports ``getDashboardSummary``).
 
@@ -489,7 +494,7 @@ def get_dashboard_summary(profile, now=None, settings=None, with_appearances=Tru
     billed_this_year = _ZERO
     amount_overdue = _ZERO
 
-    for row in rows.iterator():
+    for row in rows.iterator(chunk_size=_ROW_CHUNK):
         total = memo_fees.effective_total_fees(row)
         eff = row["eff_date"]
         date_iso = local_iso(eff) if isinstance(eff, datetime.date) else str(eff)[:10]
@@ -573,7 +578,7 @@ def _compute_activity(profile, today):
     billed_last30 = _ZERO
     drafts_this_year = drafts_last30 = 0
 
-    for row in rows.iterator():
+    for row in rows.iterator(chunk_size=_ROW_CHUNK):
         total = memo_fees.effective_total_fees(row)
         eff = row["eff_date"]
         date_iso = local_iso(eff) if isinstance(eff, datetime.date) else str(eff)[:10]
