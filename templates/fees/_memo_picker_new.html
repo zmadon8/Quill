@@ -1,0 +1,12 @@
+{# New Firm / New Matter boxes of the New Memo picker. They belong to the memo form (form="memo-form"), so they are saved with the memo. #}
+<div class="filters memo-picker-new" data-new-firm{% if not picker.new_firm %} hidden{% endif %}>
+  <label>New firm name <input type="text" name="new_firm_name" form="memo-form" value="{{ form.new_firm_name }}" maxlength="150" data-new-firm-name></label>
+</div>
+<div class="filters memo-picker-new" data-new-matter{% if not picker.new_matter %} hidden{% endif %}>
+  {% if not fees_settings.hide_matter_name %}<label>Matter name <span class="muted">(blank: Plaintiff v. Defendant)</span> <input type="text" name="new_matter_name" form="memo-form" value="{{ form.new_matter_name }}" maxlength="150"></label>{% endif %}
+  {% if not fees_settings.hide_matter_short_name %}<label>Short name <input type="text" name="new_matter_short_name" form="memo-form" value="{{ form.new_matter_short_name }}" maxlength="150"></label>{% endif %}
+  <label>Partner <select name="new_group_id" form="memo-form" data-new-partner><option value="">No partner</option>{% for g in picker.partners %}<option value="{{ g.pk }}"{% if form.new_group_id == g.pk|stringformat:"s" %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></label>
+  <label>Client <select name="new_client_id" form="memo-form" data-new-client><option value="">None</option>{% for c in picker.clients %}<option value="{{ c.id }}"{% if form.new_client_id == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>or type a client's name <input type="text" name="new_client_new" form="memo-form" value="{{ form.new_client_new }}" maxlength="200"></label>
+  <span class="muted hint">The addressee, cause title, Brief on behalf of and party boxes below become this matter's defaults.</span>
+</div>

@@ -39,9 +39,11 @@ body.ledger.doc-layout {
   .doc-fee-lbl { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; }
   .doc-fee-amt { flex: 0 0 auto; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
   .doc-line-total { font-size: 13px; font-variant-numeric: tabular-nums; display: block; }
-  .doc-fee-num { width: 3em; min-width: 3em; text-align: center; }
+  /* Count boxes (appearances, conferences, drafts) must always fit 3 digits (D244). Do not narrow, and keep the guard test green. */
+  .doc-fee-num { width: 5ch; min-width: 5ch; max-width: 100%; text-align: center; }
   .doc-fee-dates { flex: 1; min-width: 0; resize: vertical; overflow-wrap: break-word; white-space: pre-wrap; }
-  .doc-fee-rate { width: 13ch; }
+  /* Rate boxes never shrink below 13ch (fits 1,00,000) even with field-sizing; they may grow. */
+  .doc-fee-rate { width: 13ch; min-width: 13ch; max-width: 100%; }
   .doc-fee-hint { font-size: 12px; color: var(--muted); padding: 0 0 6px; display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
   .doc-custom { padding: 6px 0 2px; border-top: 1px solid var(--line); }
   .doc-total-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-top: 3px double var(--ink); margin-top: 4px; font-size: 13px; font-weight: 600; }
@@ -59,8 +61,40 @@ body.ledger.doc-layout {
   .doc-identity input[type=text], .doc-identity select { font-size: 13px; width: 100%; }
   .doc-firm-picker { padding: 10px 24px; background: var(--paper-2); border-bottom: 1px solid var(--line); }
   & h1.doc-hidden { display: none; }
-  @media (max-width: 599px) {
-    .doc-header { grid-template-columns: 1fr; }
-    .doc-header-right { align-items: flex-start; }
+  /* Phone: tighter sides, 16px text (no iOS zoom), tap-size boxes, each fee line stacked, party type under the name. */
+  @media (max-width: 600px) {
+    & main { padding: 8px; }
+    .doc-letterhead, .doc-header, .doc-matter-row, .doc-part-bar, .doc-body, .doc-notes, .doc-identity, .doc-firm-picker, .memo-form .button-bar { padding-left: 12px; padding-right: 12px; }
+    .doc-header { grid-template-columns: minmax(0, 1fr); }
+    .doc-header-right { align-items: flex-start; width: 100%; }
+    .doc-header-right > div { text-align: left !important; }
+    .doc-header-right .doc-field-label { text-align: left !important; }
+    .doc-header-right .inline-row { flex-wrap: wrap; }
+    .memo-form input:not([type=checkbox]):not([type=radio]), .memo-form textarea, .memo-form select { font-size: 16px !important; min-height: var(--tap) !important; max-width: 100%; }
+    .memo-form input[type=text]:not([type=checkbox]):not([type=radio]), .memo-form input[type=date], .memo-form textarea, .memo-form select { padding: 4px 6px; }
+    .doc-addr input[type=text] { font-size: 16px; }
+    .doc-party-row { flex-wrap: wrap; gap: 4px 8px; }
+    .doc-party-row input[type=text] { flex: 1 1 0 !important; min-width: 0; }
+    .doc-party-row select, .doc-party-row input[data-party-custom] { flex: 1 1 100%; min-width: 0; }
+    .doc-brief { flex-wrap: wrap; }
+    .doc-brief input[type=text] { flex: 1 1 10em; min-width: 0; max-width: none !important; }
+    .doc-fee-row { flex-wrap: wrap; gap: 4px 8px; padding: 8px 0; }
+    .doc-fee-lbl { flex: 1 1 100%; min-width: 0; }
+    .doc-fee-dates { flex: 1 1 100%; width: 100%; }
+    .doc-fee-amt { flex: 1 1 100%; text-align: right; }
+    .doc-fee-amt input[type=text] { width: 100% !important; }
+    .doc-fee-hint { padding-bottom: 8px; }
+    .doc-firm-picker { width: 100%; max-width: none; box-sizing: border-box; }
+    .doc-identity label, .doc-notes label { display: block; width: 100%; }
+    .doc-identity input[type=text], .doc-identity select, .doc-notes textarea { display: block; width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
+    .memo-form .button-bar > * { flex: 1 1 auto; }
+    .doc-total-row, .doc-sig { padding-left: 0; padding-right: 0; }
   }
+}
+
+/* Text boxes grow with their content so nothing is hidden (D244): textareas in height, short boxes in width.
+   Browsers without field-sizing use the fallback in static/js/fees/memo-form.js. */
+@supports (field-sizing: content) {
+  .memo-form textarea { field-sizing: content; max-width: 100%; }
+  body.ledger .memo-form input.doc-fee-num, body.ledger .memo-form input.doc-fee-rate { field-sizing: content; width: auto; max-width: 100%; }
 }

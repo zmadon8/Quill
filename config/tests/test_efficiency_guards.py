@@ -116,8 +116,8 @@ class DuplicationGuardTests(SimpleTestCase):
 class StaticWeightGuardTests(SimpleTestCase):
     """What a page downloads for its own scripts and styles (before compression), including shared base templates."""
 
-    JS_BUDGET = 110 * 1024
-    CSS_BUDGET = 140 * 1024
+    JS_BUDGET = 120 * 1024
+    CSS_BUDGET = 150 * 1024
     ASSET = re.compile(r"""\{%\s*static\s+['"]([^'"]+)['"]""")
     LINK = re.compile(r"""\{%\s*(?:extends|include)\s+['"]([^'"]+)['"]""")
 

@@ -8,7 +8,9 @@ from django.views.decorators.http import require_http_methods, require_safe, req
 from fees import forms, scope
 from fees.decorators import fees_editor, fees_read_write, fees_reader, handle_fees_errors
 from fees.errors import FeesError
-from fees.pages import drafts_on, json_ok, memo_filters, page_number, render_page, written_off_on
+from fees.pages import drafts_on, int_or_none, json_ok, memo_filters, page_number, render_page, written_off_on
+from fees.models import Group
+from fees.services import clients as clients_service
 from fees.services import firms as firms_service
 from fees.services import filter_options, fy_options, matters, memo_fees, memo_lists, memos, payments, prefs
 from fees.services.fees_in_words import fees_in_words
@@ -23,7 +25,11 @@ FORM_FIELDS = (
     + forms.MEMO_COUNT_FIELDS
     + forms.MEMO_RATE_FIELDS
     + forms.MEMO_CUSTOM_FIELDS
+    + ("new_firm_name", "new_matter_name", "new_matter_short_name", "new_group_id", "new_client_id", "new_client_new")
 )
+
+#: The picker's value (``firm`` / ``matter`` in the link, ``firm_id`` / ``matter_id`` in the post) meaning "create it with this memo".
+NEW = "new"
 
 
 def _list_page(request, draft_mode, template):
@@ -131,8 +137,11 @@ def _matter_groups(profile, firm_id, show_archived):
 def _picker(profile, matter_id="", firm_id="", show_archived=False):
     """What the single Firm then Matter picker shows. The matter chosen (posted again or linked as ``?matter=``) fixes the firm; a chosen
     archived firm or matter switches "Show archived" on so that it is still in the lists. A matter that is not this profile's is ignored."""
+    new_firm = str(firm_id) == NEW
     chosen = None
-    if str(matter_id).isdigit():
+    if new_firm:
+        firm_id = ""
+    elif str(matter_id).isdigit():
         chosen = matters.list_matters(profile).filter(pk=int(matter_id)).first()
     if chosen is not None:
         firm_id = chosen.firm_id
@@ -141,8 +150,13 @@ def _picker(profile, matter_id="", firm_id="", show_archived=False):
     if firm_id not in {f.pk for f in firm_rows}:
         firm_id = None
     selected = next((f for f in firm_rows if f.pk == firm_id), None)
+    new_matter = new_firm or (str(matter_id) == NEW and selected is not None)
     show_archived = show_archived or bool(selected and selected.status == "archived") or bool(chosen and chosen.is_archived)
     return {
+        "new_firm": new_firm,
+        "new_matter": new_matter,
+        "partners": list(Group.objects.filter(profile=profile, firm_id=firm_id).order_by("name")) if firm_id else [],
+        "clients": clients_service.choices_for_firm(profile, firm_id),
         "chosen": chosen,
         "firm_id": firm_id,
         "show_archived": show_archived,
@@ -219,22 +233,57 @@ def pdf_on(request):
     return pdf_graph.available()
 
 
+def _new_matter(profile, post, data, firm_id):
+    """Creates the matter a new memo asks for (the memo form's addressee, cause title, Brief and party boxes become its defaults) in the
+    firm ``firm_id``, and gives it the chosen partner and client. Runs inside ``_create``'s transaction."""
+    defaults = {name: data[name] for name in matters.MEMO_DEFAULT_FIELDS if name in data}
+    defaults["addressee_use_firm_name"] = False
+    if "new_matter_short_name" in post:
+        defaults["short_name"] = post.get("new_matter_short_name", "")
+    group_id = int_or_none(post.get("new_group_id")) or matters.NO_PARTNER
+    client = clients_service.resolve(profile, firm_id, int_or_none(post.get("new_client_id")), post.get("new_client_new", ""))
+    # None when the Name box is removed in Settings: the service works the name out from the parties.
+    matter = matters.create_matter(profile, firm_id, group_id, post.get("new_matter_name") if "new_matter_name" in post else None, **defaults)
+    clients_service.set_matter_client(profile, matter, client)
+    return matter
+
+
 def _create(request, based_on=None):
     profile, _settings = scope.context(request)
     form = forms.echo_memo_form(request.POST, FORM_FIELDS)
     try:
         data = forms.memo_data_from_post(request.POST)
-        if data["matter_id"] is None:
+        firm_raw = (request.POST.get("firm_id") or "").strip()
+        new_firm = firm_raw == NEW
+        new_matter = new_firm or (request.POST.get("matter_id") or "").strip() == NEW
+        if data["matter_id"] is None and not new_matter:
             raise FeesError("INVALID_MEMO", "Choose a matter.")
-        firm_id = (request.POST.get("firm_id") or "").strip()
-        if firm_id and not matters.list_matters(profile, firm_id=int(firm_id) if firm_id.isdigit() else -1).filter(pk=data["matter_id"]).exists():
-            raise FeesError("INVALID_MEMO", "That matter does not belong to the chosen firm.")
         is_draft = request.POST.get("action") == "draft"
         if is_draft and not drafts_on(_settings):
             raise FeesError("INVALID_MEMO", "Draft memos are switched off for this profile (Settings > Memos).")
         if is_draft:
             data["date"] = None   # a draft carries no date: it gets one when the memo is finalised
-        memo = memos.create_memo(profile, data, is_draft=is_draft)
+        with transaction.atomic():   # a new firm and matter are kept only together with the memo
+            if new_matter:
+                if new_firm:
+                    firm_id = firms_service.create_firm(profile, request.POST.get("new_firm_name", "")).pk
+                else:
+                    firm = firms_service.list_firms(profile).filter(pk=int(firm_raw) if firm_raw.isdigit() else -1).first()
+                    if firm is None:
+                        raise FeesError("INVALID_MEMO", "Choose a firm.")
+                    if firm.status == "archived":
+                        raise FeesError("INVALID_MEMO", "A new matter cannot be added to an archived firm.")
+                    firm_id = firm.pk
+                try:
+                    data["matter_id"] = _new_matter(profile, request.POST, data, firm_id).pk
+                except FeesError as err:
+                    if err.status != 404:
+                        raise
+                    # A partner or client chosen in the New Matter boxes that is not in this firm is a bad entry, not a missing page.
+                    raise FeesError(err.code, err.message, err.details, status=422) from err
+            elif firm_raw and not matters.list_matters(profile, firm_id=int(firm_raw) if firm_raw.isdigit() else -1).filter(pk=data["matter_id"]).exists():
+                raise FeesError("INVALID_MEMO", "That matter does not belong to the chosen firm.")
+            memo = memos.create_memo(profile, data, is_draft=is_draft)
     except FeesError as err:
         return _failed(request, err, form, based_on=based_on)
     return _saved(request, memo)
@@ -250,9 +299,11 @@ def memo_new(request):
     config = settings_service.get_settings(profile)
     form = forms.blank_memo_form(config)
     matter_id = request.GET.get("matter", "").strip()
-    if matter_id.isdigit():
+    firm_id = request.GET.get("firm", "").strip()
+    if firm_id == NEW or matter_id == NEW:
+        form["matter_id"] = NEW   # no JavaScript: the picker's button asked for a new firm and / or a new matter
+    elif matter_id.isdigit():
         matter = matters.get_matter(profile, int(matter_id))
-        firm_id = request.GET.get("firm", "").strip()
         # The picker's own form sends the firm and the matter it last showed: a matter of another firm is left out (the firm was just changed).
         if not firm_id.isdigit() or int(firm_id) == matter.firm_id:
             form = forms.apply_matter_defaults(form, matter)
@@ -270,6 +321,8 @@ def memo_picker(request):
         "show_archived": picker["show_archived"],
         "firm_id": picker["firm_id"],
         "firms": [{"id": f.pk, "name": f.name, "archived": f.status == "archived"} for f in picker["firms"]],
+        "partners": [{"id": g.pk, "name": g.name} for g in picker["partners"]],
+        "clients": picker["clients"],
         "groups": [
             {"name": g["name"], "matters": [{"id": m.pk, "name": m.name, "archived": m.is_archived} for m in g["matters"]]}
             for g in picker["matter_groups"]
