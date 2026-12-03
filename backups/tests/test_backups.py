@@ -508,6 +508,21 @@ class OldFileWithoutTrashBatchesTests(BackupBase):
         self.assertEqual((row["in_file"], row["in_database_now"], row["would_be_removed"]), (0, 1, 1))
 
 
+class DocumentFormLayoutBackupTests(BackupBase):
+    def test_the_removed_setting_is_not_written_and_an_old_backup_with_it_restores(self):
+        from fees.models import FeesSettings
+
+        FeesSettings.objects.get_or_create(profile=main_profile())
+        doc = services.parse_backup(services.create_backup("manual").data, MAX)
+        records = doc["models"]["fees.FeesSettings"]
+        self.assertTrue(records)
+        self.assertNotIn("document_form_layout", records[0]["fields"])
+        for record in records:
+            record["fields"]["document_form_layout"] = True  # a backup made before the setting was removed
+        services.restore_backup(doc, self.admin)
+        self.assertFalse(hasattr(FeesSettings.objects.get(profile=main_profile()), "document_form_layout"))
+
+
 class ReadingAllDefaultBackupTests(BackupBase):
     def test_the_removed_boolean_is_not_written(self):
         doc = services.parse_backup(services.create_backup("manual").data, MAX)

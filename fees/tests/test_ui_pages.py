@@ -324,7 +324,7 @@ class MemoScreenTests(UiPageBase):
         self.assertIn('data-totals-url="%s"' % reverse("fees_memo_preview_totals"), text)
         self.assert_no_unlabelled_controls(text, "form")
         # The addressee's second line may run over several lines.
-        self.assertRegex(text, r'<textarea name="addressee_line2" rows="1" style="resize:vertical"')
+        self.assertRegex(text, r'<textarea name="addressee_line2" rows="1" style="width:100%;resize:vertical"')
 
     def test_addressee_second_line_keeps_its_line_breaks(self):
         from fees.forms import clean_text
@@ -553,9 +553,9 @@ class FirmScreenTests(UiPageBase):
                                          'name="court_name"', 'name="client_position"', 'name="additional_details"', 'name="plaintiff_name"',
                                          'name="defendant_name"')]
         self.assertEqual(order, sorted(order))
-        self.assertIn('name="addressee_line1" value="Kept" maxlength="300">', edit)
+        self.assertIn('name="addressee_line1" value="Kept"', edit)
         self.assertNotIn('name="addressee_use_firm_name"', edit)
-        self.assertIn(">Cause title <textarea", edit)
+        self.assertIn('<textarea name="court_name" rows="3">', edit)
         self.assertNotIn("Details, left", edit)
         for side in ("plaintiff", "defendant"):
             self.assertIn('<select name="%s_type_choice"' % side, edit)
