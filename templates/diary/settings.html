@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block diary_class %}{% endblock %}
 {% load static %}
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/settings.css' %}">{% endblock %}
 {% block title %}Settings - {{ program_label }}{% endblock %}
