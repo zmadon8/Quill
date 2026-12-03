@@ -39,7 +39,8 @@ body.ledger.doc-layout {
   .doc-fee-lbl { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; }
   .doc-fee-amt { flex: 0 0 auto; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
   .doc-line-total { font-size: 13px; font-variant-numeric: tabular-nums; display: block; }
-  .doc-fee-num { width: 3em; min-width: 3em; text-align: center; }
+  /* Count boxes (appearances, conferences, drafts) must always fit 3 digits (D243). Do not narrow, and keep the guard test green. */
+  .doc-fee-num { width: 5ch; min-width: 5ch; max-width: 100%; text-align: center; }
   .doc-fee-dates { flex: 1; min-width: 0; resize: vertical; overflow-wrap: break-word; white-space: pre-wrap; }
   .doc-fee-rate { width: 13ch; }
   .doc-fee-hint { font-size: 12px; color: var(--muted); padding: 0 0 6px; display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
@@ -86,4 +87,11 @@ body.ledger.doc-layout {
     .memo-form .button-bar > * { flex: 1 1 auto; }
     .doc-total-row, .doc-sig { padding-left: 0; padding-right: 0; }
   }
+}
+
+/* Text boxes grow with their content so nothing is hidden (D243): textareas in height, short boxes in width.
+   Browsers without field-sizing use the fallback in static/js/fees/memo-form.js. */
+@supports (field-sizing: content) {
+  .memo-form textarea { field-sizing: content; max-width: 100%; }
+  body.ledger .memo-form input.doc-fee-num, body.ledger .memo-form input.doc-fee-rate { field-sizing: content; width: auto; max-width: 100%; }
 }
