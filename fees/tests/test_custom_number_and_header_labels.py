@@ -13,7 +13,6 @@ import datetime
 from django.test import override_settings
 from django.urls import reverse
 
-from fees.errors import FeesError
 from fees.models import FeesSettings
 from fees.services import memos, settings as settings_service
 from fees.services.settings import HEADER_LABEL_KEYS, MAX_HEADER_LABEL, update_settings
