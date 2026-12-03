@@ -86,6 +86,8 @@ class PanelChartChoiceTests(UiPageBase):
     def test_the_chart_drop_down_and_each_choice(self):
         text = self.html(self.page("fees_dashboard"))
         self.assertIn('name="chart"', text)
+        self.assertIn('<select name="chart" onchange="this.form.submit()">', text)
+        self.assertNotIn('<button type="submit" class="small secondary">Show</button></form>', text)
         for value, label in (("billed", "Billed"), ("received", "Received"), ("received_tds", "Received + TDS"), ("appearances", "Appearances")):
             self.assertIn(f'<option value="{value}"', text)
             page = self.html(self.page("fees_dashboard", query=f"?chart={value}"))
