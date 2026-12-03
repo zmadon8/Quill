@@ -1,15 +1,18 @@
-"""The permanent edit history (plan 6 and 16.4).
+"""The edit history (plan 6 and 16.4), kept for ``HISTORY_RETENTION_DAYS`` (30 by default, D248).
 
 ``record`` writes one ``InvestmentHistory`` row holding a full JSON snapshot of the record at that version. Rows are never
-changed or removed by this program. A deleted entry can be restored from its ``delete`` row (``restore``): the row is
-re-created with the same id and the whole history is re-checked first, so a restore that would break a selling limit is refused.
+changed. The nightly job (``purge``) deletes the rows older than the window, after a successful backup taken today. A deleted
+entry can be restored (``restore``) from its ``delete`` row while that row is kept: the row is re-created with the same id and the
+whole history is re-checked first, so a restore that would break a selling limit is refused. A delete row that has aged out cannot be restored.
 """
 import datetime
 import uuid
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Max
+from django.utils import timezone
 
 from investments.errors import InvestmentsError, not_found
 from investments.models import (
@@ -61,16 +64,41 @@ def _instrument_id(obj, snap):
     return getattr(action, "instrument_id", None)
 
 
+def window_start(now=None):
+    """The start of the history window: rows changed before this are older than ``HISTORY_RETENTION_DAYS`` (D248)."""
+    return (now or timezone.now()) - datetime.timedelta(days=settings.HISTORY_RETENTION_DAYS)
+
+
+def purgeable(now=None):
+    """History rows older than the window, in every profile. One exception: the ``transaction`` rows logged in the same group
+    as a ``switch`` row still inside the window stay, because ``attach_portfolio_names`` reads them to name the switch's portfolios."""
+    cutoff = window_start(now)
+    kept_switch_groups = InvestmentHistory.objects.filter(changed_at__gte=cutoff, record_type="switch", group__isnull=False).values("group")
+    keep = InvestmentHistory.objects.filter(record_type="transaction", group__in=kept_switch_groups).values("pk")
+    return InvestmentHistory.objects.filter(changed_at__lt=cutoff).exclude(pk__in=keep)
+
+
+def purge(now=None, chunk=1000):
+    """Delete the rows ``purgeable`` lists, in chunks. Returns the number of rows deleted. Only the nightly job calls this
+    (``accounts.purge.purge_old_history``), after a successful backup taken today."""
+    ids = list(purgeable(now).values_list("pk", flat=True))
+    removed = 0
+    for start in range(0, len(ids), chunk):
+        removed += InvestmentHistory.objects.filter(pk__in=ids[start:start + chunk]).delete()[0]
+    return removed
+
+
 def record(profile, user, obj, kind, group=None, summary=""):
     """Log ``obj`` (its current values, or its last values for a delete) as a new version."""
     rtype = record_type_of(obj)
     last = InvestmentHistory.objects.filter(profile=profile, record_type=rtype, record_id=obj.pk).aggregate(m=Max("version"))["m"] or 0
     snap = snapshot_of(obj)
-    return InvestmentHistory.objects.create(
+    row = InvestmentHistory.objects.create(
         profile=profile, record_type=rtype, record_id=obj.pk, version=last + 1, snapshot=snap, change_kind=kind,
         changed_by=user if getattr(user, "pk", None) else None, group=group, summary=summary[:300],
         instrument_id_ref=_instrument_id(obj, snap),
     )
+    return row
 
 
 def previous_snapshot(profile, obj):
@@ -89,12 +117,9 @@ def diff(old, new):
     return out
 
 
-#: How many rows the History page shows.
-LIMIT = 100
-
-
 def rows_for(profile, instrument_id=None, record_type=None, limit=500):
-    qs = InvestmentHistory.objects.filter(profile=profile).select_related("changed_by")
+    """The profile's history rows inside the window, newest first (a row the nightly job has not yet removed is hidden too)."""
+    qs = InvestmentHistory.objects.filter(profile=profile, changed_at__gte=window_start()).select_related("changed_by")
     if instrument_id:
         qs = qs.filter(instrument_id_ref=instrument_id)
     if record_type:

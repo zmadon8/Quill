@@ -13,7 +13,7 @@ from django.db.models.functions import Lower
 
 from fees.errors import FeesError
 from fees.models import Client, Firm, Matter
-from fees.services import history
+from fees.services import history, history_changes
 from fees.services.firms import validate_name
 from fees.services.memos import touch
 
@@ -90,7 +90,8 @@ def rename_client(profile, client_id, name, firm_id=None):
         old = client.name
         client.name = clean
         client.save(update_fields=["name", "updated_at"])
-        history.record(profile, "update", "client", client.pk, f"Renamed client {old} to {clean}")
+        history.record(profile, "update", "client", client.pk, f"Renamed client {old} to {clean}",
+                       changes=[["Name", history_changes.format_value(old), history_changes.format_value(clean)]])
         touch(profile)
     return client
 
@@ -101,8 +102,9 @@ def delete_client(profile, client_id, firm_id=None):
     with transaction.atomic():
         count = Matter.objects.filter(profile=profile, client=client).update(client=None)
         name = client.name
+        gone = history_changes.values_of(client, {"name": "Name", "firm": "Firm"})
         client.delete()
-        history.record(profile, "delete", "client", client_id, f"Removed client {name}" + (f" from {count} matter{'s' if count != 1 else ''}" if count else ""))
+        history.record(profile, "delete", "client", client_id, f"Removed client {name}" + (f" from {count} matter{'s' if count != 1 else ''}" if count else ""), changes=gone)
         touch(profile)
     return count
 

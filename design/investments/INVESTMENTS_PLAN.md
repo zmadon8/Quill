@@ -63,7 +63,7 @@ A program to record purchases and sales of stocks and mutual funds (and alternat
 - **Exports and tables:** exports are to Excel only, and every table can be sorted by any visible column.
 - **Indices (owner decision, 6 November 2026):** one **Default Index** (Nifty 50 to start) is set in Settings and is the main index for every investment in the program. There is no per-investment override of it. An optional **sectoral index** can be switched on or off in Settings. When on, each investment can have a second, sectoral index (for example Nifty Bank for HDFC Bank) set on its details page, and comparisons against it appear beside the Default Index. When off, the field and its columns are not available anywhere. For foreign investments and debt-type holdings, where Nifty 50 is a poor comparison, the sectoral slot is the place for a better one (for example S&P 500 converted to rupees); owner to confirm that this is acceptable (section 3.14).
 - **Brokers:** every purchase and sale records a broker, and a sale can never exceed the units owned in total or with the chosen broker (section 6).
-- **Edit history:** every edit and deletion is logged and deleted entries can be restored (section 6). It is kept permanently, in its own table (section 16).
+- **Edit history:** every edit and deletion is logged and deleted entries can be restored (section 6). It is kept for `HISTORY_RETENTION_DAYS` (30) days, in its own table (section 16; D248).
 - **Default broker:** one for each type of investment (Shares, Mutual Funds, Alternative, Foreign), each of which may be None (section 6).
 - **SIP entries:** created as pending and confirmed by the user, by default; a setting switches to final entries (section 6).
 - **Deleting an investment:** an Editor can delete one only if it has no records; an investment with records stays in the list as Sold out. The Admin may delete an investment that has records, with the safeguards in section 10.
@@ -455,7 +455,7 @@ Django models in the `investments` app. Money is `Decimal`; units are `Decimal` 
 
 ### 16.4 Edit history
 
-A dedicated table `InvestmentHistory` (profile, record type, record id, version, JSON snapshot, change kind, changed at, changed by, optional group for undo-by-action). It follows the shape of the Case Law Diary's `VersionHistory`, but **must not reuse that table**: the nightly `purge_old_history` job (`accounts/purge.py`) deletes every `VersionHistory` row older than `HISTORY_RETENTION_DAYS` (default 30) except the newest version of each record, and this program's history is permanent. It is included in the suite backup.
+A dedicated table `InvestmentHistory` (profile, record type, record id, version, JSON snapshot, change kind, changed at, changed by, optional group for undo-by-action). It follows the shape of the Case Law Diary's `VersionHistory`, but **must not reuse that table**: the nightly `purge_old_history` job (`accounts/purge.py`) deletes every `VersionHistory` row older than `HISTORY_RETENTION_DAYS` (default 30) except the newest version of each record, and this program's history has its own purge (`investments/services/history.purge`, D248, same window, no newest-version exception). It is included in the suite backup.
 
 ### 16.5 Calculation modules
 

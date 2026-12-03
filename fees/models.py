@@ -112,8 +112,6 @@ class FeesSettings(models.Model):
     hide_matter_short_name = models.BooleanField(default=False)
     # Owner round (2026-11): the Memos page (and Draft Memos) can open on All Years instead of the current / latest year (Settings > Years and statistics).
     memos_default_all_years = models.BooleanField(default=False)
-    # Owner round 2026-12: memo and matter forms can be shown as a document preview (mimicking the printed memo layout).
-    document_form_layout = models.BooleanField(default=False)
     # Owner round (2026-12): when off (Settings > Memos), the "Custom" tick and its number box are hidden on the memo
     # form (creating or editing a memo, and numbering a draft). Only the control is removed: existing memos are
     # untouched, and a memo already carrying a custom number keeps it (an update changes the number only when a new
@@ -554,8 +552,10 @@ class FeesHistory(models.Model):
 
     Written by the services (``fees.services.history.record``) in the same transaction as the change. It is a
     short log, not a version store: ``summary`` says what was done and nothing here can restore a record. Rows
-    older than ``HISTORY_RETENTION_DAYS`` are removed by ``purge_old_history``. ``user`` is empty for work done
-    outside a request (an import run from the command line) and when the user was deleted.
+    older than ``HISTORY_RETENTION_DAYS`` (30) are removed by the nightly job (D248).
+    ``changes`` lists ``[label, old, new]`` for an edit (display strings, or null) and the main values of a deleted
+    record; it is empty for an addition and for rows written before the column existed. ``user`` is empty for work
+    done outside a request (an import run from the command line) and when the user was deleted.
     """
 
     profile = profile_fk()
@@ -567,6 +567,7 @@ class FeesHistory(models.Model):
     object_type = models.CharField(max_length=20)
     object_id = models.BigIntegerField(null=True, blank=True)
     summary = models.CharField(max_length=300, blank=True, default="")
+    changes = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-at", "-id"]

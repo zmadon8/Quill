@@ -68,7 +68,7 @@ class PickerPageTests(PickerBase):
         self.assertIn('<option value="%d" selected>Matter One</option>' % self.m1.pk, text)
         self.assertIn('name="matter_id" value="%d"' % self.m1.pk, text)
         self.assertIn('name="firm_id" value="%d"' % self.firm_a.pk, text)
-        self.assertIn('name="court_name" rows="4">High Court</textarea>', text)
+        self.assertIn('name="court_name" rows="3" aria-label="Cause title">High Court</textarea>', text)
 
     def test_a_matter_of_another_firm_in_the_query_is_dropped_when_the_firm_was_changed(self):
         text = self.page("?firm=%d&matter=%d" % (self.firm_b.pk, self.m1.pk))
