@@ -9,9 +9,9 @@ from fees import forms, scope
 from fees.decorators import fees_editor, fees_read_write, fees_reader, handle_fees_errors
 from fees.errors import FeesError
 from fees.pages import drafts_on, int_or_none, json_ok, memo_filters, page_number, render_page, written_off_on
-from fees.services import firms as firms_service
 from fees.models import Group
 from fees.services import clients as clients_service
+from fees.services import firms as firms_service
 from fees.services import filter_options, fy_options, matters, memo_fees, memo_lists, memos, payments, prefs
 from fees.services.fees_in_words import fees_in_words
 from fees.services import settings as settings_service

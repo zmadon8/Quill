@@ -82,8 +82,8 @@
     matterId.value = id || "";
     if (note) { note.hidden = !archived; }
   }
-  function reload(keepFirm) {
-    var mine = ++reloadSeq, keepMatter = matterSel.value;
+  function reload(keepFirm, firmChanged) {
+    var mine = ++reloadSeq, keepMatter = firmChanged ? "" : matterSel.value;   // a changed firm always starts at "Choose a matter"
     say("Loading...");
     var url = pickerUrl + "?archived=" + (archivedBox.checked ? "1" : "0") + (keepFirm ? "&firm=" + encodeURIComponent(keepFirm) : "");
     return getJSON(url).then(function (d) {
@@ -160,7 +160,7 @@
   function useNewDefaults() { defaultsSeq += 1; if (haveFallback) { applyDefaults({}); } if (window.FeesAdditionalDetails) { window.FeesAdditionalDetails.sync(); } say(""); }
   firmSel.addEventListener("change", function () {
     firmId.value = firmSel.value;
-    if (firmSel.value !== "new") { reload(firmSel.value); return; }
+    if (firmSel.value !== "new") { reload(firmSel.value, true); return; }
     reloadSeq += 1;   // drops a list still loading
     fillMatters([], true);
     matterSel.value = "new";

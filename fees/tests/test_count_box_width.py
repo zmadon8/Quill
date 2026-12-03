@@ -48,9 +48,18 @@ class CountBoxWidthTests(SimpleTestCase):
             if width:
                 self.assertGreaterEqual(_to_ch(width.group(1)), MIN_CH)
 
+    def test_field_sizing_rule_exists(self):
+        css = _read(DOC_CSS)
+        self.assertRegex(css, r"@supports\s*\(\s*field-sizing:\s*content\s*\)", "the @supports (field-sizing: content) rule is missing")
+
     def test_no_override_narrows_the_count_boxes(self):
         css = _read(DOC_CSS)
-        mobile = css[css.index("@media (max-width: 600px)"):css.index("@supports")]
+        start = css.find("@media (max-width: 600px)")
+        end = css.find("@supports")
+        self.assertNotEqual(start, -1, "the phone block (@media (max-width: 600px)) is missing from fees-doc-layout.css")
+        self.assertNotEqual(end, -1, "the @supports block is missing from fees-doc-layout.css")
+        self.assertLess(start, end, "the @supports block must come after the phone block")
+        mobile = css[start:end]
         self.assertNotIn("doc-fee-num", mobile, "the phone block must not restyle the count boxes")
         for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", mobile):
             if "num_" in sel or "data-doc-count" in sel:
