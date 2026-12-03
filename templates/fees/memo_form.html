@@ -2,10 +2,9 @@
 {% load static %}
 {% block page_width %}w-4xl{% endblock %}
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/fees-doc-layout.css' %}">{% endblock %}
-{% block body_attrs %} class="ledger w-4xl{% if fees_settings.document_form_layout %} doc-layout{% endif %}"{% endblock %}
+{% block body_attrs %} class="ledger w-4xl doc-layout"{% endblock %}
 {% block page_title %}{% if memo %}Edit memo {{ memo.memo_number|default:"(draft)" }}{% else %}New memo{% endif %} - {{ program_label }}{% endblock %}
 {% block content %}
-{% if fees_settings.document_form_layout %}
 <h1 class="doc-hidden" aria-hidden="true">{% if memo %}Edit memo {{ memo.memo_number|default:"(draft)" }}{% elif based_on %}New memo based on another{% else %}New memo{% endif %}</h1>
 {% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
 {% if not memo %}
@@ -47,19 +46,19 @@
   <div class="doc-header">
     <div class="doc-header-left">
       <span class="doc-field-label">Addressee</span>
-      <input type="text" name="addressee_line1" value="{{ form.addressee_line1 }}" style="width:100%;font-weight:600;font-size:14px;">
-      <div style="margin-top:5px;"><textarea name="addressee_line2" rows="1" style="width:100%;resize:vertical" maxlength="300" placeholder="second line">{{ form.addressee_line2 }}</textarea></div>
+      <input type="text" name="addressee_line1" value="{{ form.addressee_line1 }}" style="width:100%;font-weight:600;font-size:14px;" aria-label="Addressee line 1">
+      <div style="margin-top:5px;"><textarea name="addressee_line2" rows="1" style="width:100%;resize:vertical" maxlength="300" placeholder="second line" aria-label="Addressee line 2">{{ form.addressee_line2 }}</textarea></div>
     </div>
     <div class="doc-header-right">
       <div>
         <span class="doc-field-label" style="text-align:right;display:block">Date</span>
-        <div class="inline-row"><input id="f-date" type="date" name="date" value="{{ form.date }}"><button type="button" class="small" data-today>Today</button></div>
+        <div class="inline-row"><input id="f-date" type="date" name="date" value="{{ form.date }}" aria-label="Date"><button type="button" class="small" data-today>Today</button></div>
       </div>
       {% if not memo or not memo.is_draft %}
       <div style="text-align:right">
         <span class="doc-field-label" style="display:block">Memo No:</span>
         <div class="inline-row">{% if fees_custom_number_on %}<label class="check" style="white-space:nowrap"><input type="checkbox" data-custom-number-tick{% if form.custom_memo_number %} checked{% endif %}> Custom</label>
-        <input id="f-number" type="text" name="custom_memo_number" value="{{ form.custom_memo_number }}" maxlength="100" placeholder="{% if memo %}{{ memo.memo_number }}{% else %}(set a date){% endif %}" aria-describedby="memo-number-hint" style="width:9rem;text-align:right;">{% else %}<span id="f-number" style="font-weight:600">{% if memo %}{{ memo.memo_number }}{% endif %}</span>{% endif %}</div>
+        <input id="f-number" type="text" name="custom_memo_number" value="{{ form.custom_memo_number }}" maxlength="100" placeholder="{% if memo %}{{ memo.memo_number }}{% else %}(set a date){% endif %}" aria-describedby="memo-number-hint" style="width:9rem;text-align:right;" aria-label="Memo number">{% else %}<span id="f-number" style="font-weight:600">{% if memo %}{{ memo.memo_number }}{% endif %}</span>{% endif %}</div>
         <strong id="memo-number-hint" data-number-hint aria-live="polite" style="font-size:13px;display:block;text-align:right;">{% if memo %}{{ memo.memo_number }}{% endif %}</strong>
       </div>
       {% endif %}
@@ -81,12 +80,12 @@
 
     {# Caption #}
     <div class="doc-caption">
-      <textarea name="court_name" rows="3">{{ form.court_name }}</textarea>
+      <textarea name="court_name" rows="3" aria-label="Cause title">{{ form.court_name }}</textarea>
     </div>
 
     {# Plaintiff #}
     <div class="doc-party-row">
-      <input type="text" name="plaintiff_name" value="{{ form.plaintiff_name }}" style="flex:1">
+      <input type="text" name="plaintiff_name" value="{{ form.plaintiff_name }}" style="flex:1" aria-label="Plaintiff name">
       <span class="doc-party-dots">…</span>
       {% include "fees/_party_type.html" with name="plaintiff_type" label="Plaintiff type" types=party_types.plaintiff value=form.plaintiff_type %}
     </div>
@@ -95,7 +94,7 @@
 
     {# Defendant #}
     <div class="doc-party-row">
-      <input type="text" name="defendant_name" value="{{ form.defendant_name }}" style="flex:1">
+      <input type="text" name="defendant_name" value="{{ form.defendant_name }}" style="flex:1" aria-label="Defendant name">
       <span class="doc-party-dots">…</span>
       {% include "fees/_party_type.html" with name="defendant_type" label="Defendant type" types=party_types.defendant value=form.defendant_type %}
     </div>
@@ -103,7 +102,7 @@
     {# Brief on Behalf of #}
     <div class="doc-brief">
       <span>(Brief on behalf of</span>
-      <input type="text" name="client_position" value="{{ form.client_position }}" style="max-width:220px;">
+      <input type="text" name="client_position" value="{{ form.client_position }}" style="max-width:220px;" aria-label="Brief on behalf of">
       <span>)</span>
     </div>
 
@@ -118,35 +117,35 @@
 
       <div class="doc-fee-row" data-line="appearances">
         <div class="doc-fee-lbl">
-          Fees for <input type="text" inputmode="numeric" name="num_appearances" value="{{ form.num_appearances }}" class="doc-fee-num" data-doc-count="appearances"> Appearance(s) on
-          <textarea name="dates_of_appearances" rows="1" class="doc-fee-dates" style="resize:vertical">{{ form.dates_of_appearances }}</textarea>
+          Fees for <input type="text" inputmode="numeric" name="num_appearances" value="{{ form.num_appearances }}" class="doc-fee-num" data-doc-count="appearances" aria-label="Number of appearances"> Appearance(s) on
+          <textarea name="dates_of_appearances" rows="1" class="doc-fee-dates" style="resize:vertical" aria-label="Dates of appearances">{{ form.dates_of_appearances }}</textarea>
         </div>
         <div class="doc-fee-amt"><span class="doc-line-total" data-doc-line-total="appearances"></span></div>
       </div>
-      <div class="doc-fee-hint">(@ Rs. <input type="text" inputmode="decimal" name="fees_per_appearance" value="{{ form.fees_per_appearance }}" class="doc-fee-rate" data-doc-rate="appearances"> per appearance)</div>
+      <div class="doc-fee-hint">(@ Rs. <input type="text" inputmode="decimal" name="fees_per_appearance" value="{{ form.fees_per_appearance }}" class="doc-fee-rate" data-doc-rate="appearances" aria-label="Fees per appearance"> per appearance)</div>
 
       <div class="doc-fee-row" data-line="conferences">
         <div class="doc-fee-lbl">
-          Fees for <input type="text" inputmode="numeric" name="num_conferences" value="{{ form.num_conferences }}" class="doc-fee-num" data-doc-count="conferences"> Conference(s) on
-          <textarea name="dates_of_conferences" rows="1" class="doc-fee-dates" style="resize:vertical">{{ form.dates_of_conferences }}</textarea>
+          Fees for <input type="text" inputmode="numeric" name="num_conferences" value="{{ form.num_conferences }}" class="doc-fee-num" data-doc-count="conferences" aria-label="Number of conferences"> Conference(s) on
+          <textarea name="dates_of_conferences" rows="1" class="doc-fee-dates" style="resize:vertical" aria-label="Dates of conferences">{{ form.dates_of_conferences }}</textarea>
         </div>
         <div class="doc-fee-amt"><span class="doc-line-total" data-doc-line-total="conferences"></span></div>
       </div>
-      <div class="doc-fee-hint">(@ Rs. <input type="text" inputmode="decimal" name="fees_per_conference" value="{{ form.fees_per_conference }}" class="doc-fee-rate" data-doc-rate="conferences"> per conference)</div>
+      <div class="doc-fee-hint">(@ Rs. <input type="text" inputmode="decimal" name="fees_per_conference" value="{{ form.fees_per_conference }}" class="doc-fee-rate" data-doc-rate="conferences" aria-label="Fees per conference"> per conference)</div>
 
       {% if fees_settings.statistics_enabled %}
       <div class="doc-fee-row" style="border-bottom:0;padding-bottom:2px">
         <div class="doc-fee-lbl" style="color:var(--muted);font-size:12px">
-          No. of drafts <input type="text" inputmode="numeric" name="num_drafts" value="{{ form.num_drafts }}" class="doc-fee-num"> <span style="font-style:italic">(statistics only)</span>
+          No. of drafts <input type="text" inputmode="numeric" name="num_drafts" value="{{ form.num_drafts }}" class="doc-fee-num" aria-label="Number of drafts"> <span style="font-style:italic">(statistics only)</span>
         </div>
       </div>
       {% else %}<input type="hidden" name="num_drafts" value="{{ form.num_drafts }}">{% endif %}
 
       <div class="doc-fee-row" data-line="misc">
         <div class="doc-fee-lbl">
-          Fees for <textarea name="misc_drafting_description" rows="1" class="doc-fee-dates" style="resize:vertical;flex:1" placeholder="drafting / misc description">{{ form.misc_drafting_description }}</textarea>
+          Fees for <textarea name="misc_drafting_description" rows="1" class="doc-fee-dates" style="resize:vertical;flex:1" placeholder="drafting / misc description" aria-label="Miscellaneous drafting description">{{ form.misc_drafting_description }}</textarea>
         </div>
-        <div class="doc-fee-amt"><input type="text" inputmode="decimal" name="fees_misc_drafting" value="{{ form.fees_misc_drafting }}" style="width:13ch;text-align:right;"></div>
+        <div class="doc-fee-amt"><input type="text" inputmode="decimal" name="fees_misc_drafting" value="{{ form.fees_misc_drafting }}" style="width:13ch;text-align:right;" aria-label="Miscellaneous drafting fees"></div>
       </div>
 
       {# Custom amounts #}
@@ -203,107 +202,9 @@
   </p>{% endif %}
 </form>
 
-{% else %}
-<h1>{% if memo %}Edit memo {{ memo.memo_number|default:"(draft)" }}{% elif based_on %}New memo based on another{% else %}New memo{% endif %}</h1>
-{% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
-{% if not memo %}
-<form method="get" action="{% url 'fees_memo_new' %}" class="filters memo-picker" id="memo-picker" data-memo-picker{% if picker.autofilled %} data-autofilled-fields="{{ picker.autofilled }}"{% endif %}
-      data-picker-url="{% url 'fees_memo_picker' %}" data-defaults-url="{% url 'fees_memo_matter_defaults' %}">
-  <label>Firm <select name="firm" id="mp-firm" data-picker-firm><option value="">Choose a firm</option><option value="new"{% if picker.new_firm %} selected{% endif %}>New Firm</option>{% for f in picker.firms %}<option value="{{ f.pk }}"{% if picker.firm_id == f.pk %} selected{% endif %}>{{ f.name }}{% if f.status == 'archived' %} (archived){% endif %}</option>{% endfor %}</select></label>
-  <label>Matter <select name="matter" id="mp-matter" data-picker-matter{% if not picker.firm_id and not picker.new_firm %} disabled{% endif %}><option value="">{% if picker.firm_id or picker.new_firm %}Choose a matter{% else %}Choose a firm first{% endif %}</option>{% if picker.firm_id or picker.new_firm %}<option value="new"{% if picker.new_matter %} selected{% endif %}>New Matter</option>{% endif %}{% for g in picker.matter_groups %}{% if picker.matter_groups|length > 1 %}<optgroup label="{{ g.name }}">{% endif %}{% for m in g.matters %}<option value="{{ m.pk }}"{% if form.matter_id == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}{% if m.is_archived %} (archived){% endif %}</option>{% endfor %}{% if picker.matter_groups|length > 1 %}</optgroup>{% endif %}{% endfor %}</select></label>
-  <label class="check"><input type="checkbox" name="archived" value="1" data-picker-archived{% if picker.show_archived %} checked{% endif %}> Show archived firms and matters</label>
-  <noscript><button type="submit">Show matters and load defaults</button></noscript>
-  <span class="muted hint" data-picker-status role="status" aria-live="polite"></span>
-</form>
-{% include "fees/_memo_picker_new.html" %}
-<p class="hint muted" data-archived-note{% if not picker.chosen.is_archived %} hidden{% endif %}>This matter is archived. You can save a draft, but a memo can only be saved for an active matter.</p>
-{% endif %}
-{% include "fees/_form_errors.html" %}
-<form method="post" action="{{ request.path }}" class="memo-form" id="memo-form" data-memo-form
-      data-totals-url="{% url 'fees_memo_preview_totals' %}"
-      data-number-url="{% url 'fees_memo_preview_number' %}"
-      data-new="{% if memo %}0{% else %}1{% endif %}"
-      data-draft="{% if not memo or memo.is_draft %}1{% else %}0{% endif %}"
-      data-money-unit="{{ fees_settings.money_unit|default:'full' }}">
-  {% csrf_token %}
-  {% if based_on %}<input type="hidden" name="based_on" value="{{ based_on }}">{% endif %}
-  <fieldset class="memo-card"><legend class="sr-only">Memo details</legend>
-  <div class="memo-grid cols-2">
-  {% if memo %}<p class="wide">Matter: {{ memo.firm_name }}: {{ memo.matter_name }}</p><input type="hidden" name="matter_id" value="{{ memo.matter_id }}">
-  {% else %}<input type="hidden" name="matter_id" value="{{ form.matter_id }}" data-matter-id><input type="hidden" name="firm_id" value="{% if picker.new_firm %}new{% else %}{{ picker.firm_id|default:'' }}{% endif %}" data-firm-id><input type="hidden" name="show_archived" value="{% if picker.show_archived %}1{% endif %}" data-archived-field>{% endif %}
-  <div class="field">
-    <label for="f-date">Date</label>
-    <div class="inline-row"><input id="f-date" type="date" name="date" value="{{ form.date }}"><button type="button" class="small" data-today>Today</button></div>
-  </div>
-  {% if not memo or not memo.is_draft %}
-  <div class="field">
-    <label for="f-number">Memo number</label>
-    <div class="inline-row">{% if fees_custom_number_on %}<label class="check"><input type="checkbox" data-custom-number-tick{% if form.custom_memo_number %} checked{% endif %}> Custom</label>
-    <input id="f-number" type="text" name="custom_memo_number" value="{{ form.custom_memo_number }}" maxlength="100" placeholder="{% if memo %}{{ memo.memo_number }}{% else %}(set a date){% endif %}" aria-describedby="memo-number-hint">{% else %}<span id="f-number" style="font-weight:600">{% if memo %}{{ memo.memo_number }}{% endif %}</span>{% endif %}</div>
-    <span class="muted hint" id="memo-number-hint" data-number-hint aria-live="polite">{% if memo %}<strong>{{ memo.memo_number }}</strong>{% endif %}</span>
-  </div>
-  {% else %}<div></div>{% endif %}
-  <label>Addressee line 1 <input type="text" name="addressee_line1" value="{{ form.addressee_line1 }}"></label>
-  <label>Addressee, second line (Enter for a new line) <textarea name="addressee_line2" rows="1" style="resize:vertical" maxlength="300">{{ form.addressee_line2 }}</textarea></label>
-  <label>Cause title <textarea name="court_name" rows="4">{{ form.court_name }}</textarea></label>
-  <label>Brief on Behalf of <input type="text" name="client_position" value="{{ form.client_position }}"></label>
-  {% include "fees/_additional_details.html" %}
-  <label>Plaintiff name <input type="text" name="plaintiff_name" value="{{ form.plaintiff_name }}"></label>
-  <label>Plaintiff type {% include "fees/_party_type.html" with name="plaintiff_type" label="Plaintiff type" types=party_types.plaintiff value=form.plaintiff_type %}</label>
-  <label>Defendant name <input type="text" name="defendant_name" value="{{ form.defendant_name }}"></label>
-  <label>Defendant type {% include "fees/_party_type.html" with name="defendant_type" label="Defendant type" types=party_types.defendant value=form.defendant_type %}</label>
-  {% if has_signature %}<label class="check wide"><input type="hidden" name="include_signature" value="0"><input type="checkbox" name="include_signature" value="1"{% if form.include_signature %} checked{% endif %}> Include the signature on the Word memo</label>{% endif %}
-  </div>
-  </fieldset>
-  <fieldset class="memo-card"><legend class="sr-only">Fees</legend>
-    <div class="fee-line" data-line="appearances"><div class="memo-grid cols-3">
-      <label>No. of appearances <input type="text" inputmode="numeric" name="num_appearances" value="{{ form.num_appearances }}"></label>
-      <label>Fees / appearance <input type="text" inputmode="decimal" name="fees_per_appearance" value="{{ form.fees_per_appearance }}"></label>
-      <label>Dates of appearances <input type="text" name="dates_of_appearances" value="{{ form.dates_of_appearances }}"></label>
-    </div></div>
-    <div class="fee-line" data-line="conferences"><div class="memo-grid cols-3">
-      <label>No. of conferences <input type="text" inputmode="numeric" name="num_conferences" value="{{ form.num_conferences }}"></label>
-      <label>Fees / conference <input type="text" inputmode="decimal" name="fees_per_conference" value="{{ form.fees_per_conference }}"></label>
-      <label>Dates of conferences <input type="text" name="dates_of_conferences" value="{{ form.dates_of_conferences }}"></label>
-    </div></div>
-    {% if fees_settings.statistics_enabled %}<div class="memo-grid cols-3 drafts-row">
-      <label>No. of drafts (statistics only; does not affect the memo total) <input type="text" inputmode="numeric" name="num_drafts" value="{{ form.num_drafts }}"></label>
-    </div>{% else %}<input type="hidden" name="num_drafts" value="{{ form.num_drafts }}">{% endif %}
-    <div class="fee-line" data-line="misc"><div class="memo-grid cols-3">
-      <label class="span-2">Misc / drafting description <input type="text" name="misc_drafting_description" value="{{ form.misc_drafting_description }}"></label>
-      <label>Fees for misc / drafting <input type="text" inputmode="decimal" name="fees_misc_drafting" value="{{ form.fees_misc_drafting }}"></label>
-    </div></div>
-  </fieldset>
-  <fieldset class="memo-card" data-custom-amounts>
-    <legend class="sr-only">Custom amounts</legend>
-    <input type="hidden" name="custom_amounts_present" value="1">
-    <label class="check"><input type="checkbox" name="custom_amounts" value="1" data-custom-tick> Enter custom amounts (override auto-calculation)</label>
-    <p class="muted hint">Tick to show the boxes. Custom amounts replace the per-line calculation above. Disabled lines are excluded; the boxes start from the auto-calculated figures and can be edited. Unticking clears them.</p>
-    <div class="memo-grid cols-2" data-custom-boxes>
-      <label>Fees for appearances <input type="text" inputmode="decimal" name="custom_fees_appearances" value="{{ form.custom_fees_appearances }}"></label>
-      <label>Fees for conferences <input type="text" inputmode="decimal" name="custom_fees_conferences" value="{{ form.custom_fees_conferences }}"></label>
-      <label>Fees for drafts / misc <input type="text" inputmode="decimal" name="custom_fees_misc" value="{{ form.custom_fees_misc }}"></label>
-      <label>Total memo amount (0 = sum of the three) <input type="text" inputmode="decimal" name="custom_total_fees" value="{{ form.custom_total_fees }}"></label>
-    </div>
-    <div class="fee-total" data-fee-total hidden>
-      <p aria-live="polite" aria-atomic="true"><strong>Total fees: <span data-total-figure>0</span></strong></p>
-      <p class="muted" data-total-words aria-live="polite"></p>
-      <p class="muted">A preview. The total is worked out again when you save.</p>
-    </div>
-  </fieldset>
-  {% if can_edit %}<p class="button-bar">
-    <span class="muted" data-shortcut-hint hidden>Ctrl+Enter saves.</span>
-    <a class="button" href="{% if memo %}{% url 'fees_memo_detail' memo.id %}{% else %}{% url 'fees_memos' %}{% endif %}">Cancel</a>
-    {% if fees_drafts_on %}{% if not memo or memo.is_draft %}<button type="submit" name="action" value="draft" class="secondary">Save as Draft</button>{% endif %}{% endif %}
-    <button type="submit" name="action" value="save" class="primary">Save</button>
-    <button type="submit" name="action" value="save_export" class="secondary" title="Save, then download the Word memo" aria-label="Save and export to Word">{% if request.user.word_button_long %}Save &amp; Download{% else %}Word{% endif %}</button>
-    {% if pdf_on %}<button type="submit" name="action" value="save_export_pdf" class="secondary" title="Save, then download the memo as PDF" aria-label="Save and export to PDF">PDF</button>{% endif %}
-  </p>{% endif %}
-</form>
-{% endif %}{# /document_form_layout #}
 {% endblock %}
 {% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/party-type.js' %}"></script><script src="{% static 'js/fees/additional-details.js' %}"></script><script src="{% static 'js/fees/memo-form.js' %}"></script><script src="{% static 'js/fees/memo-picker.js' %}"></script>{% endif %}
-{% if fees_settings.document_form_layout and can_edit %}
+{% if can_edit %}
 <script>
 (function () {
   /* Live line-total calculator for the document form layout.

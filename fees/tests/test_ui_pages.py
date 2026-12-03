@@ -324,7 +324,7 @@ class MemoScreenTests(UiPageBase):
         self.assertIn('data-totals-url="%s"' % reverse("fees_memo_preview_totals"), text)
         self.assert_no_unlabelled_controls(text, "form")
         # The addressee's second line may run over several lines.
-        self.assertRegex(text, r'<textarea name="addressee_line2" rows="1" style="resize:vertical"')
+        self.assertRegex(text, r'<textarea name="addressee_line2" rows="1" style="width:100%;resize:vertical"')
 
     def test_addressee_second_line_keeps_its_line_breaks(self):
         from fees.forms import clean_text
@@ -542,6 +542,12 @@ class FirmScreenTests(UiPageBase):
         moved = self.assert_page(self.page("fees_matter_edit", {"matter_id": i["matter"]}, query=query, user=self.editor), "matter-move")
         self.assertIn('name="firm_id" value="%d"' % other, moved)
 
+    @staticmethod
+    def addressee_line1_value(page):
+        tag = re.search(r'<input\b[^>]*\bname="addressee_line1"[^>]*>', page)
+        assert tag, "no addressee_line1 input"
+        return re.search(r'\bvalue="([^"]*)"', tag.group(0)).group(1)
+
     def test_matter_form_layout(self):
         # Laid out like the memo form (owner round 2026-12): the two addressee lines (no firm-name tick), the cause title,
         # Brief on Behalf of, the Additional Details tick and the parties, each a drop-down type beside its name.
@@ -549,13 +555,14 @@ class FirmScreenTests(UiPageBase):
         Matter.objects.filter(pk=i["matter"]).update(addressee_line1="Kept")
         edit = self.html(self.page("fees_matter_edit", {"matter_id": i["matter"]}, user=self.editor))
         self.assertIn('class="fees-form memo-form"', edit)
-        order = [edit.index(x) for x in ('name="short_name"', 'name="addressee_line1"', 'name="addressee_line2"',
-                                         'name="court_name"', 'name="client_position"', 'name="additional_details"', 'name="plaintiff_name"',
-                                         'name="defendant_name"')]
+        # Document layout order: Firm, Partner, Client, Name, Short name, addressee, cause title, parties, brief, additional details, notes.
+        order = [edit.index(x) for x in ('name="firm"', 'name="group_id"', 'name="client_id"', 'name="name"', 'name="short_name"',
+                                         'name="addressee_line1"', 'name="addressee_line2"', 'name="court_name"', 'name="plaintiff_name"',
+                                         'name="defendant_name"', 'name="client_position"', 'name="additional_details"', 'name="notes"')]
         self.assertEqual(order, sorted(order))
-        self.assertIn('name="addressee_line1" value="Kept" maxlength="300">', edit)
+        self.assertEqual(self.addressee_line1_value(edit), "Kept")
         self.assertNotIn('name="addressee_use_firm_name"', edit)
-        self.assertIn(">Cause title <textarea", edit)
+        self.assertRegex(edit, r'<textarea name="court_name" rows="3"[^>]*>')
         self.assertNotIn("Details, left", edit)
         for side in ("plaintiff", "defendant"):
             self.assertIn('<select name="%s_type_choice"' % side, edit)
@@ -599,7 +606,7 @@ class FirmScreenTests(UiPageBase):
         firm = Firm.objects.get(pk=self.ids()["firm"])
         new = self.html(self.page("fees_matter_new", query="?firm=%d" % firm.pk, user=self.editor))
         self.assertNotIn('name="addressee_use_firm_name"', new)
-        self.assertIn('name="addressee_line1" value="%s" maxlength="300">' % escape(firm.name), new)
+        self.assertEqual(self.addressee_line1_value(new), escape(firm.name))
         payment = self.html(self.page("fees_payment_new", user=self.editor))
         self.assertIn('name="date_of_payment" value="%s"' % timezone.localdate().isoformat(), payment)
 
@@ -611,7 +618,7 @@ class FirmScreenTests(UiPageBase):
         firm = Firm.objects.get(pk=i["firm"])
         edit = self.html(self.page("fees_matter_edit", {"matter_id": i["matter"]}, user=self.editor))
         self.assertNotIn('name="addressee_use_firm_name"', edit)
-        self.assertIn('name="addressee_line1" value="%s" maxlength="300">' % escape(firm.name), edit)
+        self.assertEqual(self.addressee_line1_value(edit), escape(firm.name))
 
     def test_client_position_is_not_shown_beside_the_firm_and_matter(self):
         # Client Position is only for the memo exported to Word (owner round 2026-11), so no page lists it.

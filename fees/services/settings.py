@@ -146,7 +146,6 @@ SETTINGS_KEYS = frozenset(
         "plaintiff_types",
         "defendant_types",
         "payment_modes",
-        "document_form_layout",
         "custom_memo_number_enabled",
         "header_labels",
     )
@@ -347,7 +346,6 @@ def _validate_candidate(key, value):
         "hide_matter_short_name",
         "memos_default_all_years",
         "memo_signature_default",
-        "document_form_layout",
         "custom_memo_number_enabled",
     ):
         return bool(value)

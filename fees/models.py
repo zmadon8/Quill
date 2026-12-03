@@ -112,8 +112,6 @@ class FeesSettings(models.Model):
     hide_matter_short_name = models.BooleanField(default=False)
     # Owner round (2026-11): the Memos page (and Draft Memos) can open on All Years instead of the current / latest year (Settings > Years and statistics).
     memos_default_all_years = models.BooleanField(default=False)
-    # Owner round 2026-12: memo and matter forms can be shown as a document preview (mimicking the printed memo layout).
-    document_form_layout = models.BooleanField(default=False)
     # Owner round (2026-12): when off (Settings > Memos), the "Custom" tick and its number box are hidden on the memo
     # form (creating or editing a memo, and numbering a draft). Only the control is removed: existing memos are
     # untouched, and a memo already carrying a custom number keeps it (an update changes the number only when a new

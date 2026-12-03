@@ -2,11 +2,10 @@
 {% load static %}
 {% block page_width %}w-4xl{% endblock %}
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/fees-doc-layout.css' %}">{% endblock %}
-{% block body_attrs %} class="ledger w-4xl{% if fees_settings.document_form_layout %} doc-layout{% endif %}"{% endblock %}
+{% block body_attrs %} class="ledger w-4xl doc-layout"{% endblock %}
 {% block page_title %}{% if matter %}Edit matter{% else %}New matter{% endif %} - {{ program_label }}{% endblock %}
 {% block crumb_nav %}{% if matter %}{% url 'fees_matter_detail' matter.pk as back %}{% include "fees/_back.html" with url=back label=matter.name %}{% else %}{% url 'fees_firms' as back %}{% include "fees/_back.html" with url=back label="Firms" %}{% endif %}{% endblock %}
 {% block content %}
-{% if fees_settings.document_form_layout %}
 <h1 class="doc-hidden" aria-hidden="true">{% if matter %}Edit {{ matter.name }}{% else %}New matter{% endif %}</h1>
 {% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
 
@@ -24,7 +23,7 @@
 
   {# Card title #}
   <div style="padding:16px 24px 4px;text-align:center;border-bottom:1px solid var(--line)">
-    <h1 style="font-family:var(--font-serif);font-size:19px;font-weight:400;margin:0">{% if matter %}Edit {{ matter.name }}{% else %}New matter{% endif %}</h1>
+    <div style="font-family:var(--font-serif);font-size:19px;font-weight:400;margin:0">{% if matter %}Edit {{ matter.name }}{% else %}New matter{% endif %}</div>
     <p style="margin:4px 0 0;font-size:12px;color:var(--muted)">A new memo for this matter starts with what is below.</p>
   </div>
 
@@ -50,18 +49,18 @@
     {# Addressee #}
     <div class="doc-addr">
       <span class="doc-field-label">Addressee</span>
-      <input type="text" name="addressee_line1" value="{{ form.addressee_line1 }}" maxlength="300" style="width:100%;font-weight:600;font-size:14px;">
-      <div class="doc-addr-line2"><textarea name="addressee_line2" rows="1" style="width:100%;resize:vertical" maxlength="300" placeholder="second line">{{ form.addressee_line2 }}</textarea></div>
+      <input type="text" name="addressee_line1" value="{{ form.addressee_line1 }}" maxlength="300" style="width:100%;font-weight:600;font-size:14px;" aria-label="Addressee line 1">
+      <div class="doc-addr-line2"><textarea name="addressee_line2" rows="1" style="width:100%;resize:vertical" maxlength="300" placeholder="second line" aria-label="Addressee line 2">{{ form.addressee_line2 }}</textarea></div>
     </div>
 
     {# Caption #}
     <div class="doc-caption">
-      <textarea name="court_name" rows="3">{{ form.court_name }}</textarea>
+      <textarea name="court_name" rows="3" aria-label="Cause title">{{ form.court_name }}</textarea>
     </div>
 
     {# Plaintiff #}
     <div class="doc-party-row">
-      <input type="text" name="plaintiff_name" value="{{ form.plaintiff_name }}" style="flex:1">
+      <input type="text" name="plaintiff_name" value="{{ form.plaintiff_name }}" style="flex:1" aria-label="Plaintiff name">
       <span class="doc-party-dots">…</span>
       {% include "fees/_party_type.html" with name="plaintiff_type" label="Plaintiff type" types=party_types.plaintiff value=form.plaintiff_type %}
     </div>
@@ -70,7 +69,7 @@
 
     {# Defendant #}
     <div class="doc-party-row">
-      <input type="text" name="defendant_name" value="{{ form.defendant_name }}" style="flex:1">
+      <input type="text" name="defendant_name" value="{{ form.defendant_name }}" style="flex:1" aria-label="Defendant name">
       <span class="doc-party-dots">…</span>
       {% include "fees/_party_type.html" with name="defendant_type" label="Defendant type" types=party_types.defendant value=form.defendant_type %}
     </div>
@@ -78,7 +77,7 @@
     {# Brief #}
     <div class="doc-brief">
       <span>(Brief on behalf of</span>
-      <input type="text" name="client_position" value="{{ form.client_position }}" maxlength="300" style="max-width:220px;">
+      <input type="text" name="client_position" value="{{ form.client_position }}" maxlength="300" style="max-width:220px;" aria-label="Brief on behalf of">
       <span>)</span>
     </div>
 
@@ -95,49 +94,5 @@
   {% if can_edit %}<p class="button-bar"><a class="button" href="{% if matter %}{% url 'fees_matter_detail' matter.pk %}{% else %}{% url 'fees_firms' %}{% endif %}">Cancel</a> <button type="submit" class="primary">Save</button></p>{% endif %}
 </form>
 
-{% else %}
-<h1>{% if matter %}Edit {{ matter.name }}{% else %}New matter{% endif %}</h1>
-{% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
-<form method="get" action="{{ request.path }}" class="filters compact" aria-label="{% if matter %}Move to another firm{% else %}Choose a firm{% endif %}">
-  {% if matter %}<p class="muted">To move this matter, choose the new firm, then its partner below (or No partner), then save.</p>{% endif %}
-  <label>{% if matter %}Firm (change to move this matter){% else %}Firm{% endif %} <select name="firm">{% for f in firm_choices %}<option value="{{ f.pk }}"{% if form.firm_id == f.pk %} selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></label>
-  <button type="submit">Show This Firm's Partners</button>
-</form>
-{% include "fees/_form_errors.html" %}
-<form method="post" action="{{ request.path }}" class="fees-form memo-form">
-  {% csrf_token %}
-  <input type="hidden" name="firm_id" value="{{ form.firm_id }}">
-  <fieldset class="memo-card"><legend class="sr-only">Matter</legend>
-  <div class="memo-grid cols-2">
-  {% if not fees_settings.hide_matter_name %}<label>Name <span class="muted">(leave blank to use Plaintiff v. Defendant)</span> <input type="text" name="name" value="{{ form.name }}" maxlength="150"></label>{% endif %}
-  {% if not fees_settings.hide_matter_short_name %}<label>Short name <input type="text" name="short_name" value="{{ form.short_name }}" maxlength="150"></label>{% endif %}
-  <label>Partner <select name="group_id"><option value="">No partner</option>{% for g in group_choices %}<option value="{{ g.pk }}"{% if form.group_id == g.pk %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></label>
-  <div class="field"><label>Client <select name="client_id"><option value="">None</option>{% for c in client_choices %}<option value="{{ c.id }}"{% if form.client_id == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
-    <label>or type a client's name <input type="text" name="client_new" title="The list shows the clients of this firm. Type a new client's name here to add it to this firm; a name this firm already has is reused." value="{{ form.client_new }}" maxlength="200" size="24"></label></div>
-  </div>
-  </fieldset>
-  <fieldset class="memo-card"><legend class="sr-only">Memo details for this matter</legend>
-  <p class="muted">A new memo for this matter starts with these.</p>
-  <div class="memo-grid cols-2">
-  {# No "use the firm name" tick (owner round 2026-12): a new matter's Addressee line 1 starts with the firm's name, to keep or change. #}
-  <div class="field wide" data-addressee-lines><div class="memo-grid cols-2">
-  <label>Addressee line 1 <input type="text" name="addressee_line1" value="{{ form.addressee_line1 }}" maxlength="300"></label>
-  <label>Addressee, second line (Enter for a new line) <textarea name="addressee_line2" rows="1" style="resize:vertical" maxlength="300">{{ form.addressee_line2 }}</textarea></label>
-  </div></div>
-  <label>Cause title <textarea name="court_name" rows="4">{{ form.court_name }}</textarea></label>
-  <label>Brief on Behalf of <span class="muted">(used only in the memo exported to Word)</span> <input type="text" name="client_position" value="{{ form.client_position }}" maxlength="300"></label>
-  {% include "fees/_additional_details.html" %}
-  <label>Plaintiff name <input type="text" name="plaintiff_name" value="{{ form.plaintiff_name }}"></label>
-  <label>Plaintiff type {% include "fees/_party_type.html" with name="plaintiff_type" label="Plaintiff type" types=party_types.plaintiff value=form.plaintiff_type %}</label>
-  <label>Defendant name <input type="text" name="defendant_name" value="{{ form.defendant_name }}"></label>
-  <label>Defendant type {% include "fees/_party_type.html" with name="defendant_type" label="Defendant type" types=party_types.defendant value=form.defendant_type %}</label>
-  </div>
-  </fieldset>
-  <fieldset class="memo-card"><legend class="sr-only">Notes</legend>
-  <div class="memo-grid"><label>Notes <textarea name="notes" rows="3">{{ form.notes }}</textarea></label></div>
-  </fieldset>
-  {% if can_edit %}<p class="button-bar"><a class="button" href="{% if matter %}{% url 'fees_matter_detail' matter.pk %}{% else %}{% url 'fees_firms' %}{% endif %}">Cancel</a> <button type="submit" class="primary">Save</button></p>{% endif %}
-</form>
-{% endif %}{# /document_form_layout #}
 {% endblock %}
 {% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/party-type.js' %}"></script><script src="{% static 'js/fees/additional-details.js' %}"></script>{% endif %}{% endblock %}
