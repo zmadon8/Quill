@@ -77,12 +77,13 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.db.models import DecimalField, Sum, Value
 from django.db.models.functions import Coalesce
 
-from fees.models import Allocation, Memo
+from fees.models import Allocation
 from fees.services import memo_fees, stats_cache
 from fees.services.financial_year import derive_financial_year
 from fees.services.money import round2
 from fees.services.settings import get_settings
 from fees.services.statistics import get_period_statistics
+from fees.services.statistics._common import stat_memos
 from fees.services.statistics.periods import last_30_days_start, working_days_completed
 from fees.services.statistics.projection import project_total
 
@@ -131,8 +132,6 @@ KPI_IDS = (
     "amount_overdue",
     "memos_awaiting_payment",
     "written_off_total",
-    "draft_memos_count",
-    "draft_memos_total",
     # Worked out from the billed and appearances figures above (owner round 2026-12). Offered on request (Customise, the Home
     # card, the Home page); not among the boxes shown when none is chosen (DEFAULT_KPI_IDS).
     "fees_per_day_last30",
@@ -178,8 +177,6 @@ KPI_GROUPS = {
     "conferences_last30": "activity",
     "drafts_this_year": "activity",
     "drafts_last30": "activity",
-    "draft_memos_count": "activity",
-    "draft_memos_total": "activity",
     "received_last30": "received30",
     "appearances_this_month": "appearances",
     "appearances_this_year": "appearances",
@@ -245,8 +242,6 @@ KPI_DISPLAY_GROUPS = (
             "amount_overdue",
             "memos_awaiting_payment",
             "written_off_total",
-            "draft_memos_count",
-            "draft_memos_total",
         ),
     ),
 )
@@ -274,8 +269,6 @@ KPI_LABELS = {
     "amount_overdue": "Amount Overdue",
     "memos_awaiting_payment": "Memos Awaiting Payment",
     "written_off_total": "Written Off",
-    "draft_memos_count": "Draft Memos",
-    "draft_memos_total": "Draft Memos Total",
     "fees_per_day_last30": "Fees / Day (Last 30 Days)",
     "fees_per_day_this_month": "Fees / Day This Month",
     "fees_per_day_this_year": "Fees / Day This Year",
@@ -297,7 +290,6 @@ _MONEY_KPIS = frozenset(
         "total_outstanding",
         "amount_overdue",
         "written_off_total",
-        "draft_memos_total",
         "fees_per_day_last30",
         "fees_per_day_this_month",
         "fees_per_day_this_year",
@@ -440,7 +432,7 @@ def stats_appearances(profile, now, *, enabled=True):
 def get_dashboard_summary(profile, now=None, settings=None, with_appearances=True):
     """The headline Dashboard figures (ports ``getDashboardSummary``).
 
-    Reads every non-draft memo ONCE (the stored ``total_fees`` plus
+    Reads every memo ONCE (drafts count as issued today for the billed figures only; the stored ``total_fees`` plus
     ``date`` / ``financial_year`` / ``written_off`` and the stored gross
     ``amount_paid`` column, which ``payments.recompute_paid`` maintains, read
     directly rather than via a per-row subquery, mirroring ``outstanding.py``),
@@ -470,9 +462,12 @@ def get_dashboard_summary(profile, now=None, settings=None, with_appearances=Tru
     current_fy = derive_financial_year(today_iso)
     ym = today_iso[:7]
 
-    rows = Memo.objects.filter(profile=profile, is_draft=False).values(
+    # Billed counts drafts as issued today (D251); outstanding, overdue and written off leave them out.
+    rows = stat_memos(profile, today).values(
         "date",
-        "financial_year",
+        "is_draft",
+        "eff_date",
+        "eff_fy",
         "written_off",
         "amount_paid",
         "total_fees",
@@ -496,12 +491,16 @@ def get_dashboard_summary(profile, now=None, settings=None, with_appearances=Tru
 
     for row in rows.iterator():
         total = memo_fees.effective_total_fees(row)
-        date_iso = local_iso(row["date"]) if isinstance(row["date"], datetime.date) else str(row["date"])[:10]
+        eff = row["eff_date"]
+        date_iso = local_iso(eff) if isinstance(eff, datetime.date) else str(eff)[:10]
 
-        if row["financial_year"] == current_fy:
+        if row["eff_fy"] == current_fy:
             billed_this_year = round2(billed_this_year + total)
         if date_iso[:7] == ym:
             billed_this_month = round2(billed_this_month + total)
+
+        if row["is_draft"]:
+            continue
 
         if written_off_on and row["written_off"]:
             written_off_total = round2(written_off_total + total)
@@ -552,11 +551,10 @@ def _compute_activity(profile, today):
     fy = derive_financial_year(today_iso)
     ym = today_iso[:7]
 
-    rows = Memo.objects.all().filter(profile=profile).values(
-        "date",
-        "financial_year",
-        "is_draft",
-        "written_off",
+    # Drafts count as issued today (D251): ``stat_memos`` gives every memo its effective date and financial year.
+    rows = stat_memos(profile, today).values(
+        "eff_date",
+        "eff_fy",
         "num_appearances",
         "fees_per_appearance",
         "num_conferences",
@@ -574,22 +572,13 @@ def _compute_activity(profile, today):
     appearances_last30 = 0
     billed_last30 = _ZERO
     drafts_this_year = drafts_last30 = 0
-    draft_memos_count = 0
-    draft_memos_total = _ZERO
 
     for row in rows.iterator():
         total = memo_fees.effective_total_fees(row)
-        if row["is_draft"]:
-            draft_memos_count += 1
-            draft_memos_total = round2(draft_memos_total + total)
-            continue
-        date_iso = (
-            local_iso(row["date"])
-            if isinstance(row["date"], datetime.date)
-            else str(row["date"])[:10]
-        )
+        eff = row["eff_date"]
+        date_iso = local_iso(eff) if isinstance(eff, datetime.date) else str(eff)[:10]
         in_month = date_iso[:7] == ym
-        in_year = row["financial_year"] == fy
+        in_year = row["eff_fy"] == fy
         in_last30 = start30 <= date_iso <= today_iso
         num_conferences = row["num_conferences"] or 0
         num_drafts = row["num_drafts"] or 0
@@ -618,8 +607,6 @@ def _compute_activity(profile, today):
         "conferences_last30": conferences_last30,
         "drafts_this_year": drafts_this_year,
         "drafts_last30": drafts_last30,
-        "draft_memos_count": draft_memos_count,
-        "draft_memos_total": draft_memos_total,
     }
 
 

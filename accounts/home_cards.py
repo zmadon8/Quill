@@ -41,12 +41,12 @@ DASH = "\u2013"
 
 DIARY_METRICS = [("subjects", "Subjects"), ("items", "Items"), ("flagged", "Flagged"), ("clean", "Items not flagged"),
                  ("per_subject", "Items per subject")]
-FEES_METRICS = [("memos_fy", "Memos this year"), ("outstanding", "Outstanding"), ("drafts", "Drafts"), ("fy", "Financial year"),
+FEES_METRICS = [("memos_fy", "Memos this year"), ("outstanding", "Outstanding"), ("fy", "Financial year"),
                 ("memos_total", "Memos issued (all time)"), ("payments", "Payments recorded")]
 INVESTMENTS_METRICS = [("value", "Value"), ("xirr", "XIRR (a year, over the period you chose)"), ("alerts", "Alerts"), ("invested", "Invested"),
                        ("gain", "Gain (for the period you chose)")]
 #: Fee Register figures that the Dashboard also has under another name: the card keeps its original ids for them (a saved choice keeps working).
-_FEES_SAME_AS_ORIGINAL = ("memos_this_year", "total_outstanding", "draft_memos_count")
+_FEES_SAME_AS_ORIGINAL = ("memos_this_year", "total_outstanding")
 #: The Investments Overview's figures that a card can show, besides the original five: (id, label).
 _INVESTMENTS_MORE = [("index_xirr", "Index XIRR (same period)"), ("alpha", "Alpha (for the period you chose)"), ("count", "Holdings")]
 
@@ -66,7 +66,7 @@ def metric_catalogue(program):
     return DIARY_METRICS
 
 
-DEFAULT_METRICS = {KEY_DIARY: ["subjects", "items", "flagged"], KEY_FEES: ["memos_fy", "outstanding", "drafts"],
+DEFAULT_METRICS = {KEY_DIARY: ["subjects", "items", "flagged"], KEY_FEES: ["memos_fy", "outstanding", "fy"],
                    KEY_INVESTMENTS: ["value", "xirr", "alerts"]}
 
 
@@ -106,7 +106,7 @@ def _fees_figures(profile, user=None):
     labels = dict(metric_catalogue(KEY_FEES))
     figures = dashboard_panels.home_figures(profile)
     values = {"memos_fy": format_indian(figures['memos_fy'], 0), "outstanding": "\u20b9" + format_money(figures["outstanding"], unit="short"),
-              "drafts": format_indian(figures['drafts'], 0), "fy": str(figures.get("fy", DASH))}
+              "fy": str(figures.get("fy", DASH))}
     if "memos_total" in keys:
         from fees.models import Memo
 

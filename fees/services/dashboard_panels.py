@@ -9,13 +9,12 @@ import datetime
 from decimal import Decimal
 
 from django.db.models import Sum
-from django.db.models.functions import ExtractMonth
 
-from fees.models import Memo
 from fees.services import outstanding, stats_cache
 from fees.services.dashboard import local_iso
 from fees.services.financial_year import current_financial_year
 from fees.services.money import round2
+from fees.services.statistics._common import stat_memos
 from fees.services.statistics.periods import FY_MONTH_ORDER, MONTH_NAMES, month_working_days
 from fees.services.statistics.projection import project_months
 
@@ -32,11 +31,12 @@ def billed_by_month(profile, now=None):
     """[{label, month, amount (str), is_current, is_future}] for April to March of the current financial year."""
     today = _today(now)
     fy = current_financial_year(today)
+    # Drafts count as issued today (D251): the month and year come from stat_memos' effective date and FY.
     rows = (
-        Memo.objects.filter(profile=profile, is_draft=False, financial_year=fy)
-        .annotate(cal_month=ExtractMonth("date")).values("cal_month").annotate(billed=Sum("total_fees")).order_by()
+        stat_memos(profile, today).filter(eff_fy=fy)
+        .values("eff_month").annotate(billed=Sum("total_fees")).order_by()
     )
-    by_month = {r["cal_month"]: r["billed"] or Decimal("0") for r in rows}
+    by_month = {r["eff_month"]: r["billed"] or Decimal("0") for r in rows}
     start_year = int(fy[:4])
     out = []
     for month in FY_MONTH_ORDER:
@@ -144,15 +144,14 @@ def get_panels(profile, now=None, chart="billed"):
 
 
 def home_figures(profile, now=None):
-    """The suite Home card: memos this financial year, total outstanding, draft memos. Cached like the panels."""
+    """The suite Home card: memos this financial year (drafts count as issued today), total outstanding. Cached like the panels."""
     today = _today(now)
 
     def compute():
         fy = current_financial_year(today)
-        drafts = Memo.objects.filter(profile=profile, is_draft=True).count()
-        memos_fy = Memo.objects.filter(profile=profile, is_draft=False, financial_year=fy).count()
+        memos_fy = stat_memos(profile, today).filter(eff_fy=fy).count()
         _top, total, _firms = _owers(profile)
-        return {"fy": fy, "memos_fy": memos_fy, "drafts": drafts, "outstanding": str(total)}
+        return {"fy": fy, "memos_fy": memos_fy, "outstanding": str(total)}
 
     payload = stats_cache.get_or_compute(profile, "dashboard", {"view": "home", "today": local_iso(today)}, compute, today_sensitive=True)
     payload["outstanding"] = Decimal(payload["outstanding"])
