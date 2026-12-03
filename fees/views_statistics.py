@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from fees import scope
 from fees.decorators import fees_editor, fees_read_write, fees_reader, handle_fees_errors
 from fees.errors import FeesError
+from fees.models import Memo
 from fees.exports import tax_summary, xlsx
 from fees.pages import TEXT_TYPE, XLSX_TYPE, file_response, flag, int_or_none, json_ok, render_page
 from fees.services import filter_options, firms, fy_options, prefs, statistics
@@ -28,7 +29,6 @@ _OPTION_FLAGS = (
     "pro_rate_current_month",
     "exclude_future_months",
     "exclude_current_month",
-    "include_drafts",
 )
 
 
@@ -380,6 +380,8 @@ def statistics_page(request):
         "money_unit": config.money_unit,
         "months": MONTH_NAMES,
         "fy_options": fy_options.financial_year_options(profile, config.initial_financial_year, fy),
+        # Draft memos are counted as issued today (D251); the page says so when there are any.
+        "draft_memo_count": Memo.objects.filter(profile=profile, is_draft=True).count(),
     }
     if tab == "standard":
         stats = statistics.get_period_statistics(

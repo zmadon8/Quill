@@ -38,13 +38,15 @@ import datetime
 import random
 from decimal import Decimal
 
+from unittest import mock
+
 from django.test import TestCase, tag
 
 from accounts.models import Profile
 from accounts.suite import KEY_FEES
 from fees.errors import FeesError
 from fees.models import Firm, Group, Matter
-from fees.services import payments, settings
+from fees.services import outstanding, payments, settings, stats_cache
 from fees.services import memos as memos_service
 from fees.services.statistics import (
     get_annual_breakdown,
@@ -449,29 +451,181 @@ class RecoveredFeesAndOverrideTests(TestCase):
 
 
 class IncludeDraftTests(TestCase):
+    """Draft memos count in every statistics path as if issued today (D251): today's month, the current FY."""
+
     def setUp(self):
         self.profile = fees_profile()
         early_initial_fy(self.profile)
         self.w = PeriodsWorld(self.profile)
 
-    def test_counts_a_draft_in_current_month_only_when_asked(self):
-        # A draft (no date) counts as issued in the current month (Feb 2026).
-        make_memo(
-            self.profile, self.w.m, "", apps=2, fee=500, is_draft=True
+    def draft(self, date="", matter=None, **kw):
+        return make_memo(self.profile, matter or self.w.m, date, is_draft=True, **kw)
+
+    def period(self, granularity, fy, month):
+        periods = get_period_statistics(self.profile, granularity, fy, {}, NOW)["periods"]
+        return next(p for p in periods if p["month"] == month)
+
+    def test_a_draft_with_no_date_counts_in_the_current_month(self):
+        # NOW is 20 Feb 2026, so a draft counts as issued in Feb 2026 (2025-26).
+        self.draft(apps=2, fee=500, confs=1, fee_conf=300, drafts=3)
+        feb = self.period("month", "2025-26", 2)
+        self.assertEqual(feb["amount_billed"], Decimal("1300"))
+        self.assertEqual(feb["num_appearances"], 2)
+        self.assertEqual(feb["num_conferences"], 1)
+        self.assertEqual(feb["num_drafts"], 3)
+        self.assertEqual(self.period("month", "2025-26", 1)["amount_billed"], Decimal("0"))
+
+    def test_the_include_drafts_option_is_gone_and_changes_nothing(self):
+        self.draft(apps=2, fee=500)
+        periods = get_period_statistics(self.profile, "month", "2025-26", {"include_drafts": False}, NOW)["periods"]
+        self.assertEqual(next(p for p in periods if p["month"] == 2)["amount_billed"], Decimal("1000"))
+
+    def test_a_draft_with_an_old_date_still_counts_today(self):
+        self.draft("2024-05-10", apps=1, fee=700)
+        self.assertEqual(self.period("month", "2025-26", 2)["amount_billed"], Decimal("700"))
+        self.assertEqual(self.period("month", "2024-25", 5)["amount_billed"], Decimal("0"))
+
+    def test_quarters_and_financial_years_include_the_draft_and_issued_memos_are_unchanged(self):
+        self.w.mk(self.w.m, "2025-04-10", 1, 100)
+        self.draft(apps=2, fee=500)
+        quarters = get_period_statistics(self.profile, "quarter", "2025-26", {}, NOW)["periods"]
+        self.assertEqual([q["amount_billed"] for q in quarters], [Decimal("100"), Decimal("0"), Decimal("0"), Decimal("1000")])
+        years = get_period_statistics(self.profile, "financialYear", None, {}, NOW)["periods"]
+        self.assertEqual(years[0]["financial_year"], "2025-26")
+        self.assertEqual(years[0]["amount_billed"], Decimal("1100"))
+        self.assertEqual(years[0]["num_appearances"], 3)
+
+    def test_a_year_with_only_a_draft_is_listed(self):
+        self.draft(apps=1, fee=100)
+        years = get_period_statistics(self.profile, "financialYear", None, {}, NOW)["periods"]
+        self.assertEqual([y["financial_year"] for y in years], ["2025-26"])
+
+    def test_extras_add_to_and_overrides_replace_the_draft_figures(self):
+        self.draft(apps=2, fee=500)
+        save_adjustment(self.profile, {"financial_year": "2025-26", "month": 2, "extra_appearances": 4})
+        self.assertEqual(self.period("month", "2025-26", 2)["num_appearances"], 6)
+        save_adjustment(self.profile, {"financial_year": "2025-26", "month": 2, "override_billed": Decimal("5")})
+        self.assertEqual(self.period("month", "2025-26", 2)["amount_billed"], Decimal("5"))
+
+    def test_finalising_a_draft_does_not_count_it_twice(self):
+        memo = self.draft("2026-02-20", apps=2, fee=500)
+        memos_service.finalize_draft(self.profile, memo.pk)
+        self.assertEqual(self.period("month", "2025-26", 2)["amount_billed"], Decimal("1000"))
+        self.assertEqual(self.period("month", "2025-26", 2)["num_appearances"], 2)
+
+    def test_the_year_end_summary_counts_the_draft(self):
+        self.w.mk(self.w.m, "2025-04-10", 1, 100)
+        self.draft("", self.w.m2, apps=2, fee=500)
+        ye = get_year_end_summary(self.profile, "2025-26", None, NOW)
+        self.assertEqual(ye["memo_count"], 2)
+        self.assertEqual(ye["total_billed"], Decimal("1100"))
+        self.assertEqual(ye["active_firms"], 2)
+        self.assertEqual(ye["new_matters"], 2)
+        self.assertEqual(ye["num_appearances"], 3)
+
+    def test_the_year_end_of_another_year_ignores_the_draft(self):
+        self.draft("2024-05-10", apps=2, fee=500)
+        ye = get_year_end_summary(self.profile, "2024-25", None, NOW)
+        self.assertEqual(ye["memo_count"], 0)
+        self.assertEqual(ye["total_billed"], Decimal("0"))
+
+    def test_a_matter_first_billed_before_the_draft_is_not_new(self):
+        self.w.mk(self.w.m, "2024-05-10", 1, 100)
+        self.draft(apps=1, fee=100)
+        self.assertEqual(get_year_end_summary(self.profile, "2025-26", None, NOW)["new_matters"], 0)
+
+    def test_the_annual_breakdown_counts_the_draft_in_the_current_year_only(self):
+        self.draft("2024-05-10", self.w.m2, apps=2, fee=500, confs=1, fee_conf=100, drafts=2)
+        rows = get_annual_breakdown(self.profile, "2025-26", "firm", NOW)
+        self.assertEqual([r["name"] for r in rows], ["Firm B"])
+        self.assertEqual(rows[0]["memos"], 1)
+        self.assertEqual(rows[0]["appearances"], 2)
+        self.assertEqual(rows[0]["conferences"], 1)
+        self.assertEqual(rows[0]["drafts"], 2)
+        self.assertEqual(rows[0]["billed"], Decimal("1100"))
+        self.assertEqual(get_annual_breakdown(self.profile, "2024-25", "matter", NOW), [])
+
+    def test_the_legacy_breakdown_counts_the_draft(self):
+        self.w.mk(self.w.m, "2024-05-10", 1, 100)
+        self.draft(apps=2, fee=500)
+        by_year = get_statistics(self.profile, "financialYear", NOW)
+        self.assertEqual([(r["label"], r["amount_billed"]) for r in by_year["rows"]],
+                         [("2025-26", Decimal("1000")), ("2024-25", Decimal("100"))])
+        by_firm = get_statistics(self.profile, "firm", NOW)
+        self.assertEqual(by_firm["totals"]["amount_billed"], Decimal("1100"))
+        self.assertEqual(by_firm["totals"]["num_appearances"], 3)
+
+    def test_the_pivot_counts_the_draft_by_today(self):
+        self.draft("2024-05-10", apps=2, fee=500, drafts=4)
+        for measure, expected in (("billed", Decimal("1000")), ("appearances", Decimal("2")),
+                                  ("drafts", Decimal("4")), ("memos", Decimal("1"))):
+            result = get_pivot(self.profile, {"measure": measure, "row_dim": "month", "col_dim": "none"}, NOW)
+            self.assertEqual([r["label"] for r in result["rows"]], ["Feb 2025-26"], measure)
+            self.assertEqual(result["grand_total"], expected, measure)
+        by_fy = get_pivot(self.profile, {"measure": "billed", "row_dim": "financialYear", "col_dim": "calendarMonth"}, NOW)
+        self.assertEqual(by_fy["rows"][0]["cells"], {"2": Decimal("1000")})
+        self.assertEqual(get_pivot(self.profile, {"measure": "billed", "row_dim": "firm", "col_dim": "none",
+                                                  "from_fy": "2025-26", "to_fy": "2025-26"}, NOW)["grand_total"], Decimal("1000"))
+        self.assertEqual(get_pivot(self.profile, {"measure": "billed", "row_dim": "firm", "col_dim": "none",
+                                                  "to_fy": "2024-25"}, NOW)["grand_total"], Decimal("0"))
+
+    def test_the_pivot_matters_new_counts_a_draft_only_matter(self):
+        self.w.mk(self.w.m, "2024-05-10", 1, 100)
+        self.draft(matter=self.w.m2, apps=1, fee=100)
+        self.draft(apps=1, fee=100)
+        result = get_pivot(self.profile, {"measure": "mattersNew", "row_dim": "financialYear", "col_dim": "none"}, NOW)
+        self.assertEqual({r["label"]: r["total"] for r in result["rows"]},
+                         {"2024-25": Decimal("1"), "2025-26": Decimal("1")})
+
+    def test_the_per_week_pivot_counts_the_draft(self):
+        save_adjustment(self.profile, {"financial_year": "2025-26", "month": 2, "working_days": 20})
+        self.draft(apps=2, fee=500)
+        # 20 Feb of 28 days: 20 x 20/28 rounds to 14 working days; 2 x 5 / 14.
+        result = get_pivot(self.profile, {"measure": "appearancesPerWeek", "row_dim": "month", "col_dim": "none"}, NOW)
+        self.assertEqual([r["total"] for r in result["rows"] if r["label"] == "Feb 2025-26"], [Decimal("0.71")])
+
+    def test_outstanding_still_leaves_drafts_out(self):
+        self.draft(apps=2, fee=500)
+        self.assertEqual(outstanding.list_outstanding(self.profile), [])
+
+
+class DraftStatisticsCacheTests(TestCase):
+    """A cached figure never outlives a draft change or the day it was made on."""
+
+    def setUp(self):
+        self.profile = fees_profile()
+        early_initial_fy(self.profile)
+        self.w = PeriodsWorld(self.profile)
+
+    def figure(self):
+        return stats_cache.get_or_compute(
+            self.profile, "dashboard", {"k": 1},
+            lambda: str(get_year_end_summary(self.profile, "2025-26", None, NOW)["total_billed"]),
+            today_sensitive=True,
         )
 
-        def feb(opts):
-            return next(
-                p
-                for p in get_period_statistics(
-                    self.profile, "month", "2025-26", opts, NOW
-                )["periods"]
-                if p["month"] == 2
-            )
+    def test_a_draft_created_edited_and_deleted_refreshes_the_figure(self):
+        self.assertEqual(Decimal(self.figure()), Decimal("0"))
+        draft = make_memo(self.profile, self.w.m, "", apps=1, fee=100, is_draft=True)
+        self.assertEqual(Decimal(self.figure()), Decimal("100"))
+        memos_service.update_memo(
+            self.profile, draft.pk,
+            dict(date="", matter_id=self.w.m.pk, addressee_line1="A", num_appearances=3, fees_per_appearance=100),
+        )
+        self.assertEqual(Decimal(self.figure()), Decimal("300"))
+        memos_service.delete_memo(self.profile, draft.pk)
+        self.assertEqual(Decimal(self.figure()), Decimal("0"))
 
-        self.assertEqual(feb({})["amount_billed"], Decimal("0"))
-        self.assertEqual(feb({"include_drafts": True})["amount_billed"], Decimal("1000"))
-        self.assertEqual(feb({"include_drafts": True})["num_appearances"], 2)
+    def test_a_today_sensitive_figure_is_recomputed_the_next_day(self):
+        calls = []
+        compute = lambda: calls.append(1) or len(calls)  # noqa: E731
+        with mock.patch("fees.services.stats_cache._today", return_value=NOW):
+            stats_cache.get_or_compute(self.profile, "dashboard", {"k": 2}, compute, today_sensitive=True)
+            stats_cache.get_or_compute(self.profile, "dashboard", {"k": 2}, compute, today_sensitive=True)
+        self.assertEqual(len(calls), 1)
+        with mock.patch("fees.services.stats_cache._today", return_value=NOW + datetime.timedelta(days=1)):
+            stats_cache.get_or_compute(self.profile, "dashboard", {"k": 2}, compute, today_sensitive=True)
+        self.assertEqual(len(calls), 2)
 
 
 class YearEndAndAnnualTests(TestCase):

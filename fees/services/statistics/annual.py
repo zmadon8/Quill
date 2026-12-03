@@ -1,7 +1,7 @@
 """Annual per-firm / per-matter breakdown for the Fee Register statistics (T3.8).
 
 Ports ``getAnnualBreakdown``. For one financial year it puts the billing side
-(non-draft memos issued in the FY) next to the receipt side (payments dated in
+(memos issued in the FY, plus draft memos, counted as issued today) next to the receipt side (payments dated in
 the FY), grouped by firm or by matter.
 
 Two GROUP BY queries: the billed side (count of memos, summed appearance /
@@ -21,9 +21,10 @@ from decimal import Decimal
 from django.db.models import Count, Sum
 from django.db.models.functions import ExtractMonth, ExtractYear
 
-from fees.models import Allocation, Memo
+from fees.models import Allocation
 from fees.services.financial_year import derive_financial_year
 from fees.services.money import round2
+from fees.services.statistics._common import stat_memos
 
 __all__ = ["get_annual_breakdown"]
 
@@ -44,7 +45,7 @@ def _blank_row(name, firm_name):
     }
 
 
-def get_annual_breakdown(profile, financial_year, by):
+def get_annual_breakdown(profile, financial_year, by, now=None):
     """Per-firm or per-matter figures for one FY (ports ``getAnnualBreakdown``).
 
     ``by`` is ``'firm'`` or ``'matter'``. Returns a list of dicts
@@ -67,11 +68,10 @@ def get_annual_breakdown(profile, financial_year, by):
             rows[row_id] = r
         return r
 
-    # Billed side: memos issued in the FY.
+    # Billed side: memos issued in the FY (a draft memo counts in the current FY).
     billed_rows = (
-        Memo.objects.filter(
-            profile=profile, is_draft=False, financial_year=financial_year
-        )
+        stat_memos(profile, now)
+        .filter(eff_fy=financial_year)
         .values(id_field, name_field, "firm__name")
         .annotate(
             memos=Count("id"),

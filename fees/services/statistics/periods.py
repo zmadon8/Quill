@@ -17,8 +17,9 @@ Python only ever touches at most 12 x (number of FYs) accumulator rows. The
 queries are:
 
 0. the settings read (the Initial-FY cutoff);
-1. memos grouped by ``financial_year`` + ``is_draft`` + calendar month, summing
-   the counts and the stored ``total_fees`` column (billing basis);
+1. memos (drafts too, counted as issued today) grouped by effective financial
+   year + calendar month, summing the counts and the stored ``total_fees``
+   column (billing basis);
 2. allocations joined to their payment, grouped by the PAYMENT date's year and
    month, summing received net and received-plus-TDS (receipt basis);
 3. allocations joined to NON-DRAFT memos, grouped by the MEMO's financial year
@@ -42,10 +43,10 @@ from decimal import Decimal
 from django.db.models import Sum
 from django.db.models.functions import ExtractMonth, ExtractYear
 
-from fees.models import Allocation, FeesSettings, Memo, PeriodAdjustment
+from fees.models import Allocation, FeesSettings, PeriodAdjustment
 from fees.services.financial_year import derive_financial_year
 from fees.services.money import round2
-from fees.services.statistics._common import FY_RE, max_fy
+from fees.services.statistics._common import FY_RE, max_fy, stat_memos, today_of
 
 __all__ = ["get_period_statistics", "working_days_completed", "last_30_days_start", "month_working_days", "total_of", "with_ratios"]
 
@@ -110,12 +111,12 @@ def _blank_acc():
     }
 
 
-def _build_accumulators(profile, include_drafts, cur_key):
+def _build_accumulators(profile, now):
     """Builds the ``key -> accumulator`` map from the three GROUP BY queries.
 
-    ``key`` is ``"<financial_year>-<MM>"``. Draft memos (when ``include_drafts``)
-    are attributed to ``cur_key`` (the current month), matching the TS rule that
-    a draft counts as issued in the current month. Returns ``(acc, adj_rows)``.
+    ``key`` is ``"<financial_year>-<MM>"``. Draft memos always count, as issued
+    on ``now`` (``stat_memos``: today's month in the current FY). Returns
+    ``(acc, adj_rows)``.
     """
     acc = {}
 
@@ -126,14 +127,11 @@ def _build_accumulators(profile, include_drafts, cur_key):
             acc[key] = a
         return a
 
-    # (1) Memos: counts and billed (stored total_fees) by FY + month. Group by
-    # is_draft too so drafts can be routed to the current month in Python.
-    memo_qs = Memo.objects.filter(profile=profile)
-    if not include_drafts:
-        memo_qs = memo_qs.filter(is_draft=False)
+    # (1) Memos: counts and billed (stored total_fees) by FY + month. Drafts are
+    # in, as issued today (their effective FY and month).
     memo_rows = (
-        memo_qs.annotate(cal_month=ExtractMonth("date"))
-        .values("financial_year", "is_draft", "cal_month")
+        stat_memos(profile, now)
+        .values("eff_fy", "eff_month")
         .annotate(
             apps=Sum("num_appearances"),
             confs=Sum("num_conferences"),
@@ -142,11 +140,7 @@ def _build_accumulators(profile, include_drafts, cur_key):
         )
     )
     for r in memo_rows:
-        if r["is_draft"]:
-            key = cur_key
-        else:
-            key = f"{r['financial_year']}-{_pad2(r['cal_month'])}"
-        a = acc_for(key)
+        a = acc_for(f"{r['eff_fy']}-{_pad2(r['eff_month'])}")
         a["num_appearances"] += r["apps"] or 0
         a["num_conferences"] += r["confs"] or 0
         a["num_drafts"] += r["drafts"] or 0
@@ -345,7 +339,6 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
       effective working days.
     * ``exclude_current_month`` (default False): drop the current month from a
       ``'month'`` listing.
-    * ``include_drafts`` (default False): count draft memos in the current month.
     * ``min_financial_year``: a lower FY bound; the effective cutoff is the later
       of this and the settings Initial FY (``maxFy``).
 
@@ -358,7 +351,6 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
     pro_rate = options.get("pro_rate_current_month", True)
     exclude_future = options.get("exclude_future_months", True)
     exclude_current = options.get("exclude_current_month", False)
-    include_drafts = options.get("include_drafts", False)
 
     initial_fy = _settings_initial_fy(profile)
     min_financial_year = max_fy(options.get("min_financial_year"), initial_fy)
@@ -368,17 +360,12 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
             "financial_year is required for month / quarter granularity"
         )
 
-    if now is None:
-        now = datetime.date.today()
-    if isinstance(now, datetime.datetime):
-        now = now.date()
+    now = today_of(now)
     cur_year = now.year
     cur_month = now.month
     cur_day = now.day
-    cur_fy = derive_financial_year(now)
-    cur_key = f"{cur_fy}-{_pad2(cur_month)}"
 
-    acc, adj_rows = _build_accumulators(profile, include_drafts, cur_key)
+    acc, adj_rows = _build_accumulators(profile, now)
     adj_by_key = {
         f"{r.financial_year}-{_pad2(r.month)}": r for r in adj_rows
     }

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from fees.models import Allocation, Client, Firm, Group, Matter, Memo, Payment
 from fees.services import client_scope
-from fees.services.financial_year import derive_financial_year
+from fees.services.financial_year import current_financial_year, derive_financial_year
 from fees.services.settings import get_settings
 
 __all__ = ["default_year", "memo_options", "feebook_options", "explore_options", "narrow_outstanding_choices"]
@@ -196,6 +196,12 @@ def explore_options(profile, chosen):
     year_qs = base.filter(firm_id=firm_id) if firm_id else base
     pairs = dict(firm_qs.values_list("firm_id", "firm__name").distinct())
     years = set(year_qs.values_list("financial_year", flat=True).distinct())
+    # A draft memo counts in the current year's statistics (as issued today), so that year can be chosen too.
+    drafts = Memo.objects.filter(profile=profile, is_draft=True).order_by()
+    if firm_id:
+        drafts = drafts.filter(firm_id=firm_id)
+    if drafts.exists():
+        years.add(current_financial_year())
     return {"firms": _by_name(_keep_firm(profile, pairs, firm_id)), "years": years}
 
 

@@ -3,7 +3,7 @@
 Ports ``getStatistics``: the legacy aggregate by financial year, firm, partner
 (the Django ``Group``) or matter, used by the comparison table's secondary
 breakdown and by the property test. Billed and appearances come from the memo
-(billing period). For the financial-year breakdown, received is attributed by
+(billing period; a draft memo counts as issued today). For the financial-year breakdown, received is attributed by
 the PAYMENT date's FY (receipt basis) and a row is ensured even for an FY that
 only has receipts; for the firm / partner / matter breakdowns, received is the
 per-memo net (intrinsic to the memo, not time-sensitive).
@@ -19,9 +19,10 @@ from decimal import Decimal
 from django.db.models import Sum
 from django.db.models.functions import ExtractMonth, ExtractYear
 
-from fees.models import Allocation, Memo
+from fees.models import Allocation
 from fees.services.financial_year import derive_financial_year
 from fees.services.money import round2
+from fees.services.statistics._common import stat_memos
 
 __all__ = ["get_statistics"]
 
@@ -29,14 +30,14 @@ _ZERO = Decimal("0")
 
 #: breakdown -> (id values key, name values key, group-key prefix).
 _DIMS = {
-    "financialYear": ("financial_year", "financial_year", None),
+    "financialYear": ("eff_fy", "eff_fy", None),
     "firm": ("firm_id", "firm__name", "firm"),
     "partner": ("group_id", "group__name", "partner"),
     "matter": ("matter_id", "matter__name", "matter"),
 }
 
 
-def get_statistics(profile, breakdown):
+def get_statistics(profile, breakdown, now=None):
     """Legacy aggregate by FY / firm / partner / matter (ports ``getStatistics``).
 
     ``breakdown`` is one of ``'financialYear'``, ``'firm'``, ``'partner'``,
@@ -77,10 +78,10 @@ def get_statistics(profile, breakdown):
         return g
 
     # Billed and appearances (and per-memo net received for non-FY breakdowns),
-    # grouped by the chosen dimension from non-draft memos.
+    # grouped by the chosen dimension from the memos (drafts included, as issued today).
     if by_fy_receipt:
         memo_rows = (
-            Memo.objects.filter(profile=profile, is_draft=False)
+            stat_memos(profile, now)
             .values(id_field, name_field)
             .annotate(apps=Sum("num_appearances"), billed=Sum("total_fees"))
         )
@@ -89,7 +90,7 @@ def get_statistics(profile, breakdown):
         # Sum("total_fees") would multiply by the allocation fan-out, so read the
         # stored net column on the memo instead (maintained by payments).
         memo_rows = (
-            Memo.objects.filter(profile=profile, is_draft=False)
+            stat_memos(profile, now)
             .values(id_field, name_field)
             .annotate(
                 apps=Sum("num_appearances"),
