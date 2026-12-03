@@ -87,3 +87,19 @@ class InvestmentsPeriodSettingTests(TestCase):
         self.post()
         self.user.refresh_from_db()
         self.assertEqual(self.user.investments_period, "1y")
+
+    def test_subjects_crumb_choice_defaults_off_saves_and_is_shown(self):
+        self.assertFalse(self.user.subjects_crumb_opens_page)
+        self.assertContains(self.client.get(reverse("profile_settings") + "?tab=numbers"), 'name="subjects_crumb_opens_page"')
+        self.client.post(reverse("my_settings"), {"tab": "diary", "subjects_crumb_opens_page": "on"})
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.subjects_crumb_opens_page)
+        self.client.post(reverse("my_settings"), {"tab": "diary"})
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.subjects_crumb_opens_page)
+        self.client.post(reverse("my_settings"), {"tab": "display", "colour_theme": "oxblood"})  # another section leaves it alone
+        self.user.subjects_crumb_opens_page = True
+        self.user.save(update_fields=["subjects_crumb_opens_page"])
+        self.client.post(reverse("my_settings"), {"tab": "display", "colour_theme": "oxblood"})
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.subjects_crumb_opens_page)

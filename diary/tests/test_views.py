@@ -566,6 +566,23 @@ class ReadingScreenTests(TestCase):
             self.assertIn('id="panel-subjects"', panel, url)
             self.assertIn("data-toc-expand-all", panel, url)
 
+    def test_subjects_crumb_opens_the_page_when_the_user_chose_so(self):
+        reader = self.users["reader"]
+        self.client.force_login(reader)
+        urls = (reverse("subject_contents", args=[self.contract.pk]), reverse("read_subject", args=[self.contract.pk]))
+        home = reverse("diary_home")
+        for url in urls:  # default: the crumb opens the table of contents of Subjects
+            crumb = self.client.get(url).content.decode().split('class="crumb-row"')[1].split("</nav>")[0]
+            self.assertIn('<a href="%s" data-panel-switch aria-controls="panel-subjects"' % home, crumb, url)
+        reader.subjects_crumb_opens_page = True
+        reader.save(update_fields=["subjects_crumb_opens_page"])
+        for url in urls:  # chosen: a plain link to the Subjects page
+            html = self.client.get(url).content.decode()
+            crumb = html.split('class="crumb-row"')[1].split("</nav>")[0]
+            self.assertIn('<a href="%s">Subjects</a>' % home, crumb, url)
+            self.assertNotIn("data-panel-switch", html, url)
+            self.assertIn('id="panel-subjects"', html, url)  # the phone Contents drawer still has its list
+
     def test_panel_lists_every_subject(self):
         self.client.force_login(self.users["reader"])
         for url in (reverse("subject_contents", args=[self.contract.pk]), reverse("read_subject", args=[self.contract.pk]),
