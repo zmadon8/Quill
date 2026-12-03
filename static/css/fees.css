@@ -220,6 +220,7 @@ body.ledger .section-head { display: flex; flex-wrap: wrap; align-items: center;
 body.ledger .section-head > h2 { margin-top: 0; margin-bottom: 0; }
 body.ledger .section-head:has(.col-menu[open]) { position: relative; z-index: 40; }
 body.ledger .filters > .push:empty { display: none; }
+body.ledger .memo-picker-new[hidden] { display: none; }
 /* Pay Ticked Memos pressed with nothing ticked: the line beside the buttons says so. */
 body.ledger .bulk-bar [data-pay-summary].pay-error { color: var(--danger, #b00020); font-weight: 600; }
 

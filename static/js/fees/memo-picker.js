@@ -4,6 +4,8 @@
   // (#memo-picker), which still works without JavaScript: its button reloads the page with ?firm=&matter=&archived= and the server fills the
   // defaults. With JavaScript there is no button: choosing a firm lists that firm's matters (grouped by Group, active only unless the box is
   // ticked), choosing a matter loads its defaults at once (data-defaults-url).
+  // "New Firm" and "New Matter" (value "new") are the first choices of the two lists: they show the boxes of the new firm / matter (they belong to
+  // the memo form and are created with the memo, in one transaction on the server). A new firm always means a new matter.
   // Defaults never overwrite what you typed: a box is filled only when it is empty, or still holds what the last matter's defaults put there
   // (so switching matter replaces the old defaults, but a line you edited by hand is kept and the status line says how many were kept).
   var picker = document.querySelector("[data-memo-picker]");
@@ -19,8 +21,13 @@
   var pickerUrl = picker.getAttribute("data-picker-url");
   var defaultsUrl = picker.getAttribute("data-defaults-url");
   if (!firmSel || !matterSel || !archivedBox || !matterId || !firmId || !pickerUrl || !defaultsUrl) { return; }
+  var newFirmBox = document.querySelector("[data-new-firm]");
+  var newMatterBox = document.querySelector("[data-new-matter]");
+  var partnerSel = document.querySelector("[data-new-partner]");
+  var clientSel = document.querySelector("[data-new-client]");
   var archivedField = form.querySelector("[data-archived-field]");
   var reloadSeq = 0, defaultsSeq = 0;   // separate counters: a list reload must not drop a defaults response, or the reverse
+  var haveFallback = false;             // true once a matter was loaded, so the Settings defaults are known for a switch to New Matter
   var settingsFallback = {};            // Settings defaults sent with the last defaults response, used when a matter has no value
 
   function say(text) { if (status) { status.textContent = text || ""; } }
@@ -35,18 +42,20 @@
   function fillFirms(list, keep) {
     firmSel.textContent = "";
     firmSel.appendChild(opt("", "Choose a firm"));
+    firmSel.appendChild(opt("new", "New Firm", keep === "new"));
     var found = false;
     list.forEach(function (f) {
       var on = String(f.id) === String(keep);
       found = found || on;
       firmSel.appendChild(opt(f.id, f.name + (f.archived ? " (archived)" : ""), on));
     });
-    if (!found) { firmSel.value = ""; }
+    if (!found && keep !== "new") { firmSel.value = ""; }
   }
   function fillMatters(groups, hasFirm) {
     matterSel.textContent = "";
     matterSel.appendChild(opt("", hasFirm ? "Choose a matter" : "Choose a firm first"));
     matterSel.disabled = !hasFirm;
+    if (hasFirm) { matterSel.appendChild(opt("new", "New Matter")); }
     groups.forEach(function (g) {
       var parent = matterSel;
       if (groups.length > 1) {
@@ -54,6 +63,20 @@
       }
       g.matters.forEach(function (m) { parent.appendChild(opt(m.id, m.name + (m.archived ? " (archived)" : ""))); });
     });
+  }
+  function fillChoices(sel, list, blank) {
+    if (!sel) { return; }
+    var keep = sel.value;
+    sel.textContent = "";
+    sel.appendChild(opt("", blank));
+    list.forEach(function (x) { sel.appendChild(opt(x.id, x.name)); });
+    sel.value = keep;
+    if (sel.value !== keep) { sel.value = ""; }
+  }
+  function showNew() {
+    var nf = firmSel.value === "new";
+    if (newFirmBox) { newFirmBox.hidden = !nf; }
+    if (newMatterBox) { newMatterBox.hidden = !(nf || (matterSel.value === "new" && !matterSel.disabled)); }
   }
   function setMatter(id, archived) {
     matterId.value = id || "";
@@ -70,8 +93,11 @@
       fillFirms(d.firms, d.firm_id);
       firmId.value = d.firm_id || "";
       fillMatters(d.groups, !!d.firm_id);
+      fillChoices(partnerSel, d.partners || [], "No partner");
+      fillChoices(clientSel, d.clients || [], "None");
       matterSel.value = keepMatter;   // stays chosen when it is still listed (the tick box was changed), else back to "Choose a matter"
       if (matterSel.value !== keepMatter || !keepMatter) { setMatter("", false); }
+      showNew();
       say("");
     }).catch(function () { if (mine === reloadSeq) { say("Could not load the list. Reload the page."); } });
   }
@@ -122,7 +148,7 @@
     return getJSON(defaultsUrl + "?matter=" + encodeURIComponent(id)).then(function (d) {
       if (mine !== defaultsSeq) { return; }
       if (!d.ok) { say(d.message || "Could not load the defaults."); return; }
-      settingsFallback = d.fallback || {};
+      settingsFallback = d.fallback || {}; haveFallback = true;
       setMatter(d.matter_id, d.archived);
       var kept = applyDefaults(d.fields || {});
       if (window.FeesAdditionalDetails) { window.FeesAdditionalDetails.sync(); }
@@ -131,13 +157,31 @@
   }
 
   if (picker.getAttribute("data-autofilled-fields")) { markAutofilled(picker.getAttribute("data-autofilled-fields")); }
-  firmSel.addEventListener("change", function () { firmId.value = firmSel.value; reload(firmSel.value); });
-  archivedBox.addEventListener("change", function () { if (archivedField) { archivedField.value = archivedBox.checked ? "1" : ""; } reload(firmSel.value); });
+  function useNewDefaults() { defaultsSeq += 1; if (haveFallback) { applyDefaults({}); } if (window.FeesAdditionalDetails) { window.FeesAdditionalDetails.sync(); } say(""); }
+  firmSel.addEventListener("change", function () {
+    firmId.value = firmSel.value;
+    if (firmSel.value !== "new") { reload(firmSel.value); return; }
+    reloadSeq += 1;   // drops a list still loading
+    fillMatters([], true);
+    matterSel.value = "new";
+    fillChoices(partnerSel, [], "No partner");
+    fillChoices(clientSel, [], "None");
+    setMatter("new", false);
+    showNew();
+    useNewDefaults();
+  });
+  archivedBox.addEventListener("change", function () {
+    if (archivedField) { archivedField.value = archivedBox.checked ? "1" : ""; }
+    if (firmSel.value !== "new") { reload(firmSel.value); }
+  });
   matterSel.addEventListener("change", function () {
+    showNew();
+    if (matterSel.value === "new") { setMatter("new", false); useNewDefaults(); return; }
     if (!matterSel.value) { setMatter("", false); say(""); return; }
     setMatter(matterSel.value, false);
     loadDefaults(matterSel.value);
   });
+  showNew();
   // Enter inside the picker must not reload the page and lose what was typed.
   picker.addEventListener("submit", function (e) { e.preventDefault(); });
 })();

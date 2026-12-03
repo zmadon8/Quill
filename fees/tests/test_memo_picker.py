@@ -2,7 +2,7 @@
 and the firm / matter checks on save."""
 from django.urls import reverse
 
-from fees.models import Matter, Memo
+from fees.models import Firm, Matter, Memo
 from fees.services import firms, matters
 from fees.tests import test_views_write as w
 
@@ -207,3 +207,155 @@ class PickerSaveTests(PickerBase):
         draft = self.post("fees_memo_new", self.memo_post(matter_id=str(self.m2.pk), action="draft"))
         self.assertEqual(draft.status_code, 302)
         self.assertTrue(Matter.objects.get(pk=self.m2.pk).is_archived)
+
+
+class NewFirmAndMatterTests(PickerBase):
+    """New Firm / New Matter in the picker: created with the memo in one transaction (drafts too), and reachable without JavaScript."""
+
+    def memo_post(self, **over):
+        data = {
+            "firm_id": "new",
+            "matter_id": "new",
+            "new_firm_name": "Fresh Firm",
+            "date": "2026-08-10",
+            "addressee_line1": "The Registrar",
+            "court_name": "High Court of Test",
+            "client_position": "Petitioner",
+            "plaintiff_name": "Asha",
+            "plaintiff_type": "Petitioner",
+            "defendant_name": "State",
+            "defendant_type": "Respondent",
+            "num_appearances": "2",
+            "fees_per_appearance": "1000",
+            "action": "save",
+        }
+        data.update(over)
+        return data
+
+    def test_the_first_options_are_new_firm_and_new_matter_before_the_existing_names(self):
+        text = self.page("?firm=%d" % self.firm_a.pk)
+        firm_list = text.split("data-picker-firm>")[1].split("</select>")[0]
+        self.assertLess(firm_list.index("New Firm"), firm_list.index("Alpha &amp; Co"))
+        self.assertLess(firm_list.index("Choose a firm"), firm_list.index("New Firm"))
+        matter_list = text.split("data-picker-matter")[1].split("</select>")[0]
+        self.assertLess(matter_list.index("New Matter"), matter_list.index("Matter One"))
+        self.assertNotIn("New Matter", self.page())   # no firm chosen: the matter list waits
+
+    def test_a_new_firm_and_matter_are_created_with_the_memo_and_the_memo_boxes_become_the_matter_defaults(self):
+        firm_count, matter_count = Firm.objects.count(), Matter.objects.count()
+        response = self.post("fees_memo_new", self.memo_post(new_matter_short_name="Asha case", new_client_new="Asha Rao"))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Firm.objects.count(), firm_count + 1)
+        self.assertEqual(Matter.objects.count(), matter_count + 1)
+        memo = Memo.objects.order_by("-pk").first()
+        matter = Matter.objects.get(pk=memo.matter_id)
+        self.assertEqual(matter.firm.name, "Fresh Firm")
+        self.assertEqual(matter.name, "Asha v. State")
+        self.assertEqual(matter.short_name, "Asha case")
+        self.assertEqual(matter.addressee_line1, "The Registrar")
+        self.assertEqual(matter.court_name, "High Court of Test")
+        self.assertEqual(matter.client_position, "Petitioner")
+        self.assertEqual((matter.plaintiff_name, matter.defendant_name), ("Asha", "State"))
+        self.assertIsNone(matter.group_id)
+        self.assertEqual(matter.client.name, "Asha Rao")
+
+    def test_a_new_matter_in_an_existing_firm_with_a_partner_and_a_typed_name(self):
+        group = self.m2.group
+        firm_count = Firm.objects.count()
+        response = self.post("fees_memo_new", self.memo_post(
+            firm_id=str(self.firm_a.pk), new_firm_name="", new_matter_name="Brand New Matter", new_group_id=str(group.pk)))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Firm.objects.count(), firm_count)
+        matter = Matter.objects.get(pk=Memo.objects.order_by("-pk").first().matter_id)
+        self.assertEqual((matter.firm_id, matter.name, matter.group_id), (self.firm_a.pk, "Brand New Matter", group.pk))
+
+    def test_a_partner_of_another_firm_is_refused_and_nothing_is_saved(self):
+        other_group = self.m3.group
+        counts = (Firm.objects.count(), Matter.objects.count(), Memo.objects.count())
+        response = self.post("fees_memo_new", self.memo_post(firm_id=str(self.firm_a.pk), new_matter_name="X", new_group_id=str(other_group.pk)))
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(counts, (Firm.objects.count(), Matter.objects.count(), Memo.objects.count()))
+
+    def test_a_duplicate_firm_name_saves_nothing_and_keeps_what_was_typed(self):
+        counts = (Firm.objects.count(), Matter.objects.count(), Memo.objects.count())
+        response = self.post("fees_memo_new", self.memo_post(new_firm_name="alpha & co"))
+        self.assertEqual(response.status_code, 422)
+        text = response.content.decode()
+        self.assertIn("already exists", text)
+        self.assertEqual(counts, (Firm.objects.count(), Matter.objects.count(), Memo.objects.count()))
+        self.assertIn('value="alpha &amp; co"', text)
+        self.assertIn("The Registrar", text)
+        self.assertIn('name="firm_id" value="new"', text)
+        self.assertNotIn("data-new-firm hidden", text)
+        self.assertNotIn("data-new-matter hidden", text)
+
+    def test_a_duplicate_matter_name_in_a_firm_saves_nothing(self):
+        counts = (Matter.objects.count(), Memo.objects.count())
+        response = self.post("fees_memo_new", self.memo_post(firm_id=str(self.firm_a.pk), new_matter_name=self.m1.name.upper()))
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("already exists", response.content.decode())
+        self.assertEqual(counts, (Matter.objects.count(), Memo.objects.count()))
+
+    def test_a_memo_that_fails_after_the_firm_and_matter_were_made_leaves_neither(self):
+        counts = (Firm.objects.count(), Matter.objects.count(), Memo.objects.count())
+        response = self.post("fees_memo_new", self.memo_post(date=""))
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(counts, (Firm.objects.count(), Matter.objects.count(), Memo.objects.count()))
+        self.assertIn('value="Fresh Firm"', response.content.decode())
+
+    def test_a_blank_firm_name_or_a_matter_with_no_name_and_no_parties_is_refused(self):
+        counts = (Firm.objects.count(), Matter.objects.count(), Memo.objects.count())
+        self.assertEqual(self.post("fees_memo_new", self.memo_post(new_firm_name="  ")).status_code, 422)
+        self.assertEqual(self.post("fees_memo_new", self.memo_post(plaintiff_name="", defendant_name="")).status_code, 422)
+        self.assertEqual(counts, (Firm.objects.count(), Matter.objects.count(), Memo.objects.count()))
+
+    def test_save_as_draft_creates_the_firm_and_matter_too(self):
+        response = self.post("fees_memo_new", self.memo_post(action="draft"))
+        self.assertEqual(response.status_code, 302)
+        memo = Memo.objects.order_by("-pk").first()
+        self.assertTrue(memo.is_draft)
+        self.assertEqual(Matter.objects.get(pk=memo.matter_id).firm.name, "Fresh Firm")
+
+    def test_a_new_matter_cannot_be_added_to_an_archived_firm(self):
+        firms.set_firm_status(self.profile, self.firm_b.pk, "archived")
+        counts = (Matter.objects.count(), Memo.objects.count())
+        response = self.post("fees_memo_new", self.memo_post(firm_id=str(self.firm_b.pk), new_matter_name="Late"))
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("archived firm", response.content.decode())
+        self.assertEqual(counts, (Matter.objects.count(), Memo.objects.count()))
+
+    def test_another_profiles_firm_is_not_usable_for_a_new_matter(self):
+        counts = (Matter.objects.count(), Memo.objects.count())
+        response = self.post("fees_memo_new", self.memo_post(firm_id=str(self.other_seed["firm_a"].pk), new_matter_name="Sneaky"))
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(counts, (Matter.objects.count(), Memo.objects.count()))
+
+    def test_without_javascript_the_picker_link_opens_the_new_firm_and_new_matter_boxes(self):
+        text = self.page("?firm=new&matter=new")
+        self.assertIn('<option value="new" selected>New Firm</option>', text)
+        self.assertIn('<option value="new" selected>New Matter</option>', text)
+        self.assertIn('name="firm_id" value="new"', text)
+        self.assertIn('name="matter_id" value="new"', text)
+        self.assertIn('name="new_firm_name"', text)
+        self.assertNotIn("data-new-firm hidden", text)
+        self.assertNotIn("data-new-matter hidden", text)
+
+    def test_without_javascript_an_existing_firm_with_new_matter_shows_only_the_matter_boxes(self):
+        text = self.page("?firm=%d&matter=new" % self.firm_a.pk)
+        self.assertIn("data-new-firm hidden", text)
+        self.assertNotIn("data-new-matter hidden", text)
+        self.assertIn('name="firm_id" value="%d"' % self.firm_a.pk, text)
+        self.assertIn('name="matter_id" value="new"', text)
+
+    def test_the_boxes_stay_hidden_for_an_ordinary_page_and_the_ids_are_not_duplicated(self):
+        text = self.page()
+        self.assertIn("data-new-firm hidden", text)
+        self.assertIn("data-new-matter hidden", text)
+        self.assertEqual(text.count('id="mp-firm"'), 1)
+        self.assertEqual(text.count('name="new_firm_name"'), 1)
+
+    def test_picker_json_lists_the_partners_and_clients_of_the_firm(self):
+        out = self.picker_json(firm=self.firm_a.pk)
+        self.assertIn("Second Group", [p["name"] for p in out["partners"]])
+        self.assertIsInstance(out["clients"], list)
+        self.assertEqual(self.picker_json()["partners"], [])
