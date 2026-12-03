@@ -1,10 +1,11 @@
 {% extends "fees/base_fees.html" %}
 {% load static %}
 {% block page_width %}w-4xl{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/fees-doc-layout.css' %}">{% endblock %}
 {% block body_attrs %} class="ledger w-4xl{% if fees_settings.document_form_layout %} doc-layout{% endif %}"{% endblock %}
 {% block page_title %}{% if memo %}Edit memo {{ memo.memo_number|default:"(draft)" }}{% else %}New memo{% endif %} - {{ program_label }}{% endblock %}
 {% block content %}
-{% if fees_settings.document_form_layout %}<div class="doc-layout-only">{% else %}<div class="doc-layout-only" style="display:none">{% endif %}
+{% if fees_settings.document_form_layout %}
 <h1 class="doc-hidden" aria-hidden="true">{% if memo %}Edit memo {{ memo.memo_number|default:"(draft)" }}{% elif based_on %}New memo based on another{% else %}New memo{% endif %}</h1>
 {% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
 {% if not memo %}
@@ -30,7 +31,7 @@
   {% if memo %}<input type="hidden" name="matter_id" value="{{ memo.matter_id }}">
   {% else %}<input type="hidden" name="matter_id" value="{{ form.matter_id }}" data-matter-id><input type="hidden" name="firm_id" value="{{ picker.firm_id|default:'' }}" data-firm-id><input type="hidden" name="show_archived" value="{% if picker.show_archived %}1{% endif %}" data-archived-field>{% endif %}
 
-  {# Letterhead (from Settings — not editable on the form) #}
+  {# Letterhead (from Settings, not editable on the form) #}
   {% if fees_settings.memo_default_name or fees_settings.memo_default_designation or fees_settings.memo_default_address %}
   <div class="doc-letterhead">
     <h2>Memorandum of Fees</h2>
@@ -201,8 +202,7 @@
   </p>{% endif %}
 </form>
 
-</div>
-{% if fees_settings.document_form_layout %}<div class="std-layout-only" style="display:none">{% else %}<div class="std-layout-only">{% endif %}
+{% else %}
 <h1>{% if memo %}Edit memo {{ memo.memo_number|default:"(draft)" }}{% elif based_on %}New memo based on another{% else %}New memo{% endif %}</h1>
 {% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
 {% if not memo %}
@@ -298,7 +298,7 @@
     {% if pdf_on %}<button type="submit" name="action" value="save_export_pdf" class="secondary" title="Save, then download the memo as PDF" aria-label="Save and export to PDF">PDF</button>{% endif %}
   </p>{% endif %}
 </form>
-</div>
+{% endif %}{# /document_form_layout #}
 {% endblock %}
 {% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/party-type.js' %}"></script><script src="{% static 'js/fees/additional-details.js' %}"></script><script src="{% static 'js/fees/memo-form.js' %}"></script><script src="{% static 'js/fees/memo-picker.js' %}"></script>{% endif %}
 {% if fees_settings.document_form_layout and can_edit %}
