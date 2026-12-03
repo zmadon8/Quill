@@ -50,11 +50,15 @@ class HistoryCapTests(InvTestCase):
         self.assertEqual(InvestmentHistory.objects.filter(profile=self.profile).count(), LIMIT)
 
     def test_record_prunes_as_it_writes(self):
-        for n in range(1, LIMIT + 1):
-            put(self.profile, n)
+        filler_pks = [put(self.profile, n) for n in range(1, LIMIT + 1)]
         self.buy(timezone.localdate() - timedelta(days=5), "10", "100")
-        self.assertEqual(InvestmentHistory.objects.filter(profile=self.profile).count(), LIMIT)
-        self.assertEqual(InvestmentHistory.objects.filter(profile=self.profile, record_id__in=[1, 2]).count(), 0)
+        rows = InvestmentHistory.objects.filter(profile=self.profile)
+        self.assertEqual(rows.count(), LIMIT)
+        new_rows = rows.exclude(pk__in=filler_pks).count()
+        self.assertGreater(new_rows, 0)
+        kept_fillers = rows.filter(pk__in=filler_pks)
+        self.assertEqual(kept_fillers.count(), LIMIT - new_rows)
+        self.assertFalse(rows.filter(pk=filler_pks[0]).exists())      # the oldest filler went first
 
     def test_switch_transaction_rows_stay_with_a_kept_switch(self):
         group = uuid.uuid4()
@@ -100,8 +104,9 @@ class HistoryCapTests(InvTestCase):
         txn = self.buy(timezone.localdate() - timedelta(days=5), "10", "100")
         tx.delete_transaction(self.profile, self.user, txn.pk)
         row = InvestmentHistory.objects.filter(profile=self.profile, change_kind="delete").first()
-        for n in range(1, LIMIT + 1):
-            put(self.profile, 1000 + n)
+        for n in range(1, LIMIT + 1):                             # newer than the delete row
+            pk = put(self.profile, 1000 + n)
+            InvestmentHistory.objects.filter(pk=pk).update(changed_at=timezone.now() + timedelta(minutes=n))
         history.prune(self.profile)
         self.assertFalse(InvestmentHistory.objects.filter(pk=row.pk).exists())
         with self.assertRaises(InvestmentsError):

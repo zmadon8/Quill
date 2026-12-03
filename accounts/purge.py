@@ -145,6 +145,9 @@ def purge_old_history(now=None, chunk=1000):
     return PurgeLog.objects.create(
         ran_at=now,
         success=True,
-        message=f"Edit history older than {days} days trimmed (the newest version of every record is kept).",
+        message=(
+            f"Diary edit history older than {days} days trimmed (the newest version of every record is kept). "
+            f"Fee Register and Investments histories trimmed to their newest {fees_history.MAX_ROWS} and {inv_history.MAX_ROWS} lines per profile."
+        ),
         counts=counts,
     )

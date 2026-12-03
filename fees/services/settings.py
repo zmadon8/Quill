@@ -459,7 +459,7 @@ def _history_changes(before, after, keys):
         old, new = before.get(key), after.get(key)
         if key in _HISTORY_HIDDEN:
             if old != new:
-                out.append([_HISTORY_LABELS[key], "(set)" if old else None, "(set)" if new else None])
+                out.append([_HISTORY_LABELS[key], "(set)" if old else None, ("changed" if old else "(set)") if new else None])
             continue
         old_text, new_text = history_changes.format_value(old), history_changes.format_value(new)
         if old_text != new_text:
