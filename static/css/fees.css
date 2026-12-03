@@ -252,10 +252,6 @@ body.ledger .more-menu[open] > summary { margin-bottom: 12px; }
 /* Page background uses theme-aware paper tone */
 body.ledger.doc-layout main { background: var(--paper-2); padding: 16px; border-radius: 0; }
 
-/* On desktop: show doc branch, hide standard branch */
-body.ledger.doc-layout .doc-layout-only { display: block; }
-body.ledger.doc-layout .std-layout-only { display: none; }
-
 /* The outer document card */
 body.ledger.doc-layout .memo-form,
 body.ledger.doc-layout .fees-form.memo-form { background: var(--white); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.12); overflow: hidden; }
@@ -376,20 +372,9 @@ body.ledger.doc-layout .doc-firm-picker { padding: 10px 24px; background: var(--
 /* Misc: hide the h1 above the form card in doc mode (the card title contains the page heading) */
 body.ledger.doc-layout h1.doc-hidden { display: none; }
 
-/* Responsive: on mobile revert entirely to the standard grid layout regardless of the doc-layout setting.
-   Both branches are rendered in the HTML; CSS hides the doc branch and shows the standard branch. */
-@media (max-width: 699px) {
-  body.ledger.doc-layout .doc-layout-only { display: none !important; }
-  body.ledger.doc-layout .std-layout-only { display: block !important; }
-  /* Restore page background */
-  body.ledger.doc-layout main { background: var(--paper); padding: 0; }
-  /* Restore inputs/textareas to their standard boxed appearance */
-  body.ledger.doc-layout .memo-form input[type=text]:not([type=checkbox]):not([type=radio]),
-  body.ledger.doc-layout .memo-form input[type=date],
-  body.ledger.doc-layout .memo-form textarea,
-  body.ledger.doc-layout .fees-form input[type=text]:not([type=checkbox]):not([type=radio]),
-  body.ledger.doc-layout .fees-form input[type=date],
-  body.ledger.doc-layout .fees-form textarea { background: var(--white); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 6px 10px; min-height: var(--tap); font-size: 1rem; box-shadow: none; }
-  /* Restore button bar */
-  body.ledger.doc-layout .memo-form .button-bar { padding: 0; border-top: 0; background: transparent; }
+/* Responsive: on small screens stack the document header */
+@media (max-width: 599px) {
+  body.ledger.doc-layout .doc-header { grid-template-columns: 1fr; }
+  body.ledger.doc-layout .doc-header-right { align-items: flex-start; }
 }
+
