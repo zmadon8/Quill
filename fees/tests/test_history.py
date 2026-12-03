@@ -1,4 +1,4 @@
-"""The Fee Register History tab: lines written by the services, who did them, the 100-row limit and the purge."""
+"""The Fee Register History tab: lines written by the services, who did them, the 30-day window and the purge."""
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -25,7 +25,7 @@ def memo_data(matter_id, date="2026-07-15"):
     }
 
 
-@override_settings(SECURE_SSL_REDIRECT=False)
+@override_settings(SECURE_SSL_REDIRECT=False, HISTORY_RETENTION_DAYS=30)
 class HistoryBase(TestCase):
     def setUp(self):
         self.profile = Profile.objects.create(program=KEY_FEES, name="History-Fees")
@@ -111,16 +111,32 @@ class HistoryPageTests(HistoryBase):
         self.assertIn('<a href="%s" class="on" aria-current="page">History</a>' % reverse("fees_history"), html)
         self.assertEqual(html.count('aria-current="page"'), 1)
 
-    def test_it_shows_only_this_profile_and_at_most_100_lines_newest_first(self):
-        for n in range(105):
+    def test_it_shows_only_this_profile_and_the_last_30_days_newest_first(self):
+        for n in range(5):
             history.record(self.profile, "create", "firm", None, f"Added firm F{n:03d}")
+        old = history.record(self.profile, "create", "firm", None, "Added firm Ancient")
+        FeesHistory.objects.filter(pk=old.pk).update(at=timezone.now() - timedelta(days=31))
+        edge = history.record(self.profile, "create", "firm", None, "Added firm Edge")
+        FeesHistory.objects.filter(pk=edge.pk).update(at=timezone.now() - timedelta(days=29))
         history.record(self.other, "create", "firm", None, "Added firm Elsewhere")
         self.client.force_login(self.editor)
         html = self.client.get(reverse("fees_history")).content.decode()
-        self.assertEqual(html.count("Added firm F"), 100)
+        self.assertEqual(html.count("Added firm F"), 5)
+        self.assertIn("Added firm Edge", html)
+        self.assertNotIn("Ancient", html)
         self.assertNotIn("Elsewhere", html)
-        self.assertLess(html.index("F104"), html.index("F005"))
-        self.assertNotIn("F004", html)
+        self.assertLess(html.index("F004"), html.index("F000"))
+        self.assertLess(html.index("F000"), html.index("Edge"))
+        self.assertIn("last 30 days", html)
+
+    @override_settings(HISTORY_RETENTION_DAYS=7)
+    def test_the_page_wording_and_window_follow_the_setting(self):
+        row = history.record(self.profile, "create", "firm", None, "Added firm Eight")
+        FeesHistory.objects.filter(pk=row.pk).update(at=timezone.now() - timedelta(days=8))
+        self.client.force_login(self.editor)
+        html = self.client.get(reverse("fees_history")).content.decode()
+        self.assertIn("last 7 days", html)
+        self.assertNotIn("Added firm Eight", html)
 
     def test_a_deleted_record_has_no_link_and_a_live_one_does(self):
         firm = firms.create_firm(self.profile, "Acme Legal")
@@ -133,83 +149,69 @@ class HistoryPageTests(HistoryBase):
         self.assertEqual(self.client.get(reverse("fees_history")).status_code, 403)
 
 
-class CapTests(HistoryBase):
-    def test_record_keeps_the_newest_100_lines_of_the_profile_only(self):
-        history.record(self.other, "create", "firm", None, "other profile")
-        for n in range(103):
-            history.record(self.profile, "create", "firm", None, f"line {n:03d}")
-        rows = self.lines()
-        self.assertEqual(len(rows), 100)
-        self.assertEqual(rows[0].summary, "line 003")
-        self.assertEqual(rows[-1].summary, "line 102")
-        self.assertEqual(len(self.lines(self.other)), 1)
-
-    def test_prune_does_nothing_up_to_100_lines(self):
-        for n in range(100):
-            history.record(self.profile, "create", "firm", None, f"line {n}")
-        self.assertEqual(history.prune(self.profile), 0)
-        self.assertEqual(len(self.lines()), 100)
-
-    def test_prune_removes_the_excess_and_leaves_another_profile(self):
-        FeesHistory.objects.bulk_create(
-            [FeesHistory(profile=self.profile, action="create", object_type="firm", summary=f"l{n}") for n in range(130)]
-            + [FeesHistory(profile=self.other, action="create", object_type="firm", summary=f"o{n}") for n in range(120)]
-        )
-        self.assertEqual(list(history.oversized_profile_ids().order_by("profile")), sorted([self.profile.pk, self.other.pk]))
-        self.assertEqual(history.prune(self.profile), 30)
-        self.assertEqual(len(self.lines()), 100)
-        self.assertEqual(len(self.lines(self.other)), 120)
-
-    def test_oversized_profile_ids_lists_only_profiles_above_the_limit(self):
-        FeesHistory.objects.bulk_create(
-            [FeesHistory(profile=self.profile, action="create", object_type="firm", summary=f"l{n}") for n in range(100)]
-            + [FeesHistory(profile=self.other, action="create", object_type="firm", summary=f"o{n}") for n in range(101)]
-        )
-        self.assertEqual(list(history.oversized_profile_ids()), [self.other.pk])
-        history.prune(self.other)
-        self.assertEqual(list(history.oversized_profile_ids()), [])
-
-    def test_old_lines_are_not_removed_by_age(self):
+class RetentionTests(HistoryBase):
+    def test_recording_never_deletes_old_lines(self):
         old = history.record(self.profile, "create", "firm", None, "old")
         FeesHistory.objects.filter(pk=old.pk).update(at=timezone.now() - timedelta(days=4000))
-        history.record(self.profile, "create", "firm", None, "new")
-        self.assertEqual([r.summary for r in self.lines()], ["old", "new"])
+        for n in range(105):
+            history.record(self.profile, "create", "firm", None, f"line {n}")
+        self.assertEqual(len(self.lines()), 106)
+
+    @override_settings(HISTORY_RETENTION_DAYS=30)
+    def test_purgeable_is_the_lines_older_than_the_window_in_any_profile(self):
+        keep = history.record(self.profile, "create", "firm", None, "new")
+        edge = history.record(self.profile, "create", "firm", None, "edge")
+        old = history.record(self.profile, "create", "firm", None, "old")
+        other_old = history.record(self.other, "create", "firm", None, "other old")
+        FeesHistory.objects.filter(pk=edge.pk).update(at=timezone.now() - timedelta(days=29))
+        FeesHistory.objects.filter(pk__in=[old.pk, other_old.pk]).update(at=timezone.now() - timedelta(days=31))
+        ids = set(history.purgeable().values_list("pk", flat=True))
+        self.assertEqual(ids, {old.pk, other_old.pk})
+        self.assertNotIn(keep.pk, ids)
+
+    @override_settings(HISTORY_RETENTION_DAYS=10)
+    def test_the_window_follows_the_setting(self):
+        row = history.record(self.profile, "create", "firm", None, "twelve days")
+        FeesHistory.objects.filter(pk=row.pk).update(at=timezone.now() - timedelta(days=12))
+        self.assertEqual(list(history.purgeable().values_list("pk", flat=True)), [row.pk])
 
 
 @override_settings(SECURE_SSL_REDIRECT=False, HISTORY_RETENTION_DAYS=30)
 class NightlyPurgeTests(HistoryBase):
-    def test_the_nightly_job_trims_an_oversized_fee_profile_after_a_backup(self):
+    def test_the_nightly_job_removes_old_fee_lines_after_a_backup(self):
         from accounts.purge import purge_old_history
         from backups import services
 
-        FeesHistory.objects.bulk_create(
-            [FeesHistory(profile=self.profile, action="create", object_type="firm", summary=f"l{n}") for n in range(110)]
-        )
+        history.record(self.profile, "create", "firm", None, "recent")
+        old = history.record(self.profile, "create", "firm", None, "old")
+        old_other = history.record(self.other, "create", "firm", None, "old other")
+        FeesHistory.objects.filter(pk__in=[old.pk, old_other.pk]).update(at=timezone.now() - timedelta(days=90))
         services.create_backup("daily")
         log = purge_old_history()
         self.assertTrue(log.success)
-        self.assertEqual(log.counts.get("fees.FeesHistory"), 10)
-        self.assertEqual(len(self.lines()), 100)
+        self.assertEqual(log.counts.get("fees.FeesHistory"), 2)
+        self.assertEqual([r.summary for r in self.lines()], ["recent"])
+        self.assertEqual(self.lines(self.other), [])
 
-    def test_the_nightly_job_does_not_delete_fee_lines_by_age(self):
+    def test_the_nightly_job_keeps_lines_inside_the_window(self):
         from accounts.purge import purge_old_history
         from backups import services
 
-        old = history.record(self.profile, "create", "firm", None, "old")
-        FeesHistory.objects.filter(pk=old.pk).update(at=timezone.now() - timedelta(days=90))
+        row = history.record(self.profile, "create", "firm", None, "twenty nine days")
+        FeesHistory.objects.filter(pk=row.pk).update(at=timezone.now() - timedelta(days=29))
         services.create_backup("daily")
         self.assertIsNone(purge_old_history())
-        self.assertEqual([r.summary for r in self.lines()], ["old"])
+        self.assertEqual(len(self.lines()), 1)
 
     def test_the_nightly_job_refuses_without_a_backup(self):
         from accounts.purge import purge_old_history
 
-        FeesHistory.objects.bulk_create(
-            [FeesHistory(profile=self.profile, action="create", object_type="firm", summary=f"l{n}") for n in range(110)]
-        )
+        old = history.record(self.profile, "create", "firm", None, "old")
+        FeesHistory.objects.filter(pk=old.pk).update(at=timezone.now() - timedelta(days=90))
         log = purge_old_history()
         self.assertFalse(log.success)
-        self.assertEqual(len(self.lines()), 110)
+        self.assertIn("1 Fee Register line", log.message)
+        self.assertEqual(len(self.lines()), 1)
 
     def test_fee_lines_are_in_the_backup(self):
         from backups import services

@@ -327,8 +327,9 @@ class AltValue(models.Model):
 
 
 class InvestmentHistory(models.Model):
-    """The edit history (plan 16.4). Deliberately NOT the diary's VersionHistory (30-day window, ``HISTORY_RETENTION_DAYS``):
-    each profile keeps its newest 100 rows (``services.history.prune``, D246). No row is ever edited."""
+    """The edit history (plan 16.4). Deliberately NOT the diary's VersionHistory (which also keeps the newest version of every
+    record): rows older than ``HISTORY_RETENTION_DAYS`` (30) are removed by the nightly job (``services.history.purge``, D248).
+    No row is ever edited."""
 
     profile = models.ForeignKey("accounts.Profile", on_delete=models.CASCADE, related_name="+")
     record_type = models.CharField(max_length=30)

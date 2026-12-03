@@ -14,7 +14,7 @@ from .models import (
     KIND_ALTERNATIVE, AltValue, Folio, Instrument, InvestmentHistory, ManualPrice, Price, ProfileInvestment, Transaction,
     Transfer,
 )
-from .services import holdings, holdings_page, masters, prices, sale_steps, series
+from .services import history, holdings, holdings_page, masters, prices, sale_steps, series
 from .viewutil import handle_errors, page, profile_or_404, selection
 
 KIND_LABELS = dict((k, v) for k, v in forms.KIND_CHOICES)
@@ -314,7 +314,7 @@ def investment(request, pk):
                            held_money[(pf, br, fo)] if inst.lump_sum else units)
                           for (pf, br, fo), units in h.buckets.items()), key=lambda r: (r[0], r[1], r[2]))
     counts = masters.records_of(profile, inst)
-    recent = list(InvestmentHistory.objects.filter(profile=profile, instrument_id_ref=inst.pk)[:8])
+    recent = list(InvestmentHistory.objects.filter(profile=profile, instrument_id_ref=inst.pk, changed_at__gte=history.window_start())[:8])
     for r in recent:
         r.description = r.summary
         r.changes = []

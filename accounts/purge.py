@@ -99,9 +99,8 @@ def purgeable_history(now=None):
 
 
 def purge_old_history(now=None, chunk=1000):
-    """Delete diary edit history past ``HISTORY_RETENTION_DAYS``, and trim the Fee Register and Investments histories
-    of any profile holding more than 100 lines (D246, D247; those are capped by count, not by age). Returns the
-    PurgeLog row, or None if nothing is due.
+    """Delete edit history past ``HISTORY_RETENTION_DAYS``: the diary's (always keeping the newest version of every record),
+    the Fee Register's and Investments' (D248). Returns the PurgeLog row, or None if nothing is due.
 
     Same safety rule as the profile purge: refuses (and logs) unless a backup taken today succeeded, so the
     history is always in a fresh backup before it goes.
@@ -111,10 +110,10 @@ def purge_old_history(now=None, chunk=1000):
     from investments.services import history as inv_history
 
     now = now or timezone.now()
-    inv_profiles = list(inv_history.oversized_profile_ids())
-    fees_profiles = list(fees_history.oversized_profile_ids())
     ids = list(purgeable_history(now).values_list("pk", flat=True))
-    if not ids and not fees_profiles and not inv_profiles:
+    fees_count = fees_history.purgeable(now).count()
+    inv_count = inv_history.purgeable(now).count()
+    if not ids and not fees_count and not inv_count:
         return None
     days = settings.HISTORY_RETENTION_DAYS
     if not todays_backup_ok(now):
@@ -123,20 +122,15 @@ def purge_old_history(now=None, chunk=1000):
             success=False,
             message=(
                 "Edit history not trimmed: no successful backup was taken today. "
-                f"{len(ids)} old version(s), {len(fees_profiles)} Fee Register profile(s) over {fees_history.MAX_ROWS} history lines "
-                f"and {len(inv_profiles)} Investments profile(s) over {inv_history.MAX_ROWS} history rows are waiting."
+                f"{len(ids)} old diary version(s), {fees_count} Fee Register line(s) and {inv_count} Investments row(s) are waiting."
             ),
         )
     removed = 0
     with transaction.atomic():
         for start in range(0, len(ids), chunk):
             removed += VersionHistory.objects.filter(pk__in=ids[start:start + chunk]).delete()[0]
-        fees_removed = 0
-        for profile in Profile.objects.filter(pk__in=fees_profiles):
-            fees_removed += fees_history.prune(profile)
-        inv_removed = 0
-        for profile in Profile.objects.filter(pk__in=inv_profiles):
-            inv_removed += inv_history.prune(profile)
+        fees_removed = fees_history.purgeable(now).delete()[0]
+        inv_removed = inv_history.purge(now, chunk)
     counts = {"diary.VersionHistory": removed}
     if inv_removed:
         counts["investments.InvestmentHistory"] = inv_removed
@@ -146,8 +140,8 @@ def purge_old_history(now=None, chunk=1000):
         ran_at=now,
         success=True,
         message=(
-            f"Diary edit history older than {days} days trimmed (the newest version of every record is kept). "
-            f"Fee Register and Investments histories trimmed to their newest {fees_history.MAX_ROWS} and {inv_history.MAX_ROWS} lines per profile."
+            f"Edit history older than {days} days trimmed (diary: the newest version of every record is kept; "
+            "Fee Register and Investments: every older line is removed)."
         ),
         counts=counts,
     )

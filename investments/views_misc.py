@@ -1,6 +1,7 @@
 """Brokers, History and Settings pages."""
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
@@ -56,17 +57,17 @@ def history_list(request):
     instrument = request.GET.get("instrument") or None
     record_type = request.GET.get("type") or None
     rows = []
-    for row in history.rows_for(profile, instrument_id=instrument, record_type=record_type, limit=history.LIMIT):
+    for row in history.rows_for(profile, instrument_id=instrument, record_type=record_type):
         row.who = (row.changed_by.get_full_name() or row.changed_by.get_username()) if row.changed_by_id else "System"
         row.description = _describe(row)
         row.can_restore = history.can_restore(profile, row)
         older = InvestmentHistory.objects.filter(profile=profile, record_type=row.record_type, record_id=row.record_id,
                                                  version=row.version - 1).first()
-        if row.change_kind in ("edit", "complete") and (older or row.version <= 1):
-            row.changes = [c for c in history.diff(older.snapshot if older else {}, row.snapshot)
+        if row.change_kind in ("edit", "complete") and older:
+            row.changes = [c for c in history.diff(older.snapshot, row.snapshot)
                            if c[0] not in ("version", "created_at", "id")][:12]
         else:
-            row.changes = []          # the earlier version was pruned (D246): show nothing rather than every field as new
+            row.changes = []          # the earlier version aged out of the window (D248): show nothing rather than every field as new
         rows.append(row)
     from .models import Instrument
 
@@ -76,7 +77,8 @@ def history_list(request):
     lump_display.describe_history(profile, rows, names)
     history.attach_portfolio_names(profile, rows)
     return page(request, "investments/history.html", {"page_title_text": "History", "rows": rows, "type_labels": history.TYPE_LABELS,
-                                                      "instrument": instrument, "record_type": record_type}, selectors=False)
+                                                      "instrument": instrument, "record_type": record_type,
+                                                      "days": settings.HISTORY_RETENTION_DAYS}, selectors=False)
 
 
 @inv_editor

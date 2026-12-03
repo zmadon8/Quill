@@ -551,8 +551,8 @@ class FeesHistory(models.Model):
     """One line per action in a profile, for the History tab (who did what and when).
 
     Written by the services (``fees.services.history.record``) in the same transaction as the change. It is a
-    short log, not a version store: ``summary`` says what was done and nothing here can restore a record. Only
-    the newest ``history.MAX_ROWS`` (100) rows of a profile are kept (D247); older ones go as new ones are added.
+    short log, not a version store: ``summary`` says what was done and nothing here can restore a record. Rows
+    older than ``HISTORY_RETENTION_DAYS`` (30) are removed by the nightly job (D248).
     ``changes`` lists ``[label, old, new]`` for an edit (display strings, or null) and the main values of a deleted
     record; it is empty for an addition and for rows written before the column existed. ``user`` is empty for work
     done outside a request (an import run from the command line) and when the user was deleted.

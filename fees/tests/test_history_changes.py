@@ -193,7 +193,7 @@ class ServiceChangesTests(TestCase):
         self.assertTrue(value.endswith("..."))
 
 
-@override_settings(SECURE_SSL_REDIRECT=False)
+@override_settings(SECURE_SSL_REDIRECT=False, HISTORY_RETENTION_DAYS=30)
 class PageTests(TestCase):
     def setUp(self):
         self.profile = Profile.objects.create(program=KEY_FEES, name="Page-Fees")
@@ -210,7 +210,7 @@ class PageTests(TestCase):
         self.assertIn('<th scope="col">Changes</th>', html)
         self.assertIn('<div class="chg"><b>Name</b>: Acme &rarr; none</div>', html)
         self.assertIn('<div class="chg"><b>Notes</b>: none &rarr; Key</div>', html)
-        self.assertIn("newest 100 changes", html)
+        self.assertIn("last 30 days", html)
 
     def test_an_old_line_without_details_has_an_empty_changes_cell(self):
         FeesHistory.objects.create(profile=self.profile, action="create", object_type="firm", summary="Added firm Old")

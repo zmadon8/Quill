@@ -5,9 +5,8 @@ from accounts.purge import purge_old_history
 
 class Command(BaseCommand):
     help = (
-        "Remove edit history older than HISTORY_RETENTION_DAYS (default 30), always keeping the newest version "
-        "of every record. Also trims the Fee Register and Investments histories to their newest 100 lines per profile. "
-        "Only runs after a successful backup taken today."
+        "Remove edit history older than HISTORY_RETENTION_DAYS (default 30): the diary's (always keeping the newest version "
+        "of every record), the Fee Register's and Investments'. Only runs after a successful backup taken today."
     )
 
     def handle(self, *args, **options):

@@ -1,18 +1,19 @@
-"""The edit history (plan 6 and 16.4), capped at the newest ``MAX_ROWS`` changes per profile (D246).
+"""The edit history (plan 6 and 16.4), kept for ``HISTORY_RETENTION_DAYS`` (30 by default, D248).
 
-``record`` writes one ``InvestmentHistory`` row holding a full JSON snapshot of the record at that version, then ``prune`` removes
-the rows older than the newest ``MAX_ROWS`` of that profile. Rows are never changed. A deleted entry can be restored from its
-``delete`` row (``restore``) while that row is still kept: the row is re-created with the same id and the whole history is
-re-checked first, so a restore that would break a selling limit is refused. A delete row pruned away cannot be restored.
+``record`` writes one ``InvestmentHistory`` row holding a full JSON snapshot of the record at that version. Rows are never
+changed. The nightly job (``purge``) deletes the rows older than the window, after a successful backup taken today. A deleted
+entry can be restored (``restore``) from its ``delete`` row while that row is kept: the row is re-created with the same id and the
+whole history is re-checked first, so a restore that would break a selling limit is refused. A delete row that has aged out cannot be restored.
 """
 import datetime
 import uuid
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Max
+from django.utils import timezone
 
-from accounts.models import Profile
 from investments.errors import InvestmentsError, not_found
 from investments.models import (
     STATUS_FINAL, STATUS_TENTATIVE, AltValue, CorporateActionResponse, Dividend, Folio, InvestmentHistory, Switch, Transaction, Transfer, new_group,
@@ -63,41 +64,32 @@ def _instrument_id(obj, snap):
     return getattr(action, "instrument_id", None)
 
 
-#: How many rows of history a profile keeps (the newest ones).
-MAX_ROWS = 100
+def window_start(now=None):
+    """The start of the history window: rows changed before this are older than ``HISTORY_RETENTION_DAYS`` (D248)."""
+    return (now or timezone.now()) - datetime.timedelta(days=settings.HISTORY_RETENTION_DAYS)
 
 
-def _prunable(profile):
-    """The profile's history rows that ``prune`` would delete (none when it holds ``MAX_ROWS`` or fewer)."""
-    rows = InvestmentHistory.objects.filter(profile=profile)
-    boundary = list(rows.order_by("-changed_at", "-id").values_list("changed_at", "pk")[MAX_ROWS - 1:MAX_ROWS])
-    if not boundary:
-        return rows.none()
-    when, pk = boundary[0]
-    kept_switch_groups = rows.filter(record_type="switch", group__isnull=False).filter(
-        Q(changed_at__gt=when) | Q(changed_at=when, pk__gte=pk)).values("group")
-    keep = rows.filter(record_type="transaction", group__in=kept_switch_groups).values("pk")
-    return rows.filter(Q(changed_at__lt=when) | Q(changed_at=when, pk__lt=pk)).exclude(pk__in=keep)
+def purgeable(now=None):
+    """History rows older than the window, in every profile. One exception: the ``transaction`` rows logged in the same group
+    as a ``switch`` row still inside the window stay, because ``attach_portfolio_names`` reads them to name the switch's portfolios."""
+    cutoff = window_start(now)
+    kept_switch_groups = InvestmentHistory.objects.filter(changed_at__gte=cutoff, record_type="switch", group__isnull=False).values("group")
+    keep = InvestmentHistory.objects.filter(record_type="transaction", group__in=kept_switch_groups).values("pk")
+    return InvestmentHistory.objects.filter(changed_at__lt=cutoff).exclude(pk__in=keep)
 
 
-def prune(profile):
-    """Delete the profile's history rows older than its newest ``MAX_ROWS`` (ordered ``-changed_at, -id`` like ``rows_for``).
-    One exception: the ``transaction`` rows logged in the same group as a kept ``switch`` row stay, because
-    ``attach_portfolio_names`` reads them to name the switch's portfolios. Returns the number of rows deleted."""
-    return _prunable(profile).delete()[0]
-
-
-def oversized_profile_ids():
-    """Ids of the profiles with rows ``prune`` would delete (for the nightly catch-up). A profile above ``MAX_ROWS`` only
-    because of kept switch transaction rows is not listed."""
-    from django.db.models import Count
-
-    counted = InvestmentHistory.objects.order_by().values("profile").annotate(n=Count("id")).filter(n__gt=MAX_ROWS).values_list("profile", flat=True)
-    return [pid for pid in counted if _prunable(Profile(pk=pid)).exists()]
+def purge(now=None, chunk=1000):
+    """Delete the rows ``purgeable`` lists, in chunks. Returns the number of rows deleted. Only the nightly job calls this
+    (``accounts.purge.purge_old_history``), after a successful backup taken today."""
+    ids = list(purgeable(now).values_list("pk", flat=True))
+    removed = 0
+    for start in range(0, len(ids), chunk):
+        removed += InvestmentHistory.objects.filter(pk__in=ids[start:start + chunk]).delete()[0]
+    return removed
 
 
 def record(profile, user, obj, kind, group=None, summary=""):
-    """Log ``obj`` (its current values, or its last values for a delete) as a new version, then trim the profile's history."""
+    """Log ``obj`` (its current values, or its last values for a delete) as a new version."""
     rtype = record_type_of(obj)
     last = InvestmentHistory.objects.filter(profile=profile, record_type=rtype, record_id=obj.pk).aggregate(m=Max("version"))["m"] or 0
     snap = snapshot_of(obj)
@@ -106,7 +98,6 @@ def record(profile, user, obj, kind, group=None, summary=""):
         changed_by=user if getattr(user, "pk", None) else None, group=group, summary=summary[:300],
         instrument_id_ref=_instrument_id(obj, snap),
     )
-    prune(profile)
     return row
 
 
@@ -126,12 +117,9 @@ def diff(old, new):
     return out
 
 
-#: How many rows the History page shows.
-LIMIT = 100
-
-
 def rows_for(profile, instrument_id=None, record_type=None, limit=500):
-    qs = InvestmentHistory.objects.filter(profile=profile).select_related("changed_by")
+    """The profile's history rows inside the window, newest first (a row the nightly job has not yet removed is hidden too)."""
+    qs = InvestmentHistory.objects.filter(profile=profile, changed_at__gte=window_start()).select_related("changed_by")
     if instrument_id:
         qs = qs.filter(instrument_id_ref=instrument_id)
     if record_type:

@@ -10,13 +10,15 @@ from __future__ import annotations
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from django.db.models import Count, Q
+from datetime import timedelta
+
+from django.conf import settings
+from django.utils import timezone
 
 from fees.models import FeesHistory
 
-#: How many rows a profile keeps (and the History tab shows). Older rows are removed as new ones are added (D247).
-MAX_ROWS = 100
-LIMIT = MAX_ROWS
+#: At most this many rows the History tab shows (the window is ``HISTORY_RETENTION_DAYS``, D248).
+LIMIT = 500
 
 #: At most this many changed fields are stored on one line, and each value is cut at ``VALUE_LIMIT`` characters.
 MAX_CHANGES = 20
@@ -97,14 +99,14 @@ def _clean_changes(changes):
 
 
 def record(profile, action, object_type, object_id=None, summary="", changes=None):
-    """Add one line to the History of ``profile``, then trim it to the newest ``MAX_ROWS``.
+    """Add one line to the History of ``profile``.
 
     ``changes`` is a list of ``[label, old, new]`` (see ``fees.services.history_changes``). Call this inside the
     transaction of the change.
     """
     if _quiet.get():
         return None
-    row = FeesHistory.objects.create(
+    return FeesHistory.objects.create(
         profile=profile,
         user=current_user(),
         action=action,
@@ -113,26 +115,16 @@ def record(profile, action, object_type, object_id=None, summary="", changes=Non
         summary=(summary or "")[:300],
         changes=_clean_changes(changes),
     )
-    prune(profile)
-    return row
 
 
-def prune(profile):
-    """Delete the profile's rows older than its newest ``MAX_ROWS`` (order ``-at, -id``, as on the page) with one
-    DELETE. Returns the number of rows deleted."""
-    rows = FeesHistory.objects.filter(profile=profile)
-    boundary = list(rows.order_by("-at", "-id").values_list("at", "pk")[MAX_ROWS - 1:MAX_ROWS])
-    if not boundary:
-        return 0
-    when, pk = boundary[0]
-    return rows.filter(Q(at__lt=when) | Q(at=when, pk__lt=pk)).delete()[0]
+def window_start(now=None):
+    """The start of the history window: lines before this are older than ``HISTORY_RETENTION_DAYS`` (D248)."""
+    return (now or timezone.now()) - timedelta(days=settings.HISTORY_RETENTION_DAYS)
 
 
-def oversized_profile_ids():
-    """Ids of the profiles holding more than ``MAX_ROWS`` lines (for the nightly catch-up)."""
-    return (
-        FeesHistory.objects.order_by().values("profile").annotate(n=Count("id")).filter(n__gt=MAX_ROWS).values_list("profile", flat=True)
-    )
+def purgeable(now=None):
+    """History rows older than the window. Only the nightly job deletes them, after a successful backup taken today."""
+    return FeesHistory.objects.filter(at__lt=window_start(now))
 
 
 def memo_name(memo):
@@ -141,8 +133,8 @@ def memo_name(memo):
 
 
 def recent(profile, limit=LIMIT, object_type=None):
-    """The latest ``limit`` actions in ``profile`` (of one ``object_type`` if given), newest first, with the user loaded."""
-    rows = FeesHistory.objects.filter(profile=profile)
+    """The actions in ``profile`` inside the window (of one ``object_type`` if given), newest first, at most ``limit``, with the user loaded."""
+    rows = FeesHistory.objects.filter(profile=profile, at__gte=window_start())
     if object_type:
         rows = rows.filter(object_type=object_type)
     return list(rows.select_related("user").order_by("-at", "-id")[:limit])

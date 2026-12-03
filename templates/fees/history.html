@@ -2,12 +2,12 @@
 {% block page_title %}History - {{ program_label }}{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">History</h1>
-<p class="muted">The newest {{ limit }} changes in this profile, by everyone who works in it, newest first. Older lines are removed as new ones are added.</p>
+<p class="muted">The changes of the last {{ days }} days in this profile, by everyone who works in it, newest first. Older lines are removed.</p>
 <form method="get" class="history-filter" aria-label="Filter the History"><label>Record <select name="type" onchange="this.form.submit()"><option value="">All</option>{% for key, label in type_labels.items %}<option value="{{ key }}"{% if key == record_type %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label></form>
 {% if rows %}
 <div class="table-wrap">
 <table class="ledger-table" data-table-id="fees-history">
-  <caption class="visually-hidden">The newest {{ limit }} changes in this profile</caption>
+  <caption class="visually-hidden">The changes of the last {{ days }} days in this profile</caption>
   <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">What</th><th scope="col">Changes</th></tr></thead>
   <tbody>
   {% for r in rows %}
@@ -23,6 +23,6 @@
 </table>
 </div>
 {% else %}
-<p class="empty">{% if record_type %}Nothing of this kind among the newest {{ limit }} changes.{% else %}Nothing has been recorded yet. Changes made from now on appear here.{% endif %}</p>
+<p class="empty">{% if record_type %}Nothing of this kind in the last {{ days }} days.{% else %}Nothing has been recorded yet. Changes made from now on appear here.{% endif %}</p>
 {% endif %}
 {% endblock %}

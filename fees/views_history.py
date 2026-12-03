@@ -1,9 +1,10 @@
-"""The History tab: the newest 100 actions in the open profile, by any user, with who did them and what changed.
+"""The History tab: the actions of the last ``HISTORY_RETENTION_DAYS`` days in the open profile, by any user, with who did them and what changed.
 
 Any Fee Register role may read it (Reader or Editor), like every other list. It has no Restore: the log is
 a short account of what was done, and a deleted memo or payment is brought back from a backup. ``?type=`` narrows
 the page to one kind of record (a value that is not a known kind is ignored).
 """
+from django.conf import settings
 from django.urls import reverse
 from django.views.decorators.http import require_safe
 
@@ -52,5 +53,5 @@ def history_page(request):
     record_type = request.GET.get("type", "")
     if record_type not in TYPE_LABELS:
         record_type = ""
-    context = {"rows": _rows(profile, record_type or None), "limit": history.MAX_ROWS, "type_labels": TYPE_LABELS, "record_type": record_type}
+    context = {"rows": _rows(profile, record_type or None), "days": settings.HISTORY_RETENTION_DAYS, "type_labels": TYPE_LABELS, "record_type": record_type}
     return render_page(request, "fees/history.html", context)

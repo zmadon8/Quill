@@ -264,7 +264,7 @@ Read in `config/settings.py` unless noted. Values below are the defaults.
 | `FEES_ENABLED` | `1` switches the Fee Register on. When unset it is on only for DEBUG, `DJANGO_ALLOW_SQLITE` or tests | Off in production | Server |
 | `REMEMBER_ME_DAYS` | Length of a "Remember me" sign-in | 30 | Server |
 | `PASSWORD_RESET_TIMEOUT` | Seconds a password reset link works | 3600 | Server |
-| `PROFILE_RETENTION_DAYS`, `USER_RETENTION_DAYS`, `HISTORY_RETENTION_DAYS` | Days before deleted profiles, deleted users and old history are purged (each at least 1). History here is the diary's edit history only; the Fee Register and Investments Histories keep their newest 100 changes per profile instead (D246, D247) | 30 | Server |
+| `PROFILE_RETENTION_DAYS`, `USER_RETENTION_DAYS`, `HISTORY_RETENTION_DAYS` | Days before deleted profiles, deleted users and old history are purged (each at least 1). History here is the edit history of the diary, the Fee Register (`fees.FeesHistory`) and Investments (`investments.InvestmentHistory`) (D248) | 30 | Server |
 | `MAX_BACKUP_UPLOAD_MB` | Largest backup file accepted for restore | 30 | Server |
 | `OFFSITE_BACKUP_RETENTION_DAYS` | Days off-site copies are kept (at least 30) | 90 | Server |
 | `OFFSITE_BACKUP_ENDPOINT`, `_BUCKET`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`, `_REGION`, `_PREFIX` | Optional off-site copy of backups; off until configured (`backups/storage.py`) | Unset | Server |
