@@ -99,21 +99,22 @@ def purgeable_history(now=None):
 
 
 def purge_old_history(now=None, chunk=1000):
-    """Delete edit history past ``HISTORY_RETENTION_DAYS``. Returns the PurgeLog row, or None if nothing is due.
+    """Delete diary edit history past ``HISTORY_RETENTION_DAYS``, and trim the Fee Register and Investments histories
+    of any profile holding more than 100 lines (D246, D247; those are capped by count, not by age). Returns the
+    PurgeLog row, or None if nothing is due.
 
     Same safety rule as the profile purge: refuses (and logs) unless a backup taken today succeeded, so the
     history is always in a fresh backup before it goes.
     """
     from diary.models import VersionHistory
-    from fees.models import FeesHistory
     from fees.services import history as fees_history
     from investments.services import history as inv_history
 
     now = now or timezone.now()
     inv_profiles = list(inv_history.oversized_profile_ids())
+    fees_profiles = list(fees_history.oversized_profile_ids())
     ids = list(purgeable_history(now).values_list("pk", flat=True))
-    fees_ids = list(fees_history.purgeable(now).values_list("pk", flat=True))
-    if not ids and not fees_ids and not inv_profiles:
+    if not ids and not fees_profiles and not inv_profiles:
         return None
     days = settings.HISTORY_RETENTION_DAYS
     if not todays_backup_ok(now):
@@ -122,17 +123,17 @@ def purge_old_history(now=None, chunk=1000):
             success=False,
             message=(
                 "Edit history not trimmed: no successful backup was taken today. "
-                f"{len(ids)} old version(s) and {len(fees_ids)} old Fee Register line(s) and {len(inv_profiles)} Investments profile(s) over "
-                f"{inv_history.MAX_ROWS} history rows are waiting."
+                f"{len(ids)} old version(s), {len(fees_profiles)} Fee Register profile(s) over {fees_history.MAX_ROWS} history lines "
+                f"and {len(inv_profiles)} Investments profile(s) over {inv_history.MAX_ROWS} history rows are waiting."
             ),
         )
     removed = 0
-    fees_removed = 0
     with transaction.atomic():
         for start in range(0, len(ids), chunk):
             removed += VersionHistory.objects.filter(pk__in=ids[start:start + chunk]).delete()[0]
-        for start in range(0, len(fees_ids), chunk):
-            fees_removed += FeesHistory.objects.filter(pk__in=fees_ids[start:start + chunk]).delete()[0]
+        fees_removed = 0
+        for profile in Profile.objects.filter(pk__in=fees_profiles):
+            fees_removed += fees_history.prune(profile)
         inv_removed = 0
         for profile in Profile.objects.filter(pk__in=inv_profiles):
             inv_removed += inv_history.prune(profile)

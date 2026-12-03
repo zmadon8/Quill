@@ -133,30 +133,74 @@ class HistoryPageTests(HistoryBase):
         self.assertEqual(self.client.get(reverse("fees_history")).status_code, 403)
 
 
-class PurgeTests(HistoryBase):
-    def test_old_lines_are_removed_by_the_purge_function(self):
-        keep = history.record(self.profile, "create", "firm", None, "new")
+class CapTests(HistoryBase):
+    def test_record_keeps_the_newest_100_lines_of_the_profile_only(self):
+        history.record(self.other, "create", "firm", None, "other profile")
+        for n in range(103):
+            history.record(self.profile, "create", "firm", None, f"line {n:03d}")
+        rows = self.lines()
+        self.assertEqual(len(rows), 100)
+        self.assertEqual(rows[0].summary, "line 003")
+        self.assertEqual(rows[-1].summary, "line 102")
+        self.assertEqual(len(self.lines(self.other)), 1)
+
+    def test_prune_does_nothing_up_to_100_lines(self):
+        for n in range(100):
+            history.record(self.profile, "create", "firm", None, f"line {n}")
+        self.assertEqual(history.prune(self.profile), 0)
+        self.assertEqual(len(self.lines()), 100)
+
+    def test_prune_removes_the_excess_and_leaves_another_profile(self):
+        FeesHistory.objects.bulk_create(
+            [FeesHistory(profile=self.profile, action="create", object_type="firm", summary=f"l{n}") for n in range(130)]
+            + [FeesHistory(profile=self.other, action="create", object_type="firm", summary=f"o{n}") for n in range(120)]
+        )
+        self.assertEqual(list(history.oversized_profile_ids().order_by("profile")), sorted([self.profile.pk, self.other.pk]))
+        self.assertEqual(history.prune(self.profile), 30)
+        self.assertEqual(len(self.lines()), 100)
+        self.assertEqual(len(self.lines(self.other)), 120)
+
+    def test_old_lines_are_not_removed_by_age(self):
         old = history.record(self.profile, "create", "firm", None, "old")
-        FeesHistory.objects.filter(pk=old.pk).update(at=timezone.now() - timedelta(days=400))
-        ids = list(history.purgeable().values_list("pk", flat=True))
-        self.assertEqual(ids, [old.pk])
-        self.assertNotIn(keep.pk, ids)
+        FeesHistory.objects.filter(pk=old.pk).update(at=timezone.now() - timedelta(days=4000))
+        history.record(self.profile, "create", "firm", None, "new")
+        self.assertEqual([r.summary for r in self.lines()], ["old", "new"])
 
 
 @override_settings(SECURE_SSL_REDIRECT=False, HISTORY_RETENTION_DAYS=30)
 class NightlyPurgeTests(HistoryBase):
-    def test_the_nightly_purge_trims_old_fee_lines_after_a_backup(self):
+    def test_the_nightly_job_trims_an_oversized_fee_profile_after_a_backup(self):
         from accounts.purge import purge_old_history
         from backups import services
 
-        history.record(self.profile, "create", "firm", None, "recent")
-        old = history.record(self.profile, "create", "firm", None, "old")
-        FeesHistory.objects.filter(pk=old.pk).update(at=timezone.now() - timedelta(days=90))
+        FeesHistory.objects.bulk_create(
+            [FeesHistory(profile=self.profile, action="create", object_type="firm", summary=f"l{n}") for n in range(110)]
+        )
         services.create_backup("daily")
         log = purge_old_history()
         self.assertTrue(log.success)
-        self.assertEqual(log.counts.get("fees.FeesHistory"), 1)
-        self.assertEqual([r.summary for r in self.lines()], ["recent"])
+        self.assertEqual(log.counts.get("fees.FeesHistory"), 10)
+        self.assertEqual(len(self.lines()), 100)
+
+    def test_the_nightly_job_does_not_delete_fee_lines_by_age(self):
+        from accounts.purge import purge_old_history
+        from backups import services
+
+        old = history.record(self.profile, "create", "firm", None, "old")
+        FeesHistory.objects.filter(pk=old.pk).update(at=timezone.now() - timedelta(days=90))
+        services.create_backup("daily")
+        self.assertIsNone(purge_old_history())
+        self.assertEqual([r.summary for r in self.lines()], ["old"])
+
+    def test_the_nightly_job_refuses_without_a_backup(self):
+        from accounts.purge import purge_old_history
+
+        FeesHistory.objects.bulk_create(
+            [FeesHistory(profile=self.profile, action="create", object_type="firm", summary=f"l{n}") for n in range(110)]
+        )
+        log = purge_old_history()
+        self.assertFalse(log.success)
+        self.assertEqual(len(self.lines()), 110)
 
     def test_fee_lines_are_in_the_backup(self):
         from backups import services

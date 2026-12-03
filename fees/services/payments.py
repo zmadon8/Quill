@@ -68,7 +68,7 @@ from django.db.models import Sum
 
 from fees.errors import FeesError
 from fees.models import Allocation, Matter, Memo, Payment
-from fees.services import history
+from fees.services import history, history_changes
 from fees.services.memos import touch
 from fees.services.money import round2
 
@@ -383,6 +383,41 @@ def _apply_payment_fields(payment, data, tds_amount) -> None:
 # Create operations (R-PAY-3)
 # ---------------------------------------------------------------------------
 
+#: The payment fields an edit lists with old and new values (D247).
+_HISTORY_LABELS = {
+    "amount": "Amount",
+    "tds_rate": "TDS rate (%)",
+    "auto_tds": "Automatic TDS",
+    "tds_amount": "TDS amount",
+    "date_of_payment": "Date",
+    "payee": "Payee",
+    "bank_account": "Bank account",
+    "payment_mode": "Mode",
+    "payment_details": "Details",
+    "allocated_to": "Applied to",
+}
+
+#: What a deleted payment lists: amount, date, payee and the memos it was applied to.
+_HISTORY_DELETE_LABELS = {
+    "amount": "Amount",
+    "date_of_payment": "Date",
+    "payee": "Payee",
+    "allocated_to": "Applied to",
+}
+
+
+def _applied_to(payment) -> str:
+    """The memos a payment is applied to, as text for a History line (``12/2026-27: 500; draft: 200``)."""
+    rows = Allocation.objects.filter(payment=payment).select_related("memo").order_by("id")
+    return "; ".join(f"{a.memo.memo_number or 'draft'}: {history_changes.format_money(a.amount)}" for a in rows)
+
+
+def _history_snapshot(payment, saved=False) -> dict:
+    """The History view of ``payment``; ``saved`` reads the stored row back (after an edit) instead of the object."""
+    take = history_changes.snapshot_saved if saved else history_changes.snapshot_of
+    return take(payment, [k for k in _HISTORY_LABELS if k != "allocated_to"], {"allocated_to": _applied_to(payment)})
+
+
 def _payment_name(payment) -> str:
     """How a payment is named in a History line: its amount and date."""
     return f"payment of {payment.amount} on {payment.date_of_payment}"
@@ -584,6 +619,7 @@ def update_payment(profile, payment_id, data) -> dict:
     allocations_in = data.get("allocations", _OMITTED)
 
     with transaction.atomic():
+        before = _history_snapshot(payment)
         _apply_payment_fields(payment, data, tds_amount)
         payment.save()
 
@@ -611,7 +647,8 @@ def update_payment(profile, payment_id, data) -> dict:
                 # not change but we keep allocations as-is (no write needed).
                 pass
 
-        history.record(profile, "update", "payment", payment.pk, f"Changed {_payment_name(payment)}")
+        changes = history_changes.diff_fields(before, _history_snapshot(payment, saved=True), _HISTORY_LABELS)
+        history.record(profile, "update", "payment", payment.pk, f"Changed {_payment_name(payment)}", changes=changes)
         touch(profile)
 
     return get_payment(profile, payment.pk)
@@ -638,11 +675,14 @@ def delete_payment(profile, payment_id) -> None:
                 "memo_id", flat=True
             )
         )
+        gone = history_changes.values_of(
+            payment, _HISTORY_DELETE_LABELS, {"allocated_to": _applied_to(payment)}
+        )
         Allocation.objects.filter(payment=payment).delete()
         name = _payment_name(payment)
         payment.delete()
         recompute_paid(memo_ids)
-        history.record(profile, "delete", "payment", payment_id, f"Deleted {name}")
+        history.record(profile, "delete", "payment", payment_id, f"Deleted {name}", changes=gone)
         touch(profile)
 
 

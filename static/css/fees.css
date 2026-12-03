@@ -239,3 +239,6 @@ body.ledger .more-menu > summary::-webkit-details-marker { display: none; }
 body.ledger .more-menu > summary::after { content: "\00a0\25be"; }
 body.ledger .more-menu > summary:hover, body.ledger .more-menu[open] > summary { border-color: var(--ink); background: var(--paper-2); }
 body.ledger .more-menu[open] > summary { margin-bottom: 12px; }
+/* History tab (D247): the Record filter and the Changes column. */
+body.ledger .history-filter { margin: 0 0 10px; }
+body.ledger .history-changes .chg { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; word-break: break-word; }
