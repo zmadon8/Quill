@@ -275,11 +275,14 @@ class NewFirmAndMatterTests(PickerBase):
         response = self.post("fees_memo_new", self.memo_post(firm_id=str(self.firm_a.pk), new_matter_name="X", new_group_id=str(other_group.pk)))
         self.assertEqual(response.status_code, 422)
         self.assertEqual(counts, (Firm.objects.count(), Matter.objects.count(), Memo.objects.count()))
+        text = response.content.decode()
+        self.assertIn('value="X"', text)
+        self.assertIn("The Registrar", text)
 
     def test_a_duplicate_firm_name_saves_nothing_and_keeps_what_was_typed(self):
         counts = (Firm.objects.count(), Matter.objects.count(), Memo.objects.count())
         response = self.post("fees_memo_new", self.memo_post(new_firm_name="alpha & co"))
-        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.status_code, 409)
         text = response.content.decode()
         self.assertIn("already exists", text)
         self.assertEqual(counts, (Firm.objects.count(), Matter.objects.count(), Memo.objects.count()))
@@ -292,7 +295,7 @@ class NewFirmAndMatterTests(PickerBase):
     def test_a_duplicate_matter_name_in_a_firm_saves_nothing(self):
         counts = (Matter.objects.count(), Memo.objects.count())
         response = self.post("fees_memo_new", self.memo_post(firm_id=str(self.firm_a.pk), new_matter_name=self.m1.name.upper()))
-        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.status_code, 409)
         self.assertIn("already exists", response.content.decode())
         self.assertEqual(counts, (Matter.objects.count(), Memo.objects.count()))
 

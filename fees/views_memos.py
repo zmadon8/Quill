@@ -274,7 +274,13 @@ def _create(request, based_on=None):
                     if firm.status == "archived":
                         raise FeesError("INVALID_MEMO", "A new matter cannot be added to an archived firm.")
                     firm_id = firm.pk
-                data["matter_id"] = _new_matter(profile, request.POST, data, firm_id).pk
+                try:
+                    data["matter_id"] = _new_matter(profile, request.POST, data, firm_id).pk
+                except FeesError as err:
+                    if err.status != 404:
+                        raise
+                    # A partner or client chosen in the New Matter boxes that is not in this firm is a bad entry, not a missing page.
+                    raise FeesError(err.code, err.message, err.details, status=422) from err
             elif firm_raw and not matters.list_matters(profile, firm_id=int(firm_raw) if firm_raw.isdigit() else -1).filter(pk=data["matter_id"]).exists():
                 raise FeesError("INVALID_MEMO", "That matter does not belong to the chosen firm.")
             memo = memos.create_memo(profile, data, is_draft=is_draft)
