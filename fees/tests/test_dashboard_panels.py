@@ -21,6 +21,9 @@ class PanelServiceTests(UiPageBase):
         expected = {}
         for memo in Memo.objects.filter(profile=self.profile, is_draft=False, financial_year="2026-27"):
             expected[memo.date.month] = expected.get(memo.date.month, Decimal("0")) + memo.total_fees
+        # Drafts count in the current month (today's), whatever date they hold.
+        for memo in Memo.objects.filter(profile=self.profile, is_draft=True):
+            expected[self.NOW.month] = expected.get(self.NOW.month, Decimal("0")) + memo.total_fees
         for m in months:
             self.assertEqual(Decimal(m["amount"]), expected.get(m["month"], Decimal("0")), m["label"])
         current = [m for m in months if m["is_current"]]
@@ -38,8 +41,10 @@ class PanelServiceTests(UiPageBase):
 
     def test_home_figures(self):
         figures = dashboard_panels.home_figures(self.profile, self.NOW)
-        self.assertEqual(figures["drafts"], Memo.objects.filter(profile=self.profile, is_draft=True).count())
-        self.assertEqual(figures["memos_fy"], Memo.objects.filter(profile=self.profile, is_draft=False, financial_year="2026-27").count())
+        self.assertNotIn("drafts", figures)
+        issued = Memo.objects.filter(profile=self.profile, is_draft=False, financial_year="2026-27").count()
+        drafts = Memo.objects.filter(profile=self.profile, is_draft=True).count()
+        self.assertEqual(figures["memos_fy"], issued + drafts)
 
     def test_ageing_buckets(self):
         today = datetime.date(2026, 11, 10)

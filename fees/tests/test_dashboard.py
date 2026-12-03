@@ -5,7 +5,7 @@ Ports the dashboard-specific behaviour of ``dashboardService.ts`` to Django
 
 * the KPI catalogue against hand-computed expected values (billed / received /
   memo / conference / draft counts this month, this FY and the rolling last-30
-  days, outstanding, overdue, the draft memo count and total);
+  days, with drafts counted as issued today, outstanding and overdue);
 * THE SWITCH: with ``statistics_enabled`` False, ``get_dashboard_kpis`` runs
   inside ``with self.assertNumQueries(0):`` and returns the empty catalogue. The
   caller passes a pre-read ``settings`` dict so the switch short-circuits before
@@ -140,12 +140,12 @@ class KpiCatalogueTests(TestCase):
         kpis = dashboard.get_dashboard_kpis(self.profile, NOW)
 
         # Money values are returned as strings (JSON-safe); counts as ints.
-        # Billed this month (Feb 2026): A 1000 + C 3000 = 4000.
-        self.assertEqual(kpis["billed_this_month"], str(Decimal("4000.00")))
-        # Billed this FY (2025-26): A 1000 + B 2000 + C 3000 + D 5000 = 11000.
-        self.assertEqual(kpis["billed_this_year"], str(Decimal("11000.00")))
-        # Billed last 30 (22 Jan .. 20 Feb): A 1000 + C 3000 = 4000 (B is 15 Jan, out).
-        self.assertEqual(kpis["billed_last30"], str(Decimal("4000.00")))
+        # Billed this month (Feb 2026): A 1000 + C 3000 + draft E 700 (counted as issued today) = 4700.
+        self.assertEqual(kpis["billed_this_month"], str(Decimal("4700.00")))
+        # Billed this FY (2025-26): A 1000 + B 2000 + C 3000 + D 5000 + draft E 700 = 11700.
+        self.assertEqual(kpis["billed_this_year"], str(Decimal("11700.00")))
+        # Billed last 30 (22 Jan .. 20 Feb): A 1000 + C 3000 + draft E 700 = 4700 (B is 15 Jan, out).
+        self.assertEqual(kpis["billed_last30"], str(Decimal("4700.00")))
 
         # Received (gross) this month (Feb 2026): A 550.
         self.assertEqual(kpis["received_this_month"], str(Decimal("550.00")))
@@ -154,10 +154,10 @@ class KpiCatalogueTests(TestCase):
         # Received last 30 (22 Jan .. 20 Feb): A 550 only (B paid 10 Jan, out).
         self.assertEqual(kpis["received_last30"], str(Decimal("550.00")))
 
-        # Memo counts (non-draft): month A, C = 2; year A, B, C, D = 4; last30 A, C = 2.
-        self.assertEqual(kpis["memos_this_month"], 2)
-        self.assertEqual(kpis["memos_this_year"], 4)
-        self.assertEqual(kpis["memos_last30"], 2)
+        # Memo counts (the draft E counts as issued today): month A, C, E = 3; year A, B, C, D, E = 5; last30 A, C, E = 3.
+        self.assertEqual(kpis["memos_this_month"], 3)
+        self.assertEqual(kpis["memos_this_year"], 5)
+        self.assertEqual(kpis["memos_last30"], 3)
 
         # Conference counts: month A(1)+C(0)=1; year A(1)+B(2)+C(0)+D(0)=3; last30 A(1)+C(0)=1.
         self.assertEqual(kpis["conferences_this_month"], 1)
@@ -171,11 +171,11 @@ class KpiCatalogueTests(TestCase):
         self.assertEqual(kpis["drafts_this_year"], 3)
         self.assertEqual(kpis["drafts_last30"], 3)
 
-        # Draft memos (is_draft rows): one, total 700.
-        self.assertEqual(kpis["draft_memos_count"], 1)
-        self.assertEqual(kpis["draft_memos_total"], str(Decimal("700.00")))
+        # The draft-only figures are gone from the catalogue.
+        self.assertNotIn("draft_memos_count", kpis)
+        self.assertNotIn("draft_memos_total", kpis)
 
-        # Outstanding: every non-draft memo is unpaid by some amount.
+        # Outstanding leaves the draft out: every non-draft memo is unpaid by some amount.
         # A: 1000 - 550 = 450; B: 2000 - 800 = 1200; C: 3000 - 0 = 3000; D: 5000 - 400 = 4600.
         self.assertEqual(kpis["total_outstanding"], str(Decimal("9250.00")))
         self.assertEqual(kpis["memos_awaiting_payment"], 4)
@@ -183,11 +183,43 @@ class KpiCatalogueTests(TestCase):
         self.assertEqual(kpis["amount_overdue"], str(Decimal("0.00")))
         self.assertEqual(kpis["written_off_total"], str(Decimal("0.00")))
 
+    def test_an_old_dated_draft_counts_as_issued_today(self):
+        m = self.matter
+        make_memo(self.profile, m, "2024-01-05", apps=1, misc=900, confs=2, drafts=3, is_draft=True)
+        kpis = dashboard.get_dashboard_kpis(self.profile, NOW)
+        self.assertEqual(kpis["billed_this_month"], "900.00")
+        self.assertEqual(kpis["billed_this_year"], "900.00")
+        self.assertEqual(kpis["billed_last30"], "900.00")
+        for key in ("memos_this_month", "memos_this_year", "memos_last30"):
+            self.assertEqual(kpis[key], 1, key)
+        for key in ("conferences_this_month", "conferences_this_year", "conferences_last30"):
+            self.assertEqual(kpis[key], 2, key)
+        self.assertEqual(kpis["drafts_this_year"], 3)
+        self.assertEqual(kpis["drafts_last30"], 3)
+        # Received, outstanding and written off still leave it out.
+        self.assertEqual(kpis["total_outstanding"], "0.00")
+        self.assertEqual(kpis["memos_awaiting_payment"], 0)
+        self.assertEqual(kpis["received_this_year"], "0.00")
+        self.assertEqual(kpis["written_off_total"], "0.00")
+
+    def test_old_saved_selection_with_draft_ids_drops_them(self):
+        self.assertEqual(
+            dashboard.selected_kpi_ids({"dashboard_kpis": "draft_memos_count,memos_last30,draft_memos_total"}), ["memos_last30"]
+        )
+        self.assertEqual(dashboard.selected_kpi_ids({"dashboard_kpis": "draft_memos_count"}), list(dashboard.DEFAULT_KPI_IDS))
+        self.assertEqual(dashboard.order_kpis(["draft_memos_total", "memos_last30"], ["draft_memos_count"]), ["memos_last30"])
+        make_memo(self.profile, self.matter, "2026-02-10", misc=100)
+        kpis = dashboard.get_dashboard_kpis(
+            self.profile, NOW, settings=_config("draft_memos_count,memos_last30,draft_memos_total")
+        )
+        self.assertEqual(kpis["memos_last30"], 1)
+        self.assertNotIn("draft_memos_count", kpis)
+
     def test_summary_matches_hand_computed_values(self):
         self._seed()
         summary = dashboard.get_dashboard_summary(self.profile, NOW)
-        self.assertEqual(summary["billed_this_month"], Decimal("4000.00"))
-        self.assertEqual(summary["billed_this_year"], Decimal("11000.00"))
+        self.assertEqual(summary["billed_this_month"], Decimal("4700.00"))
+        self.assertEqual(summary["billed_this_year"], Decimal("11700.00"))
         self.assertEqual(summary["received_this_month"], Decimal("550.00"))
         self.assertEqual(summary["received_this_year"], Decimal("1750.00"))
         self.assertEqual(summary["total_outstanding"], Decimal("9250.00"))
@@ -261,9 +293,9 @@ class RateKpiTests(TestCase):
         self._seed()
         self._enter_working_days()
         kpis = dashboard.get_dashboard_kpis(self.profile, NOW, settings=_config(",".join(self.RATES[:3])))
-        self.assertEqual(kpis["fees_per_day_last30"], "190.48")        # 4000 / 21
-        self.assertEqual(kpis["fees_per_day_this_month"], "285.71")    # 4000 / 14
-        self.assertEqual(kpis["fees_per_day_this_year"], "51.40")      # 11000 / 214
+        self.assertEqual(kpis["fees_per_day_last30"], "223.81")        # (4000 + 700 draft) / 21
+        self.assertEqual(kpis["fees_per_day_this_month"], "335.71")    # (4000 + 700 draft) / 14
+        self.assertEqual(kpis["fees_per_day_this_year"], "54.67")      # (11000 + 700 draft) / 214
         self.assertEqual(dashboard.kpi_kind("fees_per_day_last30"), "money")
 
     def test_appearances_a_week_is_the_daily_figure_times_five(self):
@@ -284,14 +316,14 @@ class RateKpiTests(TestCase):
         with mock.patch.object(dashboard, "get_dashboard_summary", side_effect=AssertionError("summary")), \
                 mock.patch.object(dashboard, "stats_appearances", side_effect=AssertionError("appearances")):
             kpis = dashboard.get_dashboard_kpis(self.profile, NOW, settings=_config("fees_per_day_last30"))
-        self.assertEqual(kpis, {"fees_per_day_last30": "190.48"})
+        self.assertEqual(kpis, {"fees_per_day_last30": "223.81"})
 
     def test_the_month_so_far_counts_the_working_days_gone(self):
         self._seed()
         self._enter_working_days()
         tenth = datetime.date(2026, 2, 10)
         kpis = dashboard.get_dashboard_kpis(self.profile, tenth, settings=_config("fees_per_day_this_month"))
-        self.assertEqual(kpis["fees_per_day_this_month"], "571.43")   # 4000 billed / (20 * 10 / 28 = 7.1 -> 7 working days)
+        self.assertEqual(kpis["fees_per_day_this_month"], "671.43")   # (4000 + 700 draft) billed / (20 * 10 / 28 = 7.1 -> 7 working days)
 
     def test_no_working_days_entered_is_zero(self):
         self._seed()

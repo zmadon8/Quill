@@ -8,7 +8,7 @@ breakdowns from one function.
 Receipt measures (``received`` / ``receivedPlusTds``) are driven by
 payment-allocation rows carrying the payment's date (for the time axes) and the
 memo's firm / partner / matter (for those axes). All other measures are driven
-by non-draft memo rows (billing period). ``appearancesPerWeek`` / ``feesPerWeek``
+by memo rows (billing period; a draft memo counts as issued today). ``appearancesPerWeek`` / ``feesPerWeek``
 delegate to ``get_per_week_pivot``, whose values come from the period engine so
 they always match the Statistics table.
 
@@ -37,10 +37,10 @@ from decimal import Decimal
 from django.db.models.functions import ExtractMonth, ExtractYear
 
 from fees.errors import FeesError
-from fees.models import Allocation, Memo, PeriodAdjustment
+from fees.models import Allocation, PeriodAdjustment
 from fees.services.financial_year import derive_financial_year, quarter_of_month
 from fees.services.money import round2
-from fees.services.statistics._common import max_fy
+from fees.services.statistics._common import max_fy, stat_memos
 from fees.services.statistics.periods import (
     _settings_initial_fy,
     get_period_statistics,
@@ -174,12 +174,12 @@ def _firm_ids(req):
     return []
 
 
-def _driving_rows(profile, req, firm_ids, is_receipt):
+def _driving_rows(profile, req, firm_ids, is_receipt, now=None):
     """Yields the driving rows (as dicts) for the pivot, streamed with ``.iterator()``.
 
     For a receipt measure each row is one allocation carrying the PAYMENT date's
     FY + month and the memo's firm / partner / matter. Otherwise each row is a
-    non-draft memo carrying its own FY + month, counts and stored billed total.
+    memo carrying its own FY + month (a draft's are today's), counts and stored billed total.
     """
     from_fy = req.get("from_fy")
     to_fy = req.get("to_fy")
@@ -234,17 +234,17 @@ def _driving_rows(profile, req, firm_ids, is_receipt):
             }
         return
 
-    qs = Memo.objects.filter(profile=profile, is_draft=False)
+    qs = stat_memos(profile, now)
     if firm_ids:
         qs = qs.filter(firm_id__in=firm_ids)
     if from_fy:
-        qs = qs.filter(financial_year__gte=from_fy)
+        qs = qs.filter(eff_fy__gte=from_fy)
     if to_fy:
-        qs = qs.filter(financial_year__lte=to_fy)
-    qs = qs.annotate(cal_month=ExtractMonth("date")).values(
+        qs = qs.filter(eff_fy__lte=to_fy)
+    qs = qs.values(
         "id",
-        "financial_year",
-        "cal_month",
+        "eff_fy",
+        "eff_month",
         "firm_id",
         "firm__name",
         "group_id",
@@ -261,8 +261,8 @@ def _driving_rows(profile, req, firm_ids, is_receipt):
     for m in qs.iterator():
         yield {
             "memo_id": m["id"],
-            "financial_year": m["financial_year"],
-            "cal_month": m["cal_month"],
+            "financial_year": m["eff_fy"],
+            "cal_month": m["eff_month"],
             "firm_id": m["firm_id"],
             "firm_name": m["firm__name"],
             "partner_id": m["group_id"],
@@ -280,18 +280,18 @@ def _driving_rows(profile, req, firm_ids, is_receipt):
         }
 
 
-def _first_memo_by_matter(profile, firm_ids):
-    """Each matter's first-ever memo id (earliest date, then lowest id).
+def _first_memo_by_matter(profile, firm_ids, now=None):
+    """Each matter's first-ever memo id (earliest date, a draft's being today, then lowest id).
 
     Honours the firm filter but IGNORES the FY range, so a matter whose true
     first memo predates the range is correctly not "new" within the range. One
     query, read in ``(matter, date, id)`` order; the first row per matter wins.
     """
-    qs = Memo.objects.filter(profile=profile, is_draft=False)
+    qs = stat_memos(profile, now)
     if firm_ids:
         qs = qs.filter(firm_id__in=firm_ids)
     first = {}
-    rows = qs.order_by("matter_id", "date", "id").values_list(
+    rows = qs.order_by("matter_id", "eff_date", "id").values_list(
         "matter_id", "id"
     )
     for matter_id, memo_id in rows.iterator():
@@ -300,7 +300,7 @@ def _first_memo_by_matter(profile, firm_ids):
     return first
 
 
-def get_pivot(profile, req):
+def get_pivot(profile, req, now=None):
     """Flexible pivot of a measure over a row and an optional column dimension.
 
     ``req`` is a dict with ``measure``, ``row_dim``, ``col_dim`` and optional
@@ -314,7 +314,7 @@ def get_pivot(profile, req):
     col_dim = req["col_dim"]
 
     if measure in _PER_WEEK_MEASURES:
-        return get_per_week_pivot(profile, req)
+        return get_per_week_pivot(profile, req, now)
 
     # Clamp fromFy up to the Initial FY (the period engine reads it too, but the
     # pivot filters memos / payments directly, so clamp here).
@@ -328,7 +328,7 @@ def get_pivot(profile, req):
     is_matters_new = measure == "mattersNew"
 
     first_memo_by_matter = (
-        _first_memo_by_matter(profile, firm_ids) if is_matters_new else None
+        _first_memo_by_matter(profile, firm_ids, now) if is_matters_new else None
     )
 
     col_meta = {}
@@ -341,7 +341,7 @@ def get_pivot(profile, req):
     by_time = row_dim in _TIME_ROWS and not firm_ids
     month_vals = {}  # (financial year, calendar month) -> value from the memos / payments
 
-    for r in _driving_rows(profile, req, firm_ids, is_receipt):
+    for r in _driving_rows(profile, req, firm_ids, is_receipt, now):
         if is_matters_new and first_memo_by_matter.get(r["matter_id"]) != r["memo_id"]:
             continue
         ra_key, ra_label, ra_sort = row_axis(r, row_dim)
@@ -430,7 +430,7 @@ def get_pivot(profile, req):
     }
 
 
-def get_per_week_pivot(profile, req):
+def get_per_week_pivot(profile, req, now=None):
     """Per-week measures (appearances / fees per week) from the period engine.
 
     Only time rows (``month`` / ``quarter`` / ``financialYear``) and no firm
@@ -457,7 +457,7 @@ def get_per_week_pivot(profile, req):
             return period["appearances_per_week"]
         return period["fees_per_week"]
 
-    fy_periods = get_period_statistics(profile, "financialYear", None)["periods"]
+    fy_periods = get_period_statistics(profile, "financialYear", None, None, now)["periods"]
     fys = sorted(
         p["financial_year"]
         for p in fy_periods
@@ -470,7 +470,7 @@ def get_per_week_pivot(profile, req):
         if row_dim == "financialYear":
             periods = [p for p in fy_periods if p["financial_year"] == fy]
         else:
-            periods = get_period_statistics(profile, row_dim, fy)["periods"]
+            periods = get_period_statistics(profile, row_dim, fy, None, now)["periods"]
         for p in periods:
             if p.get("is_future"):
                 continue

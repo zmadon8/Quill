@@ -39,7 +39,7 @@ class HomeDashboardTests(TestCase):
         self.assertIn('<a class="program-link" href="%s">' % reverse("diary_home"), html)
         self.assertIn('<a class="program-link" href="%s">' % reverse("fees_landing"), html)
         for label in ("<dt>Subjects</dt>", "<dt>Items</dt>", "<dt>Flagged</dt>", "<dt>Memos this year</dt>", "<dt>Outstanding</dt>",
-                      "<dt>Drafts</dt>"):
+                      "<dt>Financial year</dt>"):
             self.assertIn(label, html)
         self.assertIn("Good ", html)
 
@@ -127,8 +127,9 @@ class HomeMetricsChoiceTests(TestCase):
 
         self.assertEqual(home_cards.chosen_metrics(self.user, "diary"), ["subjects", "items", "flagged"])
         html = self.home()
-        for label in ("Subjects", "Items", "Flagged", "Memos this year", "Outstanding", "Drafts"):
+        for label in ("Subjects", "Items", "Flagged", "Memos this year", "Outstanding", "Financial year"):
             self.assertIn("<dt>%s</dt>" % label, html)
+        self.assertNotIn("<dt>Drafts</dt>", html)
 
     def test_choice_is_saved_and_shown_exactly(self):
         resp = self.post(home_metrics_present="1", home_metrics_diary=["flagged", "subjects"], home_metrics_fees=["payments"])
@@ -204,13 +205,15 @@ class HomeMetricsChoiceTests(TestCase):
         from accounts import home_cards
 
         offered = [k for k, _label in home_cards.metric_catalogue("fees")]
-        for key in ("memos_fy", "outstanding", "drafts", "fy", "memos_total", "payments"):
+        for key in ("memos_fy", "outstanding", "fy", "memos_total", "payments"):
             self.assertIn(key, offered)
         for key in ("billed_this_year", "billed_this_month", "fees_per_day_last30", "fees_per_day_this_month", "fees_per_day_this_year",
                     "appearances_per_week_last30", "appearances_per_week_this_month", "appearances_per_week_this_year", "conferences_this_year"):
             self.assertIn(key, offered)
-        for twin in ("memos_this_year", "total_outstanding", "draft_memos_count"):
-            self.assertNotIn(twin, offered)  # the original Memos this year, Outstanding and Drafts are the same figures
+        for twin in ("memos_this_year", "total_outstanding"):
+            self.assertNotIn(twin, offered)  # the original Memos this year and Outstanding are the same figures
+        for gone in ("drafts", "draft_memos_count", "draft_memos_total"):
+            self.assertNotIn(gone, offered)
         self.assertEqual(len(offered), len(set(offered)))
 
     def test_the_investments_card_offers_the_overview_figures(self):
@@ -244,7 +247,10 @@ class HomeMetricsChoiceTests(TestCase):
 
         self.user.home_metrics = {"diary": ["gone", "items", "items", "a", "b"], "fees": "bad"}
         self.assertEqual(home_cards.chosen_metrics(self.user, "diary"), ["items"])
-        self.assertEqual(home_cards.chosen_metrics(self.user, "fees"), ["memos_fy", "outstanding", "drafts"])
+        self.assertEqual(home_cards.chosen_metrics(self.user, "fees"), ["memos_fy", "outstanding", "fy"])
+        # An older saved choice naming the removed Drafts figures loses them and does not error.
+        self.user.home_metrics = {"fees": ["drafts", "draft_memos_count", "draft_memos_total", "payments"]}
+        self.assertEqual(home_cards.chosen_metrics(self.user, "fees"), ["payments"])
 
 
 @override_settings(SECURE_SSL_REDIRECT=False, FEES_ENABLED=True)
