@@ -84,3 +84,28 @@ class CountBoxWidthTests(SimpleTestCase):
                 self.assertNotRegex(tag, r"maxlength=\"?[12]\b")
                 if "doc-fee-num" in tag:
                     self.assertNotIn("style=", tag)
+
+
+class RateBoxWidthTests(SimpleTestCase):
+    MIN_RATE_CH = 13  # fits 1,00,000 with padding
+
+    def test_doc_fee_rate_has_minimum_width(self):
+        css = _read(DOC_CSS)
+        base = [b for b in _declarations(css, ".doc-fee-rate") if "min-width" in b]
+        self.assertTrue(base, "the .doc-fee-rate rule needs a min-width")
+        for body in base:
+            min_width = re.search(r"min-width:\s*([^;]+);", body).group(1)
+            self.assertGreaterEqual(_to_ch(min_width), self.MIN_RATE_CH)
+
+    def test_no_rule_shrinks_the_rate_box(self):
+        css = _read(DOC_CSS)
+        for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            if "doc-fee-rate" in sel:
+                self.assertNotRegex(body, r"min-width:\s*0", sel)
+                width = re.search(r"(?<![-\w])width:\s*([\d.]+)ch", body)
+                if width:
+                    self.assertGreaterEqual(float(width.group(1)), self.MIN_RATE_CH, sel)
+
+    def test_js_fallback_keeps_minimums(self):
+        js = _read(os.path.join(ROOT, "static", "js", "fees", "memo-form.js"))
+        self.assertRegex(js, r"doc-fee-rate\"\)\s*\?\s*13\s*:\s*5")

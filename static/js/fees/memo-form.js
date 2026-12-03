@@ -172,7 +172,7 @@
     var growBoxes = form.querySelectorAll("textarea, input.doc-fee-num, input.doc-fee-rate");
     var grow = function (el) {
       if (el.tagName === "TEXTAREA") { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; }
-      else { el.style.width = Math.max(el.value.length + 2, 5) + "ch"; }
+      else { el.style.width = Math.max(el.value.length + 2, el.classList.contains("doc-fee-rate") ? 13 : 5) + "ch"; }
     };
     Array.prototype.forEach.call(growBoxes, function (el) {
       el.addEventListener("input", function () { grow(el); });
