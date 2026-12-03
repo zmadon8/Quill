@@ -1,0 +1,66 @@
+/* Document form layout (Settings > Memos > Document form layout). Loaded only by the memo and matter forms;
+   applies when body has class doc-layout. Nested so every rule keeps the specificity of body.ledger.doc-layout. */
+body.ledger.doc-layout {
+  & main { background: var(--paper-2); padding: 16px; border-radius: 0; }
+  .memo-form { background: var(--white); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.12); overflow: hidden; }
+  .memo-form fieldset.memo-card { background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; box-shadow: none; }
+  .doc-letterhead { padding: 18px 24px 12px; text-align: center; border-bottom: 1px solid var(--line); }
+  .doc-letterhead h2 { margin: 0; font-family: var(--font-serif); font-size: 18px; font-weight: 700; color: var(--ink); }
+  .doc-letterhead .doc-lh-of { font-family: var(--font-serif); font-size: 13px; color: var(--ink); margin: 1px 0; }
+  .doc-letterhead .doc-lh-name { font-family: var(--font-serif); font-size: 15px; font-weight: 700; margin: 1px 0; }
+  .doc-letterhead .doc-lh-sub { font-size: 11px; color: var(--muted); line-height: 1.4; margin: 1px 0; }
+  .doc-header { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; padding: 12px 24px 10px; border-bottom: 1px solid var(--line); align-items: start; }
+  .doc-header-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+  .doc-field-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; display: block; }
+  .memo-form input[type=text]:not([type=checkbox]):not([type=radio]), .memo-form input[type=date], .memo-form textarea { background: transparent; border: 0; border-bottom: 1px dashed var(--line-strong); border-radius: 0; padding: 2px 4px; min-height: 0; font-size: 13px; box-shadow: none; }
+  .memo-form input[type=text]:focus, .memo-form input[type=date]:focus, .memo-form textarea:focus { border-bottom-color: var(--ink); box-shadow: none; outline: none; }
+  .memo-form select { font-size: 13px; min-height: 0; padding: 3px 6px; }
+  .doc-matter-row { display: flex; align-items: center; gap: 8px; padding: 7px 24px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .doc-matter-row .doc-matter-lbl { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .doc-matter-row select { flex: 1; }
+  .doc-part-bar { display: flex; justify-content: space-between; padding: 6px 24px; background: var(--paper); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); font-size: 12px; font-weight: 700; letter-spacing: .07em; }
+  .doc-body { padding: 0 24px; }
+  .doc-addr { padding: 10px 0 8px; border-bottom: 1px solid var(--line); }
+  .doc-addr input[type=text] { width: 100%; font-size: 14px; font-weight: 600; }
+  .doc-addr .doc-addr-line2 { margin-top: 5px; }
+  .doc-addr .doc-addr-line2 input[type=text] { font-size: 13px; font-weight: 400; }
+  .doc-caption { margin: 10px 0 8px; }
+  .doc-caption textarea { width: 100%; text-align: center; font-size: 13px; border: 1px dashed var(--line-strong) !important; border-radius: 2px; padding: 6px; min-height: 72px; }
+  .doc-party-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .doc-party-row input[type=text] { flex: 1; font-size: 13px; }
+  .doc-party-dots { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .doc-party-row select { flex: 0 0 auto; min-width: 130px; }
+  .doc-vs { padding: 3px 0 3px 8px; font-size: 13px; color: var(--ink-3); }
+  .doc-brief { display: flex; align-items: center; gap: 4px; margin: 6px 0 4px; font-size: 13px; font-style: italic; color: var(--ink-3); }
+  .doc-brief input[type=text] { flex: 1; font-style: italic; font-size: 13px; max-width: 220px; }
+  .doc-addl { margin: 6px 0 8px; }
+  .doc-fee-section { border-top: 1px solid var(--line); padding-top: 2px; }
+  .doc-fee-row { display: flex; align-items: baseline; gap: 4px; padding: 5px 0; border-bottom: 1px solid #EEE; font-size: 13px; }
+  .doc-fee-lbl { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; }
+  .doc-fee-amt { flex: 0 0 auto; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+  .doc-line-total { font-size: 13px; font-variant-numeric: tabular-nums; display: block; }
+  .doc-fee-num { width: 3em; min-width: 3em; text-align: center; }
+  .doc-fee-dates { flex: 1; min-width: 0; resize: vertical; overflow-wrap: break-word; white-space: pre-wrap; }
+  .doc-fee-rate { width: 13ch; }
+  .doc-fee-hint { font-size: 12px; color: var(--muted); padding: 0 0 6px; display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+  .doc-custom { padding: 6px 0 2px; border-top: 1px solid var(--line); }
+  .doc-total-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-top: 3px double var(--ink); margin-top: 4px; font-size: 13px; font-weight: 600; }
+  .doc-words { font-size: 13px; font-weight: 700; padding: 6px 0 10px; border-top: 1px solid var(--line); }
+  .doc-sig { display: flex; flex-direction: column; align-items: flex-end; padding: 4px 0 8px; font-size: 13px; font-weight: 700; gap: 4px; }
+  .doc-sig label.check { font-weight: 400; font-size: 12px; }
+  .doc-bank { padding: 8px 0 14px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); line-height: 1.6; }
+  .memo-form .button-bar { padding: 12px 24px; border-top: 1px solid var(--line); background: var(--paper); margin: 0; }
+  .doc-notes { padding: 12px 24px; border-top: 1px solid var(--line); }
+  .doc-notes label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .doc-notes textarea { width: 100%; font-size: 13px; border: 1px solid var(--line-strong) !important; border-radius: var(--radius); padding: 6px 8px; min-height: 56px; }
+  .doc-identity { padding: 14px 24px 12px; border-bottom: 1px solid var(--line); }
+  .doc-identity .memo-grid.cols-2 { gap: 10px 20px; }
+  .doc-identity label { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .doc-identity input[type=text], .doc-identity select { font-size: 13px; width: 100%; }
+  .doc-firm-picker { padding: 10px 24px; background: var(--paper-2); border-bottom: 1px solid var(--line); }
+  & h1.doc-hidden { display: none; }
+  @media (max-width: 599px) {
+    .doc-header { grid-template-columns: 1fr; }
+    .doc-header-right { align-items: flex-start; }
+  }
+}

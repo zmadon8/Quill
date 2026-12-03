@@ -1,6 +1,7 @@
 {% extends "fees/base_fees.html" %}
 {% load static %}
 {% block page_width %}w-4xl{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/fees-doc-layout.css' %}">{% endblock %}
 {% block body_attrs %} class="ledger w-4xl{% if fees_settings.document_form_layout %} doc-layout{% endif %}"{% endblock %}
 {% block page_title %}{% if matter %}Edit matter{% else %}New matter{% endif %} - {{ program_label }}{% endblock %}
 {% block crumb_nav %}{% if matter %}{% url 'fees_matter_detail' matter.pk as back %}{% include "fees/_back.html" with url=back label=matter.name %}{% else %}{% url 'fees_firms' as back %}{% include "fees/_back.html" with url=back label="Firms" %}{% endif %}{% endblock %}
@@ -9,7 +10,7 @@
 <h1 class="doc-hidden" aria-hidden="true">{% if matter %}Edit {{ matter.name }}{% else %}New matter{% endif %}</h1>
 {% if not can_edit %}<p class="muted">You can read this page but not save it.</p>{% endif %}
 
-{# Firm picker (GET form — unchanged) #}
+{# Firm picker (GET form, unchanged) #}
 <form method="get" action="{{ request.path }}" class="doc-firm-picker filters compact" aria-label="{% if matter %}Move to another firm{% else %}Choose a firm{% endif %}">
   {% if matter %}<p class="muted" style="margin:0 0 6px;font-size:12px">To move this matter, choose the new firm, then its partner below (or No partner), then save.</p>{% endif %}
   <label>{% if matter %}Firm (change to move this matter){% else %}Firm{% endif %} <select name="firm">{% for f in firm_choices %}<option value="{{ f.pk }}"{% if form.firm_id == f.pk %} selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></label>
