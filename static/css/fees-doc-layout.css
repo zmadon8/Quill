@@ -1,5 +1,5 @@
-/* Document form layout (Settings > Memos > Document form layout). Loaded only by the memo and matter forms;
-   applies when body has class doc-layout. Nested so every rule keeps the specificity of body.ledger.doc-layout. */
+/* Document form layout: the only layout of the memo and matter forms. Loaded only by those forms;
+   applies when body has class doc-layout (always set). Nested so every rule keeps the specificity of body.ledger.doc-layout. */
 body.ledger.doc-layout {
   & main { background: var(--paper-2); padding: 16px; border-radius: 0; }
   .memo-form { background: var(--white); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.12); overflow: hidden; }
