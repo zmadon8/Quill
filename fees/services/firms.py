@@ -56,7 +56,7 @@ from fees.models import (
     Matter,
     Memo,
 )
-from fees.services import history
+from fees.services import history, history_changes
 from fees.services.memo_fees import compute_is_overdue
 from fees.services.memos import touch
 from fees.services.money import round2
@@ -127,6 +127,10 @@ def create_firm(profile, name):
     return firm
 
 
+#: The firm fields an edit lists in the History (D247).
+_FIRM_LABELS = {"name": "Name", "status": "Status", "notes": "Notes"}
+
+
 def list_firms(profile, status_filter="all"):
     """Firms for a profile ordered by ``Lower(name)``, filtered on the STORED status.
 
@@ -174,9 +178,11 @@ def set_firm_status(profile, firm_id, status):
     """Manually sets a firm's stored status to ``active`` or ``archived`` (R-FIRM-5)."""
     firm = _get_firm_or_raise(profile, firm_id)
     with transaction.atomic():
+        before = history_changes.snapshot_of(firm, _FIRM_LABELS)
         firm.status = _normalize_status(status)
         firm.save(update_fields=["status", "updated_at"])
-        history.record(profile, "update", "firm", firm.pk, f"Set firm {firm.name} to {firm.status}")
+        changes = history_changes.diff_fields(before, history_changes.snapshot_of(firm, _FIRM_LABELS), {"status": "Status"})
+        history.record(profile, "update", "firm", firm.pk, f"Set firm {firm.name} to {firm.status}", changes=changes)
         touch(profile)
     return firm
 
@@ -189,6 +195,7 @@ def update_firm(profile, firm_id, name=None, notes=None):
     duplicate within the profile (``DUPLICATE_FIRM_NAME``). Returns the ``Firm``.
     """
     firm = _get_firm_or_raise(profile, firm_id)
+    before = history_changes.snapshot_of(firm, _FIRM_LABELS)
     update_fields = []
     if name is not None:
         clean = validate_name(name, "INVALID_FIRM_NAME", MAX_FIRM_NAME)
@@ -210,7 +217,8 @@ def update_firm(profile, firm_id, name=None, notes=None):
         update_fields.append("updated_at")
         with transaction.atomic():
             firm.save(update_fields=update_fields)
-            history.record(profile, "update", "firm", firm.pk, f"Changed firm {firm.name}")
+            changes = history_changes.diff_fields(before, history_changes.snapshot_of(firm, _FIRM_LABELS), _FIRM_LABELS)
+            history.record(profile, "update", "firm", firm.pk, f"Changed firm {firm.name}", changes=changes)
             touch(profile)
     return firm
 
@@ -273,7 +281,8 @@ def update_group(profile, group_id, name):
         old_name = group.name
         group.name = clean
         group.save(update_fields=["name", "updated_at"])
-        history.record(profile, "update", "group", group.pk, f"Renamed partner {old_name} to {clean}")
+        history.record(profile, "update", "group", group.pk, f"Renamed partner {old_name} to {clean}",
+                       changes=[["Name", history_changes.format_value(old_name), history_changes.format_value(clean)]])
         touch(profile)
     return group
 
@@ -297,11 +306,13 @@ def remove_group(profile, firm_id, group_id):
 
     with transaction.atomic():
         name = group.name
+        gone = history_changes.values_of(group, {"name": "Name", "firm": "Firm"})
         moved = Matter.objects.filter(profile=profile, group=group).update(group=None)
         Memo.objects.filter(profile=profile, group=group).update(group=None)
         group.delete()
         history.record(profile, "delete", "group", group_id,
-                       f"Removed partner {name}" + (f"; {moved} matter{'s' if moved != 1 else ''} now ha{'ve' if moved != 1 else 's'} no partner" if moved else ""))
+                       f"Removed partner {name}" + (f"; {moved} matter{'s' if moved != 1 else ''} now ha{'ve' if moved != 1 else 's'} no partner" if moved else ""),
+                       changes=gone)
         touch(profile)
     return moved
 

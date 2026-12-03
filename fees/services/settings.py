@@ -55,7 +55,7 @@ from config.comma_numbers import plain_number
 from fees.errors import FeesError
 from fees.exports.filenames import validate_pattern
 from fees.models import BankAccount, FeesSettings, Memo, Payment
-from fees.services import history
+from fees.services import history, history_changes
 from fees.services.memos import touch
 
 __all__ = [
@@ -433,6 +433,40 @@ def _merge(settings, data):
     return changed
 
 
+#: Settings whose values are personal or banking details: the History says that they changed, not what they are.
+_HISTORY_HIDDEN = frozenset({"memo_default_pan", "memo_default_bank_details"})
+
+#: Settings labels in the History where the plain field name reads badly.
+_HISTORY_LABELS = {
+    "default_tds_rate": "Default TDS rate (%)",
+    "memo_default_pan": "PAN",
+    "memo_default_bank_details": "Bank details",
+    "memo_default_address": "Address",
+    "memo_default_name": "Name on memo",
+    "memo_default_designation": "Designation on memo",
+    "export_owner_name": "Owner name in exports",
+    "header_labels": "Header names",
+}
+
+
+def _history_changes(before, after, keys):
+    """``[[label, old, new], ...]`` for the settings ``keys`` whose stored value differs between the two ``{key: raw value}`` dicts.
+
+    A value in ``_HISTORY_HIDDEN`` shows as ``(set)`` or empty; the others as display text, long ones cut.
+    """
+    out = []
+    for key in sorted(keys):
+        old, new = before.get(key), after.get(key)
+        if key in _HISTORY_HIDDEN:
+            if old != new:
+                out.append([_HISTORY_LABELS[key], "(set)" if old else None, ("changed" if old else "(set)") if new else None])
+            continue
+        old_text, new_text = history_changes.format_value(old), history_changes.format_value(new)
+        if old_text != new_text:
+            out.append([_HISTORY_LABELS.get(key) or history_changes.label_of(key), old_text, new_text])
+    return out
+
+
 def update_settings(profile, data):
     """Partial-updates the settings row and returns the updated settings dict (R-SET-1).
 
@@ -451,12 +485,15 @@ def update_settings(profile, data):
                     f"Draft memos cannot be switched off while this profile has {drafts} draft memo{'s' if drafts != 1 else ''}. "
                     "Finalise or delete them first."
                 )
+        before = {key: getattr(settings, key) for key in data if key in SETTINGS_KEYS}
         changed = _merge(settings, data)
         if changed:
             settings.save(update_fields=changed + ["updated_at"])
+            after = {key: getattr(settings, key) for key in changed}
             history.record(
                 profile, "update", "settings", settings.pk,
                 "Changed settings: " + ", ".join(name.replace("_", " ") for name in changed),
+                changes=_history_changes(before, after, changed),
             )
         touch(profile)
     return get_settings(profile)
@@ -543,7 +580,8 @@ def update_bank_account(profile, account_id, name):
         old_name = account.name
         account.name = clean
         account.save(update_fields=["name", "updated_at"])
-        history.record(profile, "update", "bank", account.pk, f"Renamed bank account {old_name} to {clean}")
+        history.record(profile, "update", "bank", account.pk, f"Renamed bank account {old_name} to {clean}",
+                       changes=[["Name", history_changes.format_value(old_name), history_changes.format_value(clean)]])
         touch(profile)
     return account
 
@@ -572,6 +610,7 @@ def delete_bank_account(profile, account_id):
             )
         name = account.name
         account.delete()
-        history.record(profile, "delete", "bank", account_id, f"Removed bank account {name}")
+        history.record(profile, "delete", "bank", account_id, f"Removed bank account {name}",
+                       changes=[["Name", history_changes.format_value(name), None]])
         touch(profile)
     return None

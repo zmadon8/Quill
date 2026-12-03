@@ -552,8 +552,10 @@ class FeesHistory(models.Model):
 
     Written by the services (``fees.services.history.record``) in the same transaction as the change. It is a
     short log, not a version store: ``summary`` says what was done and nothing here can restore a record. Rows
-    older than ``HISTORY_RETENTION_DAYS`` are removed by ``purge_old_history``. ``user`` is empty for work done
-    outside a request (an import run from the command line) and when the user was deleted.
+    older than ``HISTORY_RETENTION_DAYS`` (30) are removed by the nightly job (D248).
+    ``changes`` lists ``[label, old, new]`` for an edit (display strings, or null) and the main values of a deleted
+    record; it is empty for an addition and for rows written before the column existed. ``user`` is empty for work
+    done outside a request (an import run from the command line) and when the user was deleted.
     """
 
     profile = profile_fk()
@@ -565,6 +567,7 @@ class FeesHistory(models.Model):
     object_type = models.CharField(max_length=20)
     object_id = models.BigIntegerField(null=True, blank=True)
     summary = models.CharField(max_length=300, blank=True, default="")
+    changes = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-at", "-id"]

@@ -31,7 +31,7 @@ from django.db.models.functions import Lower
 
 from fees.errors import FeesError
 from fees.models import Firm, Group, Matter, Memo
-from fees.services import clients as clients_service, history
+from fees.services import clients as clients_service, history, history_changes
 from fees.services.memos import MAX_MEMO_TEXT, touch
 
 __all__ = [
@@ -117,6 +117,15 @@ def _group_in_firm_or_raise(profile, firm_id, group_id):
             f"Partner {group_id} is not part of firm {firm_id}",
         )
     return group
+
+
+#: Matter fields with a hand-written label in the History (the memo defaults use ``history_changes.label_of``).
+_HISTORY_LABELS = {"name": "Name", "firm": "Firm", "group": "Partner", "client": "Client", "is_archived": "Archived"}
+
+
+def _history_labels(names):
+    """``{field: label}`` for the Matter fields in ``names`` that an edit may list."""
+    return {name: _HISTORY_LABELS.get(name) or history_changes.label_of(name) for name in names}
 
 
 def _collect_memo_defaults(values):
@@ -254,6 +263,8 @@ def update_matter(profile, matter_id, name=None, firm_id=None, group_id=None, **
     memo_default_updates = _collect_memo_defaults(memo_defaults)
 
     with transaction.atomic():
+        labels = _history_labels(["name", "firm", "group", "client", *memo_default_updates])
+        before = history_changes.snapshot_of(matter, labels)
         update_fields = []
         if new_name is not None:
             matter.name = new_name
@@ -277,7 +288,8 @@ def update_matter(profile, matter_id, name=None, firm_id=None, group_id=None, **
                 clients_service.set_matter_client(profile, matter, clients_service.for_firm(profile, target_firm_id, matter.client))
         if update_fields:
             verb = "Moved" if moved else "Changed"
-            history.record(profile, "move" if moved else "update", "matter", matter.pk, f"{verb} matter {matter.name}")
+            changes = history_changes.diff_fields(before, history_changes.snapshot_saved(matter, labels), labels)
+            history.record(profile, "move" if moved else "update", "matter", matter.pk, f"{verb} matter {matter.name}", changes=changes)
         touch(profile)
 
     return matter
@@ -335,6 +347,7 @@ def _set_archived(profile, matter_id, archived):
             history.record(
                 profile, "update", "matter", matter.pk,
                 f"{'Archived' if archived else 'Unarchived'} matter {matter.name}",
+                changes=[["Archived", "No" if archived else "Yes", "Yes" if archived else "No"]],
             )
         touch(profile)
     return matter
