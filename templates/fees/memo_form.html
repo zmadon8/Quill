@@ -240,7 +240,7 @@
     <label for="f-number">Memo number</label>
     <div class="inline-row">{% if fees_custom_number_on %}<label class="check"><input type="checkbox" data-custom-number-tick{% if form.custom_memo_number %} checked{% endif %}> Custom</label>
     <input id="f-number" type="text" name="custom_memo_number" value="{{ form.custom_memo_number }}" maxlength="100" placeholder="{% if memo %}{{ memo.memo_number }}{% else %}(set a date){% endif %}" aria-describedby="memo-number-hint">{% else %}<span id="f-number" style="font-weight:600">{% if memo %}{{ memo.memo_number }}{% endif %}</span>{% endif %}</div>
-    <span class="muted hint" id="memo-number-hint" data-number-hint aria-live="polite">{% if memo %}Memo number {{ memo.memo_number }}.{% endif %}</span>
+    <span class="muted hint" id="memo-number-hint" data-number-hint aria-live="polite">{% if memo %}<strong>{{ memo.memo_number }}</strong>{% endif %}</span>
   </div>
   {% else %}<div></div>{% endif %}
   <label>Addressee line 1 <input type="text" name="addressee_line1" value="{{ form.addressee_line1 }}"></label>

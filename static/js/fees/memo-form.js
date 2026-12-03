@@ -119,7 +119,7 @@
     if (!date) { hint.textContent = ""; if (numField && numTick && !numTick.checked) { numField.placeholder = "(set a date)"; } return; }
     fetch(url + "?date=" + encodeURIComponent(date), { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.ok && d.number) { hint.textContent = "The next memo number would be " + d.number + "."; if (numField && !numTick.checked) { numField.placeholder = d.number; } } })
+      .then(function (d) { if (d && d.ok && d.number) { hint.textContent = ""; var b = document.createElement("strong"); b.textContent = d.number; hint.appendChild(b); if (numField && !numTick.checked) { numField.placeholder = d.number; } } })
       .catch(function () { /* the hint stays */ });
   }
 
