@@ -14,7 +14,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.html import escape
 
-from fees.models import Client, FeesSettings, Group, Matter, Payment, SavedView
+from fees.models import Client, FeesSettings, Group, Matter, Memo, Payment, SavedView
 from fees.services import dashboard, memos, payments
 from fees.services.financial_year import current_financial_year
 from fees.tests import xlsx_support as xs
@@ -1070,8 +1070,12 @@ class StatisticsFromYearTests(UiPageBase):
     def setUp(self):
         super().setUp()
         matter = Matter.objects.filter(profile=self.profile).order_by("pk").first()
-        for date in ("2023-07-10", "2024-07-10", "2025-07-10"):
-            make_memo(self.profile, matter, date, apps=1, fee=1000)
+        # Only the memos below count: an early Initial FY (the default 2026-27 would floor the list) and no seeded memos.
+        Payment.objects.filter(profile=self.profile).delete()
+        Memo.objects.filter(profile=self.profile).delete()
+        FeesSettings.objects.filter(profile=self.profile).update(initial_financial_year="2019-20")
+        for date in ("2024-07-10", "2025-07-10", "2026-07-10"):
+            make_memo(self.profile, matter, date, apps=1, fee=1000)  # issued, not drafts (a draft counts as today, D251)
         self.login(self.reader)
 
     def keys(self, query):
@@ -1079,16 +1083,13 @@ class StatisticsFromYearTests(UiPageBase):
         return [p["key"] for p in body["statistics"]["periods"]]
 
     def test_a_chosen_year_starts_the_list(self):
-        keys = self.keys("?granularity=financialYear&fy=2024-25")
-        self.assertIn("2024-25", keys)
-        self.assertIn("2025-26", keys)
-        self.assertTrue(all(k >= "2024-25" for k in keys), keys)
+        self.assertEqual(sorted(self.keys("?granularity=financialYear&fy=2024-25")), ["2024-25", "2025-26", "2026-27"])
+        self.assertEqual(sorted(self.keys("?granularity=financialYear&fy=2025-26")), ["2025-26", "2026-27"])
 
     def test_no_year_shows_every_year(self):
         everything = self.keys("?granularity=financialYear&fy=")
         self.assertEqual(everything, self.keys("?granularity=financialYear"))
-        self.assertGreater(len(everything), len(self.keys("?granularity=financialYear&fy=2025-26")))
-        self.assertIn("2023-24", everything)
+        self.assertEqual(sorted(everything), ["2024-25", "2025-26", "2026-27"])
 
     def test_the_page_offers_all_years_and_says_from(self):
         chosen = self.html(self.client.get(reverse("fees_statistics") + "?granularity=financialYear&fy=2024-25"))
@@ -1104,12 +1105,13 @@ class StatisticsFromYearTests(UiPageBase):
         def cells(query):
             response = self.client.get(reverse("fees_statistics_export") + query)
             self.assertEqual(response.status_code, 200)
-            sheets = xs.read_workbook(io.BytesIO(response.content))
+            sheets = xs.read_workbook(io.BytesIO(b"".join(response.streaming_content)))
             return [str(v) for rows in sheets.values() for row in rows for v in row if v is not None]
         chosen = cells("?granularity=financialYear&fy=2025-26")
         every = cells("?granularity=financialYear&fy=")
-        self.assertNotIn("2023-24", chosen)
-        self.assertIn("2023-24", every)
+        self.assertNotIn("2024-25", chosen)
+        self.assertIn("2025-26", chosen)
+        self.assertIn("2024-25", every)
 
     def test_month_mode_keeps_its_year(self):
         text = self.html(self.client.get(reverse("fees_statistics") + "?granularity=month&fy=2024-25"))
