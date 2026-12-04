@@ -113,6 +113,21 @@ def financial_year_param(query, key="fy", default=True):
     return text
 
 
+def period_inputs(query, granularity):
+    """``(fy, fy_field, options)`` for the period table (D254). Show By Month or Quarter needs one year (the current one when
+    none is given) and ``fy_field`` is that year. Show By Financial Year shows every year, or only the chosen one and later
+    ones (``min_financial_year``), and ``fy_field`` is "" for every year; ``fy`` is then still the current year for the
+    links that need one."""
+    options = stat_options(query)
+    fy = financial_year_param(query)
+    if granularity != "financialYear":
+        return fy, fy, options
+    chosen = financial_year_param(query, default=False) or ""
+    if chosen:
+        options["min_financial_year"] = max(chosen, options.get("min_financial_year") or chosen)
+    return fy, chosen, options
+
+
 def granularity_param(query):
     text = (query.get("granularity") or "month").strip()
     if text not in _GRANULARITIES:
@@ -370,11 +385,13 @@ def statistics_page(request):
         return render_page(request, "fees/statistics.html", {"stats_off": True})
     tab = _choice(request.GET, "tab", [(t, t) for t in _TABS], "standard")
     granularity = granularity_param(request.GET)
-    fy = financial_year_param(request.GET)
+    fy, fy_field, options = period_inputs(request.GET, granularity)
     context = {
         "tab": tab,
         "granularity": granularity,
         "fy": fy,
+        "fy_field": fy_field,
+        "fy_all_label": "All years" if granularity == "financialYear" else "",
         "granularities": _GRANULARITIES,
         "granularity_choices": [(g, GRANULARITY_LABELS[g]) for g in _GRANULARITIES],
         "money_unit": config.money_unit,
@@ -385,7 +402,7 @@ def statistics_page(request):
     }
     if tab == "standard":
         stats = statistics.get_period_statistics(
-            profile, granularity, None if granularity == "financialYear" else fy, stat_options(request.GET)
+            profile, granularity, None if granularity == "financialYear" else fy, options
         )
         visible = prefs.get_metrics(profile, request.user)
         table = _display_table(stats)
@@ -394,7 +411,7 @@ def statistics_page(request):
             "table": table if visible is None else [row for row in table if row["key"] in visible] or table,
             "metric_choices": metric_choices(visible),
         })
-        context.update(projection_context(profile, granularity, fy, stats, stat_options(request.GET), request.GET,
+        context.update(projection_context(profile, granularity, fy, stats, options, request.GET,
                                           config.money_unit))
     else:
         context.update(_explore_context(profile, request.GET, config.money_unit))
@@ -439,9 +456,9 @@ def data(request):
     profile, config = scope.context(request)
     ensure_statistics_on(config)
     granularity = granularity_param(request.GET)
-    fy = financial_year_param(request.GET)
+    fy, _fy_field, options = period_inputs(request.GET, granularity)
     stats = statistics.get_period_statistics(
-        profile, granularity, None if granularity == "financialYear" else fy, stat_options(request.GET)
+        profile, granularity, None if granularity == "financialYear" else fy, options
     )
     return json_ok({"statistics": stats, "rows": _table(stats)})
 
@@ -551,9 +568,9 @@ def export_statistics(request):
     profile, config = scope.context(request)
     ensure_statistics_on(config)
     granularity = granularity_param(request.GET)
-    fy = financial_year_param(request.GET)
+    fy, _fy_field, options = period_inputs(request.GET, granularity)
     result = xlsx.export_statistics(
-        profile, granularity, None if granularity == "financialYear" else fy, stat_options(request.GET)
+        profile, granularity, None if granularity == "financialYear" else fy, options
     )
     return file_response(result, XLSX_TYPE)
 
