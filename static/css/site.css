@@ -169,7 +169,7 @@ button.program-link { width: 100%; text-align: left; background: none; cursor: p
 .review-marker { display: inline-block; font-family: var(--font-sans); font-size: var(--small-size); letter-spacing: .06em; text-transform: uppercase; padding: 0 .5rem; background: var(--amber-bg); border: 1px solid var(--amber-line); border-radius: 2px; color: var(--amber-ink); }
 .note { margin: .15rem 0; padding: 0; color: var(--muted); font-family: var(--font-sans); font-size: var(--small-size); line-height: 1.5; }
 /* A Link To is a compact line: same line spacing as the Item text, no tall tap-size links inside it. */
-.note .see-also a, .note .linked-line a { min-height: 0; line-height: inherit; }
+.note .see-also a { min-height: 0; line-height: inherit; }
 .note .linked-from { margin: 0; }
 .note-text p { display: inline; margin: 0; }
 .note-text p + p { display: block; margin-top: .3rem; }
@@ -179,7 +179,7 @@ button.program-link { width: 100%; text-align: left; background: none; cursor: p
 /* "Linked from: path", one line for each Note that links to this heading, Section or Item (D35). */
 .linked-from { margin: .25rem 0 0; font-family: var(--font-sans); font-size: var(--small-size); font-weight: 400; font-style: normal; color: var(--muted); }
 .linked-line { display: block; }
-.linked-line a { display: inline-block; min-height: var(--tap); line-height: var(--tap); color: var(--oxblood); }
+.linked-line a { display: inline-block; min-height: 0; line-height: inherit; color: var(--oxblood); }
 .note-edit { margin: 0; }
 .note.heading-note { margin-left: 1.25rem; }
 .contents-panel { display: none; position: fixed; inset: 0 0 0 auto; width: min(22rem, 90vw); z-index: 30; overflow-y: auto; padding: 1rem; background: var(--panel); box-shadow: -2px 0 8px rgba(0,0,0,.3); }
