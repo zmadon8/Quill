@@ -90,7 +90,6 @@ body.look .program-switch { margin: 0; }
 body.look .launcher .help-link { margin-top: 20px; }
 
 /* ---- Reading: serif headings with an ink rule, sans item text, hairline rows ---- */
-body.look .item-body { font-family: var(--font-sans); }
 body.look .item .num { font-family: var(--font-sans); }
 body.look .item:hover { background: var(--paper-2); }
 body.look .citation { color: var(--ink-3); }

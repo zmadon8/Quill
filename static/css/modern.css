@@ -144,3 +144,11 @@ body.ledger{--tap-sm:28px}@media (max-width:599px),(pointer:coarse){body.ledger{
 body.ledger main :is(button,.button,.btn):not(.link,.linklike,.chip,.alloc-remove,.kpi-arrow,.alloc-default-submit){min-height:var(--tap);padding:0 14px;font-size:14px;line-height:1.2}
 body.ledger main :is(button.small,.button.small,.btn.sm,.btn-sm,.page-actions :is(.btn,.button,button),td :is(button,.button,.btn),.table-tools :is(button,.button,.btn)):not(.link,.linklike,.chip,.alloc-remove,.kpi-arrow,.alloc-default-submit),body.ledger .col-menu>summary{min-height:var(--tap-sm);padding:0 10px;font-size:13px;line-height:1.2}
 .search-word{min-height:30px;padding:0 12px;border:1px solid var(--accent);border-radius:var(--radius);color:var(--accent);font-weight:600}
+
+/* ---- Case Law Diary body text in serif (D253). Scoped to body.diary (templates/base.html), so Home, Fee Register, Investments, Settings and sign-in stay as they are.
+   Only the family changes; sizes, weights and italics (citations stay italic) come from the rules above. The header, menus, buttons, forms, History tables stay sans. ---- */
+body.look.diary main :is(h1, h2, h3, .page-title),
+body.look.diary :is(.subtopic-heading, .flag-text, .review-marker, .note, .linked-from, .toc ul .row-link, .subject-index .count, .contents-panel h2),
+body.look.diary :is(.item .num, .topic-heading .num, .citation, a.cite-link .citation, .cite-bubble, .case-comment, .case-line-comment),
+body.look.diary .subjects-cards .subject-index li::before { font-family: var(--font-serif); }
+body.look.diary :is(.history-table, .conflict-table) :is(.citation, .note, .linked-from, .flag-text, .num, .case-comment) { font-family: var(--font-sans); }
