@@ -191,6 +191,9 @@ are noted: Opening page and Items per page are personal only (section 4.2).
 | `memo_signature_default` | Add the signature to new memos (offered only when a signature image is uploaded) | Memos | Per profile | Everyone in this profile |
 | `default_tds_rate` | Default TDS rate (%) | Payments | Per profile | Everyone in this profile |
 | `default_payment_amount` | Prefill amount received | Payments | Per profile | Everyone in this profile |
+| `payment_memo_order` | Memos on the payment form: Newest first (default) or Oldest first, by Memo No. | Payments | Per profile | Everyone in this profile |
+| `default_bank_account` | Bank account on a new payment (None, or one of the profile's bank accounts; only shown while Show bank is on; cleared if the account is removed; the Excel backup carries it by name) | Payments | Per profile | Everyone in this profile |
+| `default_payment_mode` | Mode on a new payment (None, or one of the Modes of payment) | Payments | Per profile | Everyone in this profile |
 | `overdue_days` | Overdue after (days) | Payments | Per profile | Everyone in this profile. At 0, overdue is off: no "View Overdue Memos Only" filter, Overdue legend key or Amount Overdue dashboard box shows anywhere |
 | `written_off_enabled` | Written off memos (off: no Write Off or Remove The Write-off button, no "Include Written Off Memos" tick, no Written Off legend key, dashboard box or Year End line; a memo written off before counts as unpaid and outstanding again. Nothing is deleted: turn it on to see the write-offs again) | Payments | Per profile | Everyone in this profile |
 | `hide_payment_when_paid` | Hide the payment box when a memo is paid | Payments | Per profile | Everyone in this profile |
