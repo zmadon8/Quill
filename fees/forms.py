@@ -457,6 +457,7 @@ SETTINGS_TEXT = (
     "money_suffix_lac",
     "money_suffix_crore",
     "default_payment_amount",
+    "payment_memo_order",
     "export_owner_name",
     "memo_filename_pattern",
     "memo_default_name",

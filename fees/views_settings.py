@@ -31,6 +31,7 @@ MAX_TEMPLATE_UPLOAD = 20 * 1024 * 1024
 #: The left-hand sections of the Settings page, in order (the numbers in the menu are 1 to 6).
 SETTINGS_SECTIONS = ("memos", "payments", "word", "years", "display", "data")
 PAYMENT_AMOUNT_CHOICES = (("zero", "Blank"), ("full", "Full Amount Due"), ("netOfTds", "Amount Due Less TDS"))
+PAYMENT_MEMO_ORDER_CHOICES = (("newest", "Newest first"), ("oldest", "Oldest first"))
 MONEY_UNIT_CHOICES = (("full", "Full Figures"), ("truncated", "Short (Thousand, Lac, Crore)"))
 
 
@@ -84,6 +85,7 @@ def settings_context(profile, fy=None, tab="memos", user=None):
         "template_info": word_template.get_template_info(profile),
         "pdf_status": _pdf_status(),
         "payment_amount_choices": PAYMENT_AMOUNT_CHOICES,
+        "payment_memo_order_choices": PAYMENT_MEMO_ORDER_CHOICES,
         "money_unit_choices": MONEY_UNIT_CHOICES,
         "money_unit": config["money_unit"],
         "tab": tab if tab in SETTINGS_SECTIONS else "memos",

@@ -40,10 +40,10 @@ def _memo_ids(query):
     return seen[: payments.MAX_ALLOCATIONS]
 
 
-def memo_options(profile, memo_ids=(), numbers=(), money_unit="full", written_off_on=True):
+def memo_options(profile, memo_ids=(), numbers=(), money_unit="full", written_off_on=True, order="newest"):
     """The memos a payment row can pick, from ONE query: ``(options, matter_ids)``.
 
-    Options are the profile's numbered non-draft memos with an amount due and not written off, newest first,
+    Options are the profile's numbered non-draft memos with an amount due and not written off, in Memo No. order (newest first, or oldest first when ``order`` is "oldest"),
     plus ``memo_ids`` (already allocated or named in ``?memo=``) and ``numbers`` (typed on a form that failed to
     save), whatever their state. The matters and firms of ``memo_ids`` are the form's known ones: their memos
     are listed first. ``matter_ids`` are those known matters, for the payee suggestions.
@@ -61,7 +61,7 @@ def memo_options(profile, memo_ids=(), numbers=(), money_unit="full", written_of
     rows = list(
         Memo.objects.filter(profile=profile, is_draft=False, memo_number__isnull=False)
         .filter(wanted)
-        .order_by(F("date").desc(nulls_last=True), "-id")
+        .order_by(*(("financial_year", "seq", "id") if order == "oldest" else ("-financial_year", "-seq", "-id")))
         .values("id", "memo_number", "matter_id", "firm_id", "matter__name", "matter__firm__name", "matter__client__name", "total_fees",
                 "amount_paid")
     )
@@ -96,7 +96,7 @@ def _form_page(request, form, payment=None, memo_ids=None, errors=None, status=2
     unit = getattr(config, "money_unit", None) or "full"
     options, matter_ids = memo_options(
         profile, memo_ids, [row["memo_number"].strip() for row in form["rows"]], money_unit=unit,
-        written_off_on=written_off_on(config),
+        written_off_on=written_off_on(config), order=getattr(config, "payment_memo_order", None) or "newest",
     )
     return render_page(
         request,

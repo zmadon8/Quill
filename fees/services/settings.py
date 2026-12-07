@@ -98,6 +98,7 @@ _DEFAULT_TAB_CHOICES = frozenset(
 _MONEY_UNIT_CHOICES = frozenset(("full", "truncated"))
 _LIST_FILTER_CHOICES = frozenset(("all", "active"))
 _PAYMENT_AMOUNT_CHOICES = frozenset(("zero", "full", "netOfTds"))
+_PAYMENT_MEMO_ORDER_CHOICES = frozenset(("newest", "oldest"))
 
 #: The most rows a page may hold (0 means everything on one page).
 MAX_ITEMS_PER_PAGE = 1000
@@ -125,6 +126,7 @@ SETTINGS_KEYS = frozenset(
         "hide_payment_when_paid",
         "default_lines_enabled",
         "default_payment_amount",
+        "payment_memo_order",
         "show_status_dots",
         "dashboard_kpis",
         "statistics_enabled",
@@ -319,6 +321,10 @@ def _validate_candidate(key, value):
     if key == "default_payment_amount":
         if value not in _PAYMENT_AMOUNT_CHOICES:
             raise _invalid("Invalid default payment amount")
+        return value
+    if key == "payment_memo_order":
+        if value not in _PAYMENT_MEMO_ORDER_CHOICES:
+            raise _invalid("Invalid memo order")
         return value
     if key == "default_court_name":
         text = str(value)

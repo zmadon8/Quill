@@ -230,6 +230,7 @@ WEB_SETTINGS_KEYS = [
 ] + MEMO_TEXT_DEFAULT_KEYS + [
     "memo_signature_default",
     "list_default_filter",
+    "payment_memo_order",
     "plaintiff_types",
     "defendant_types",
     "payment_modes",
