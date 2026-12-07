@@ -524,6 +524,8 @@ def _apply_web_settings(settings, workbook, found=None):
         settings.memo_signature_default = _bool(found["memo_signature_default"], default=False)
     if _text(found.get("list_default_filter")).strip() in ("all", "active"):
         settings.list_default_filter = _text(found["list_default_filter"]).strip()
+    if _text(found.get("payment_memo_order")).strip() in ("newest", "oldest"):
+        settings.payment_memo_order = _text(found["payment_memo_order"]).strip()
     for key in _LEGACY_STATISTICS_KEYS:
         if key in found and not _bool(found[key], default=True):
             settings.statistics_enabled = False

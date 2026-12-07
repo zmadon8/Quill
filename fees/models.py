@@ -92,6 +92,8 @@ class FeesSettings(models.Model):
     # Round 2: new memos start with the signature ticked; the Firms and matters lists open on "all" or "active".
     memo_signature_default = models.BooleanField(default=False)
     list_default_filter = models.CharField(max_length=10, default="all")
+    # The order of the memos offered on the payment form: "newest" (default) or "oldest" Memo No. first.
+    payment_memo_order = models.CharField(max_length=10, default="newest")
     # One switch for the Statistics page, the Dashboard page and the Dashboard figures. The Opening page and Items per
     # page are personal choices (FeesUserPrefs), not profile settings.
     statistics_enabled = models.BooleanField(default=True)

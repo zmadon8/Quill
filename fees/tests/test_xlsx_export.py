@@ -165,7 +165,7 @@ class StatementLedgerTests(XlsxBase):
 
 
 class FeebookTests(XlsxBase):
-    ALL = ["Date", "Memo No.", "Matter Name", "Payee", "Paid", "TDS", "Paid + TDS", "Bank", "Mode", "Type"]
+    ALL = ["Date", "Memo No.", "Matter Name", "Payee", "Paid", "TDS", "Paid + TDS", "Bank A/c", "Mode", "Type"]
 
     def test_all_columns_and_rows(self):
         name, sheets = open_cells(xlsx.export_feebook(self.profile))
@@ -189,7 +189,7 @@ class FeebookTests(XlsxBase):
 
     def test_visible_columns_keep_date_and_memo(self):
         _name, sheets = values(xlsx.export_feebook(self.profile, visible_keys=["paid", "bank"]))
-        self.assertEqual(sheets["Feebook"][0], ["Date", "Memo No.", "Paid", "Bank"])
+        self.assertEqual(sheets["Feebook"][0], ["Date", "Memo No.", "Paid", "Bank A/c"])
         _name, sheets = values(xlsx.export_feebook(self.profile, visible_keys=[]))
         self.assertEqual(sheets["Feebook"][0], ["Date", "Memo No."])
 

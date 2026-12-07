@@ -105,7 +105,7 @@ FEEBOOK_COLUMNS = (
     ("paid", "Paid", 14, True, lambda r: r["amount_paid"]),
     ("tds", "TDS", 12, True, lambda r: r["tds"]),
     ("gross", "Paid + TDS", 14, True, lambda r: r["paid_plus_tds"]),
-    ("bank", "Bank", 22, False, lambda r: _text(r["bank_account_name"])),
+    ("bank", "Bank A/c", 22, False, lambda r: _text(r["bank_account_name"])),
     ("mode", "Mode", 14, False, lambda r: _text(r["payment_mode"])),
     ("type", "Type", 12, False, lambda r: _text(r["payment_type"])),
 )
