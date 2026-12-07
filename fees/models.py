@@ -94,6 +94,9 @@ class FeesSettings(models.Model):
     list_default_filter = models.CharField(max_length=10, default="all")
     # The order of the memos offered on the payment form: "newest" (default) or "oldest" Memo No. first.
     payment_memo_order = models.CharField(max_length=10, default="newest")
+    # What a NEW payment form starts with: this bank account (none when blank, or when the account is removed) and this Mode.
+    default_bank_account = models.ForeignKey("BankAccount", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    default_payment_mode = models.CharField(max_length=100, blank=True, default="")
     # One switch for the Statistics page, the Dashboard page and the Dashboard figures. The Opening page and Items per
     # page are personal choices (FeesUserPrefs), not profile settings.
     statistics_enabled = models.BooleanField(default=True)

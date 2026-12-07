@@ -220,6 +220,11 @@ def blank_payment_form(config, memo=None, prefill=None):
         "payment_details": "",
         "rows": _padded([]),
     }
+    # The bank account and Mode chosen in Settings > Payments (the bank only while banks are shown; the Mode only while it is still listed).
+    if config.get("show_bank", True) and config.get("default_bank_account_id"):
+        form["bank_account_id"] = _text(config["default_bank_account_id"])
+    if config.get("default_payment_mode") and config["default_payment_mode"] in (config.get("payment_modes") or []):
+        form["payment_mode"] = config["default_payment_mode"]
     if memo is not None:
         form["rows"] = _padded([{"memo_number": _text(memo.get("memo_number")), "amount": "", "tds_amount": ""}])
     return form
@@ -458,6 +463,8 @@ SETTINGS_TEXT = (
     "money_suffix_crore",
     "default_payment_amount",
     "payment_memo_order",
+    "default_bank_account_id",
+    "default_payment_mode",
     "export_owner_name",
     "memo_filename_pattern",
     "memo_default_name",

@@ -26,6 +26,8 @@
   function money(x) { return M ? M.formatMoney(x, unit) : String(x); }
   // Whole numbers show without decimals; a fraction keeps two places.
   function fixed(x) { var c = cents(x); return c === Math.round(c) ? String(c) : c.toFixed(2); }
+  // A figure the script puts in a box gets the same Indian commas as a typed one (number-commas.js, when the page has them on).
+  function shown(x) { var t = fixed(x); return window.groupDigits ? window.groupDigits(t) : t; }
 
   // Net amount grossed up at the rate, like the server: 0 unless 0 < rate < 100.
   function autoTds(amount, rowRate) {
@@ -46,7 +48,7 @@
     if (tds) {
       tds.readOnly = !!on;
       tds.setAttribute("aria-readonly", on ? "true" : "false");
-      if (on) { tds.value = fixed(autoTds(num(form.elements.amount))); }
+      if (on) { tds.value = shown(autoTds(num(form.elements.amount))); }
     }
     if (gross) {
       gross.hidden = false;
@@ -61,7 +63,7 @@
     var t = cell(row, "tds");
     if (!autoOn(row) || t.getAttribute("data-typed") === "1") { return; }
     var a = cell(row, "amount");
-    t.value = a.value.trim() === "" ? "" : fixed(autoTds(num(a), rateOf(row)));
+    t.value = a.value.trim() === "" ? "" : shown(autoTds(num(a), rateOf(row)));
   }
   function syncRowRate(row) {
     var r = row.querySelector("[data-alloc-rate]");
@@ -150,10 +152,10 @@
     if (!(gross > 0)) { a.value = ""; fillRowTds(row); return; }
     var rate = autoOn(row) ? rateOf(row) : 0;
     var net = (rate > 0 && rate < 100) ? cents(gross * (100 - rate) / 100) : gross;
-    a.value = fixed(net);
+    a.value = shown(net);
     var t = cell(row, "tds");
     t.removeAttribute("data-typed");
-    if (autoOn(row)) { fillRowTds(row); } else { t.value = fixed(cents(gross - net)); }
+    if (autoOn(row)) { fillRowTds(row); } else { t.value = shown(cents(gross - net)); }
   }
 
   var remaining = form.querySelector("[data-remaining]");
