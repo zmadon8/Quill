@@ -764,10 +764,10 @@ class FeebookAndPaymentTests(UiPageBase):
         self.assertNotIn('<option value="%s"' % written_off.memo_number, text)
 
     def test_memo_options_are_in_memo_no_order_and_the_known_matter_comes_first(self):
-        # Memo numbers follow creation order; the dates are deliberately the other way round, so only the number decides the order.
-        oldest = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_1"].pk, date="2031-01-01"))
-        older = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_1"].pk, date="2029-01-01"))
-        newest = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_3"].pk, date="2028-01-01"))
+        # Same financial year, so memo numbers follow creation order; the dates are deliberately the other way round, so only the number decides the order.
+        oldest = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_1"].pk, date="2030-12-01"))
+        older = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_1"].pk, date="2030-08-01"))
+        newest = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_3"].pk, date="2030-05-01"))
         text = self.html(self.page("fees_payment_new", user=self.editor))
         order = [text.index('<option value="%s"' % m.memo_number) for m in (newest, older, oldest)]
         self.assertEqual(order, sorted(order))
@@ -779,8 +779,8 @@ class FeebookAndPaymentTests(UiPageBase):
     def test_memo_options_can_be_oldest_first(self):
         from fees.services import settings as settings_service
 
-        first = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_1"].pk, date="2031-01-01"))
-        second = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_1"].pk, date="2029-01-01"))
+        first = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_1"].pk, date="2030-12-01"))
+        second = memos.create_memo(self.profile, xs.memo_input(self.seed["matter_1"].pk, date="2030-05-01"))
         settings_service.update_settings(self.profile, {"payment_memo_order": "oldest"})
         text = self.html(self.page("fees_payment_new", user=self.editor))
         self.assertLess(text.index('<option value="%s"' % first.memo_number), text.index('<option value="%s"' % second.memo_number))
