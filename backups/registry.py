@@ -98,9 +98,9 @@ BACKUP_MODELS = [
     # child and the reversed delete removes children first. StatsCache (derived data) and FeesUserPrefs (per-user UI
     # state such as column widths; cascade-deleted with the profile or user) are never
     # backed up, so it is deliberately absent here and from OPTIONAL_MODELS and FEES_PROFILE_MODELS.
+    "fees.BankAccount",   # before FeesSettings, which points at its default bank account
     "fees.FeesSettings",
     "fees.WordTemplate",
-    "fees.BankAccount",
     "fees.Firm",
     "fees.Group",
     "fees.Client",
@@ -118,9 +118,9 @@ BACKUP_MODELS = [
 #: The Fee Register model labels added to ``BACKUP_MODELS`` (T1.9). Kept as a named list so the
 #: optional-model set and the restore guard can refer to exactly the fee models in one place.
 FEES_BACKUP_MODELS = [
+    "fees.BankAccount",   # before FeesSettings, which points at its default bank account
     "fees.FeesSettings",
     "fees.WordTemplate",
-    "fees.BankAccount",
     "fees.Firm",
     "fees.Group",
     "fees.Client",
@@ -170,9 +170,9 @@ PROFILE_MODELS = [
 #: the diary list above never iterates over fee models (``profile_summary`` counts both). ``StatsCache`` is derived data and is not listed. All 14 fee models
 #: are profile-scoped, so this is the same set as ``FEES_BACKUP_MODELS``.
 FEES_PROFILE_MODELS = [
+    "fees.BankAccount",   # before FeesSettings, which points at its default bank account
     "fees.FeesSettings",
     "fees.WordTemplate",
-    "fees.BankAccount",
     "fees.Firm",
     "fees.Group",
     "fees.Client",

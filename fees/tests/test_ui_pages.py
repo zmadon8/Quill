@@ -785,6 +785,34 @@ class FeebookAndPaymentTests(UiPageBase):
         text = self.html(self.page("fees_payment_new", user=self.editor))
         self.assertLess(text.index('<option value="%s"' % first.memo_number), text.index('<option value="%s"' % second.memo_number))
 
+    def test_new_payment_starts_with_the_default_bank_and_mode(self):
+        from fees.services import settings as settings_service
+
+        bank = self.seed["bank"]
+        mode = settings_service.payment_modes(self.profile)[0]
+        settings_service.update_settings(self.profile, {"default_bank_account_id": str(bank.pk), "default_payment_mode": mode})
+        text = self.html(self.page("fees_payment_new", user=self.editor))
+        self.assertIn('<option value="%s" selected>' % bank.pk, text)
+        self.assertIn('<option value="%s" selected>' % escape(mode), text)
+        # Blank means none again, and a bank that is switched off is not offered.
+        settings_service.update_settings(self.profile, {"default_bank_account_id": "", "default_payment_mode": ""})
+        text = self.html(self.page("fees_payment_new", user=self.editor))
+        self.assertNotIn('<option value="%s" selected>' % bank.pk, text)
+        self.assertNotIn('<option value="%s" selected>' % escape(mode), text)
+
+    def test_default_mode_must_be_in_the_list_and_removing_the_bank_clears_the_default(self):
+        from fees.errors import FeesError
+        from fees.models import BankAccount
+        from fees.services import settings as settings_service
+
+        with self.assertRaises(FeesError):
+            settings_service.update_settings(self.profile, {"default_payment_mode": "No Such Mode"})
+        spare = BankAccount.objects.create(profile=self.profile, name="Spare account")
+        settings_service.update_settings(self.profile, {"default_bank_account_id": spare.pk})
+        self.assertEqual(settings_service.get_settings(self.profile)["default_bank_account_id"], spare.pk)
+        settings_service.delete_bank_account(self.profile, spare.pk)
+        self.assertIsNone(settings_service.get_settings(self.profile)["default_bank_account_id"])
+
     def test_editing_keeps_an_already_paid_memo_in_the_list(self):
         memo = self.new_memos(1)[0]
         dto = payments.add_payment_to_memo(self.profile, memo.pk, {"amount": 14000, "date_of_payment": "2026-08-01"})

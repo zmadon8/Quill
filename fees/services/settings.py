@@ -127,6 +127,8 @@ SETTINGS_KEYS = frozenset(
         "default_lines_enabled",
         "default_payment_amount",
         "payment_memo_order",
+        "default_bank_account_id",
+        "default_payment_mode",
         "show_status_dots",
         "dashboard_kpis",
         "statistics_enabled",
@@ -322,6 +324,18 @@ def _validate_candidate(key, value):
         if value not in _PAYMENT_AMOUNT_CHOICES:
             raise _invalid("Invalid default payment amount")
         return value
+    if key == "default_bank_account_id":
+        if value in ("", None):
+            return None
+        try:
+            return int(str(value).strip())
+        except ValueError as exc:
+            raise _invalid("Invalid default bank account") from exc
+    if key == "default_payment_mode":
+        text = " ".join(str(value).split())
+        if len(text) > MAX_PARTY_TYPE:
+            raise _invalid(f"The default mode must be at most {MAX_PARTY_TYPE} characters")
+        return text
     if key == "payment_memo_order":
         if value not in _PAYMENT_MEMO_ORDER_CHOICES:
             raise _invalid("Invalid memo order")
@@ -452,6 +466,8 @@ _HISTORY_LABELS = {
     "memo_default_designation": "Designation on memo",
     "export_owner_name": "Owner name in exports",
     "header_labels": "Header names",
+    "default_bank_account_id": "Default bank account",
+    "default_payment_mode": "Default mode of payment",
 }
 
 
@@ -463,6 +479,9 @@ def _history_changes(before, after, keys):
     out = []
     for key in sorted(keys):
         old, new = before.get(key), after.get(key)
+        if key == "default_bank_account_id":   # show the account's name, not its number
+            names = dict(BankAccount.objects.filter(pk__in=[v for v in (old, new) if v]).values_list("pk", "name"))
+            old, new = names.get(old), names.get(new)
         if key in _HISTORY_HIDDEN:
             if old != new:
                 out.append([_HISTORY_LABELS[key], "(set)" if old else None, ("changed" if old else "(set)") if new else None])
@@ -493,6 +512,12 @@ def update_settings(profile, data):
                 )
         before = {key: getattr(settings, key) for key in data if key in SETTINGS_KEYS}
         changed = _merge(settings, data)
+        if settings.default_bank_account_id is not None and "default_bank_account_id" in changed:
+            if not BankAccount.objects.filter(profile=profile, pk=settings.default_bank_account_id).exists():
+                raise _invalid("That bank account is not one of yours")
+        if settings.default_payment_mode and "default_payment_mode" in changed:
+            if settings.default_payment_mode not in (settings.payment_modes or []):
+                raise _invalid("The default mode must be one of the Modes of payment")
         if changed:
             settings.save(update_fields=changed + ["updated_at"])
             after = {key: getattr(settings, key) for key in changed}

@@ -12,6 +12,9 @@
     return m[1] + (head ? head + "," : "") + tail + m[3] + m[4];
   }
 
+  // Other scripts that fill a box by code (which fires no event) group the value with this.
+  window.groupDigits = group;
+
   function fix(el) {
     if (!el.matches || !el.matches(BOX) || el.hasAttribute("data-no-group")) { return; }
     var old = el.value, out = group(old);

@@ -43,9 +43,9 @@ User = get_user_model()
 PASSWORD = "correct-horse-battery-9"
 MAX = 30 * 1024 * 1024
 FEE_LABELS = [
+    "fees.BankAccount",
     "fees.FeesSettings",
     "fees.WordTemplate",
-    "fees.BankAccount",
     "fees.Firm",
     "fees.Group",
     "fees.Matter",

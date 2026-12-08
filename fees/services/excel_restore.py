@@ -526,6 +526,13 @@ def _apply_web_settings(settings, workbook, found=None):
         settings.list_default_filter = _text(found["list_default_filter"]).strip()
     if _text(found.get("payment_memo_order")).strip() in ("newest", "oldest"):
         settings.payment_memo_order = _text(found["payment_memo_order"]).strip()
+    # The default bank account is written by name; it is found among the accounts just restored (none when it is not there).
+    name = _text(found.get("default_bank_account")).strip()
+    if name:
+        settings.default_bank_account = BankAccount.objects.filter(profile=settings.profile, name=name).first()
+    mode = " ".join(_text(found.get("default_payment_mode")).split())[:MAX_PARTY_TYPE]
+    if mode and mode in (_party_type_list(found["payment_modes"]) if "payment_modes" in found else settings.payment_modes):
+        settings.default_payment_mode = mode
     for key in _LEGACY_STATISTICS_KEYS:
         if key in found and not _bool(found[key], default=True):
             settings.statistics_enabled = False

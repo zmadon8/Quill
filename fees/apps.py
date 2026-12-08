@@ -15,9 +15,9 @@ from django.apps import AppConfig
 #: The Fee Register tables that carry a ``profile`` column, parents first. ``StatsCache`` is derived
 #: data (rebuilt on demand, never backed up) so it is not listed for program-level profile iteration.
 FEES_PROFILE_MODELS = [
+    "fees.BankAccount",
     "fees.FeesSettings",
     "fees.WordTemplate",
-    "fees.BankAccount",
     "fees.Firm",
     "fees.Group",
     "fees.Client",

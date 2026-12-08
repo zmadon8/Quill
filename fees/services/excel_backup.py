@@ -231,6 +231,8 @@ WEB_SETTINGS_KEYS = [
     "memo_signature_default",
     "list_default_filter",
     "payment_memo_order",
+    "default_bank_account",
+    "default_payment_mode",
     "plaintiff_types",
     "defendant_types",
     "payment_modes",
@@ -470,6 +472,10 @@ def _web_settings_rows(settings):
     """``(key, value)`` rows of the ``WebSettings`` sheet: web-only keys, booleans as 0 or 1."""
     rows = []
     for key in WEB_SETTINGS_KEYS:
+        if key == "default_bank_account":   # by name: the account's number changes on a restore
+            account = settings.default_bank_account
+            rows.append([key, account.name if account is not None else ""])
+            continue
         value = getattr(settings, key)
         if key in WEB_LIST_KEYS:
             value = "\n".join(value)
