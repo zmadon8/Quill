@@ -120,38 +120,37 @@ def memo_detail(request, memo_id):
     )
 
 
-def _flag(value):
-    return str(value or "").strip().lower() in ("1", "true", "on", "yes")
-
-
-def _matter_groups(profile, firm_id, show_archived):
-    """The matters of one firm for the picker as ``[{"name": group name, "matters": [...]}]`` (active only unless ``show_archived``)."""
+def _matter_groups(profile, firm_id):
+    """The matters of one firm for the picker as ``[{"name": group name, "matters": [...]}]`` (active matters only)."""
     if not firm_id:
         return []
     groups = {}
-    for matter in matters.list_matters(profile, firm_id=firm_id, status_filter="all" if show_archived else "active"):
+    for matter in matters.list_matters(profile, firm_id=firm_id, status_filter="active"):
         groups.setdefault(matter.group.name if matter.group_id else "No partner", []).append(matter)
     return [{"name": name, "matters": rows} for name, rows in groups.items()]
 
 
-def _picker(profile, matter_id="", firm_id="", show_archived=False):
-    """What the single Firm then Matter picker shows. The matter chosen (posted again or linked as ``?matter=``) fixes the firm; a chosen
-    archived firm or matter switches "Show archived" on so that it is still in the lists. A matter that is not this profile's is ignored."""
+def _picker(profile, matter_id="", firm_id=""):
+    """What the single Firm then Matter picker shows. The matter chosen (posted again or linked as ``?matter=``) fixes the firm. Archived
+    firms and matters are never listed or chosen. A matter that is not this profile's is ignored. ``ready`` is True once a firm and a
+    matter are picked (a new firm, or a new matter in a firm, counts); until then the memo form is not shown."""
     new_firm = str(firm_id) == NEW
     chosen = None
     if new_firm:
         firm_id = ""
     elif str(matter_id).isdigit():
         chosen = matters.list_matters(profile).filter(pk=int(matter_id)).first()
+        if chosen is not None and chosen.is_archived:
+            chosen = None
     if chosen is not None:
         firm_id = chosen.firm_id
     firm_id = int(firm_id) if str(firm_id).isdigit() else None
-    firm_rows = list(firms_service.list_firms(profile, status_filter="all"))
+    firm_rows = [f for f in firms_service.list_firms(profile, status_filter="all") if f.status != "archived"]
     if firm_id not in {f.pk for f in firm_rows}:
         firm_id = None
-    selected = next((f for f in firm_rows if f.pk == firm_id), None)
-    new_matter = new_firm or (str(matter_id) == NEW and selected is not None)
-    show_archived = show_archived or bool(selected and selected.status == "archived") or bool(chosen and chosen.is_archived)
+    if chosen is not None and chosen.firm_id != firm_id:
+        chosen = None
+    new_matter = new_firm or (str(matter_id) == NEW and firm_id is not None)
     return {
         "new_firm": new_firm,
         "new_matter": new_matter,
@@ -159,9 +158,9 @@ def _picker(profile, matter_id="", firm_id="", show_archived=False):
         "clients": clients_service.choices_for_firm(profile, firm_id),
         "chosen": chosen,
         "firm_id": firm_id,
-        "show_archived": show_archived,
-        "firms": [f for f in firm_rows if show_archived or f.status != "archived"],
-        "matter_groups": _matter_groups(profile, firm_id, show_archived),
+        "firms": firm_rows,
+        "matter_groups": _matter_groups(profile, firm_id),
+        "ready": new_matter or chosen is not None,
     }
 
 
@@ -184,10 +183,13 @@ def _form_page(request, form, memo=None, based_on=None, errors=None, status=200)
     profile, _settings = scope.context(request)
     picker = None
     if memo is None:
-        # After a failed save the firm and the archived tick come back in the POST (hidden firm_id / show_archived), not the query.
+        # After a failed save the firm comes back in the POST (hidden firm_id), not the query.
         firm = request.GET.get("firm") or request.POST.get("firm_id", "")
-        archived = _flag(request.GET.get("archived")) or _flag(request.POST.get("show_archived"))
-        picker = _picker(profile, form.get("matter_id", ""), firm, archived)
+        picker = _picker(profile, form.get("matter_id", ""), firm)
+        if based_on is not None:
+            picker["ready"] = True   # a memo based on another already has its matter
+        elif not picker["ready"] and str(form.get("matter_id", "")).isdigit():
+            form = {**form, "matter_id": ""}   # an archived or missing matter is not a pick: choose again
         picker["autofilled"] = _autofilled(profile, form, picker["chosen"])
     return render_page(
         request,
@@ -257,7 +259,7 @@ def _create(request, based_on=None):
         new_firm = firm_raw == NEW
         new_matter = new_firm or (request.POST.get("matter_id") or "").strip() == NEW
         if data["matter_id"] is None and not new_matter:
-            raise FeesError("INVALID_MEMO", "Choose a matter.")
+            raise FeesError("INVALID_MEMO", "Choose a firm and a matter before saving a memo.")
         is_draft = request.POST.get("action") == "draft"
         if is_draft and not drafts_on(_settings):
             raise FeesError("INVALID_MEMO", "Draft memos are switched off for this profile (Settings > Memos).")
@@ -304,6 +306,8 @@ def memo_new(request):
         form["matter_id"] = NEW   # no JavaScript: the picker's button asked for a new firm and / or a new matter
     elif matter_id.isdigit():
         matter = matters.get_matter(profile, int(matter_id))
+        if matter.is_archived:
+            return _form_page(request, form)   # archived matters are not offered: choose a firm and matter first
         # The picker's own form sends the firm and the matter it last showed: a matter of another firm is left out (the firm was just changed).
         if not firm_id.isdigit() or int(firm_id) == matter.firm_id:
             form = forms.apply_matter_defaults(form, matter)
@@ -314,17 +318,16 @@ def memo_new(request):
 @handle_fees_errors(json=True)
 @require_safe
 def memo_picker(request):
-    """JSON for the New Memo picker: the firms (active, or all with ``archived=1``) and, for ``firm=ID``, that firm's matters by group."""
+    """JSON for the New Memo picker: the active firms and, for ``firm=ID``, that firm's active matters by group."""
     profile, _settings = scope.context(request)
-    picker = _picker(profile, "", request.GET.get("firm", ""), _flag(request.GET.get("archived")))
+    picker = _picker(profile, "", request.GET.get("firm", ""))
     return json_ok({
-        "show_archived": picker["show_archived"],
         "firm_id": picker["firm_id"],
-        "firms": [{"id": f.pk, "name": f.name, "archived": f.status == "archived"} for f in picker["firms"]],
+        "firms": [{"id": f.pk, "name": f.name} for f in picker["firms"]],
         "partners": [{"id": g.pk, "name": g.name} for g in picker["partners"]],
         "clients": picker["clients"],
         "groups": [
-            {"name": g["name"], "matters": [{"id": m.pk, "name": m.name, "archived": m.is_archived} for m in g["matters"]]}
+            {"name": g["name"], "matters": [{"id": m.pk, "name": m.name} for m in g["matters"]]}
             for g in picker["matter_groups"]
         ],
     })

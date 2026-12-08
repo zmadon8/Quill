@@ -6,6 +6,8 @@ body.ledger .fees-search-form button { min-width: 6rem; }
 body.ledger .fee-total [data-total-figure] { font-variant-numeric: tabular-nums; }
 body.ledger .payment-form [data-remaining], body.ledger .payment-form [data-gross] { font-variant-numeric: tabular-nums; }
 body.ledger .memo-form input[type=text], body.ledger .memo-form select { min-height: var(--tap); }
+/* New Memo: the form stays hidden until a firm and a matter are picked. */
+body.ledger .memo-form[hidden], body.ledger [data-pick-first][hidden] { display: none !important; }
 
 /* Fee Register only (moved from ledger.css, which Investments pages also load): KPI boxes, status markers, memo and payment
    forms, totals, settings boxes and the dashboard panels. */

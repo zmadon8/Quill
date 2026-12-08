@@ -1,5 +1,5 @@
-"""New Memo: one Firm then Matter picker (active only unless "Show archived" is ticked), defaults loaded when a matter is chosen,
-and the firm / matter checks on save."""
+"""New Memo: one Firm then Matter picker (active firms and matters only), the memo form hidden until a firm and a matter are picked,
+defaults loaded when a matter is chosen, and the firm / matter checks on save."""
 from django.urls import reverse
 
 from fees.models import Firm, Matter, Memo
@@ -32,7 +32,7 @@ class PickerPageTests(PickerBase):
         self.assertNotIn("Start from a matter", text)
         self.assertIn('name="firm"', text)
         self.assertIn('name="matter"', text)
-        self.assertIn("Show archived firms and matters", text)
+        self.assertNotIn("Show archived firms and matters", text)
         self.assertIn("js/fees/memo-picker.js", text)
 
     def test_only_active_firms_are_listed_by_default_and_the_matter_list_waits_for_a_firm(self):
@@ -50,17 +50,14 @@ class PickerPageTests(PickerBase):
         self.assertNotIn("Matter Three", text)
         self.assertIn('<optgroup label="Second Group">', text)
 
-    def test_archived_matters_and_firms_need_the_tick_box(self):
+    def test_archived_matters_and_firms_are_never_listed(self):
         matters.archive_matter(self.profile, self.m2.pk)
         firms.set_firm_status(self.profile, self.firm_b.pk, "archived")
-        plain = self.page("?firm=%d" % self.firm_a.pk)
-        self.assertNotIn("Matter Two", plain)
-        self.assertNotIn("Beta Ltd", plain)
-        self.assertNotIn(" checked", plain.split('data-picker-archived')[1].split(">")[0])
-        ticked = self.page("?firm=%d&archived=1" % self.firm_a.pk)
-        self.assertIn("Matter Two (archived)", ticked)
-        self.assertIn("Beta Ltd (archived)", ticked)
-        self.assertIn(" checked", ticked.split('data-picker-archived')[1].split(">")[0])
+        for query in ("?firm=%d" % self.firm_a.pk, "?firm=%d&archived=1" % self.firm_a.pk):
+            text = self.page(query)
+            self.assertNotIn("Matter Two", text)
+            self.assertNotIn("Beta Ltd", text)
+            self.assertNotIn("(archived)", text)
 
     def test_matter_link_preselects_firm_and_matter_and_fills_the_defaults(self):
         text = self.page("?matter=%d" % self.m1.pk)
@@ -76,12 +73,33 @@ class PickerPageTests(PickerBase):
         self.assertNotIn("High Court", text)
         self.assertIn("Matter Three", text)
 
-    def test_an_archived_matter_link_turns_the_tick_box_on_and_shows_the_note(self):
+    def test_an_archived_matter_link_picks_nothing_and_keeps_the_form_hidden(self):
         matters.archive_matter(self.profile, self.m2.pk)
         text = self.page("?matter=%d" % self.m2.pk)
-        self.assertIn('<option value="%d" selected>Matter Two (archived)</option>' % self.m2.pk, text)
-        self.assertIn(" checked", text.split('data-picker-archived')[1].split(">")[0])
-        self.assertNotIn("data-archived-note hidden", text)
+        self.assertNotIn("Matter Two", text)
+        self.assertIn('name="matter_id" value=""', text)
+        self.assertIn("data-memo-form hidden", text)
+
+    def test_the_memo_form_is_hidden_until_a_firm_and_a_matter_are_picked(self):
+        notice_hidden = 'data-pick-first role="status" hidden'
+        blank = self.page()
+        self.assertIn("data-memo-form hidden", blank)
+        self.assertNotIn(notice_hidden, blank)
+        self.assertIn("Choose a firm and a matter above to start the memo.", blank)
+        only_firm = self.page("?firm=%d" % self.firm_a.pk)
+        self.assertIn("data-memo-form hidden", only_firm)
+        for query in ("?matter=%d" % self.m1.pk, "?firm=new&matter=new", "?firm=%d&matter=new" % self.firm_a.pk):
+            text = self.page(query)
+            self.assertNotIn("data-memo-form hidden", text, query)
+            self.assertIn(notice_hidden, text, query)
+
+    def test_saving_without_a_firm_and_matter_is_refused(self):
+        before = Memo.objects.count()
+        response = self.post("fees_memo_new", {"matter_id": "", "date": "2026-08-10", "num_appearances": "1", "fees_per_appearance": "1000", "action": "save"})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("Choose a firm and a matter before saving a memo.", response.content.decode())
+        self.assertIn("data-memo-form hidden", response.content.decode())
+        self.assertEqual(Memo.objects.count(), before)
 
     def test_another_profiles_matter_link_is_a_404(self):
         self.assertEqual(self.client.get(self.url, {"matter": self.other_seed["matter_1"].pk}).status_code, 404)
@@ -93,15 +111,13 @@ class PickerPageTests(PickerBase):
         self.assertIn('<option value="%d" selected>Matter Three</option>' % self.m3.pk, text)
         self.assertIn('name="firm_id" value="%d"' % self.firm_b.pk, text)
 
-    def test_the_form_shown_again_after_an_error_keeps_a_firm_chosen_without_a_matter_and_the_archived_tick(self):
-        firms.set_firm_status(self.profile, self.firm_b.pk, "archived")
-        response = self.client.post(self.url, {"firm_id": str(self.firm_b.pk), "show_archived": "1", "date": "", "action": "save"})
+    def test_the_form_shown_again_after_an_error_keeps_a_firm_chosen_without_a_matter(self):
+        response = self.client.post(self.url, {"firm_id": str(self.firm_b.pk), "date": "", "action": "save"})
         self.assertEqual(response.status_code, 422)
         text = response.content.decode()
-        self.assertIn('<option value="%d" selected>Beta Ltd (archived)</option>' % self.firm_b.pk, text)
+        self.assertIn('<option value="%d" selected>Beta Ltd</option>' % self.firm_b.pk, text)
         self.assertIn('name="firm_id" value="%d"' % self.firm_b.pk, text)
-        self.assertIn(" checked", text.split("data-picker-archived")[1].split(">")[0])
-        self.assertIn('name="show_archived" value="1"', text)
+        self.assertIn("data-memo-form hidden", text)
 
     def test_the_form_shown_again_after_an_error_marks_only_the_unchanged_defaults_as_filled_in_for_you(self):
         defaults = self.client.get(reverse("fees_memo_matter_defaults"), {"matter": self.m1.pk}).json()["fields"]
@@ -138,13 +154,13 @@ class PickerEndpointTests(PickerBase):
         self.assertEqual({g["name"]: [m["name"] for m in g["matters"]] for g in out["groups"]}.get("Second Group"), ["Matter Two"])
         self.assertEqual(self.picker_json()["groups"], [])
 
-    def test_picker_json_with_archived_includes_archived_firms_and_matters(self):
+    def test_picker_json_never_includes_archived_firms_and_matters(self):
         firms.set_firm_status(self.profile, self.firm_b.pk, "archived")
         matters.archive_matter(self.profile, self.m2.pk)
         out = self.picker_json(firm=self.firm_a.pk, archived=1)
-        self.assertEqual([(f["name"], f["archived"]) for f in out["firms"]], [("Alpha & Co", False), ("Beta Ltd", True)])
-        names = [(m["name"], m["archived"]) for g in out["groups"] for m in g["matters"]]
-        self.assertIn(("Matter Two", True), names)
+        self.assertEqual([f["name"] for f in out["firms"]], ["Alpha & Co"])
+        names = [m["name"] for g in out["groups"] for m in g["matters"]]
+        self.assertNotIn("Matter Two", names)
 
     def test_picker_json_ignores_another_profiles_firm(self):
         out = self.picker_json(firm=self.other_seed["firm_a"].pk)

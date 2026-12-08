@@ -1,9 +1,9 @@
 (function () {
   "use strict";
-  // New Memo: one picker, Firm then Matter, with a "Show archived firms and matters" tick box. Progressive enhancement over a plain GET form
-  // (#memo-picker), which still works without JavaScript: its button reloads the page with ?firm=&matter=&archived= and the server fills the
-  // defaults. With JavaScript there is no button: choosing a firm lists that firm's matters (grouped by Group, active only unless the box is
-  // ticked), choosing a matter loads its defaults at once (data-defaults-url).
+  // New Memo: one picker, Firm then Matter (active firms and matters only). Progressive enhancement over a plain GET form
+  // (#memo-picker), which still works without JavaScript: its button reloads the page with ?firm=&matter= and the server fills the
+  // defaults. With JavaScript there is no button: choosing a firm lists that firm's matters (grouped by Group), choosing a matter loads its
+  // defaults at once (data-defaults-url). The memo form stays hidden until a firm and a matter are picked (New Firm / New Matter count).
   // "New Firm" and "New Matter" (value "new") are the first choices of the two lists: they show the boxes of the new firm / matter (they belong to
   // the memo form and are created with the memo, in one transaction on the server). A new firm always means a new matter.
   // Defaults never overwrite what you typed: a box is filled only when it is empty, or still holds what the last matter's defaults put there
@@ -13,19 +13,17 @@
   if (!picker || !form || !window.fetch) { return; }
   var firmSel = picker.querySelector("[data-picker-firm]");
   var matterSel = picker.querySelector("[data-picker-matter]");
-  var archivedBox = picker.querySelector("[data-picker-archived]");
   var status = picker.querySelector("[data-picker-status]");
   var matterId = form.querySelector("[data-matter-id]");
   var firmId = form.querySelector("[data-firm-id]");
-  var note = document.querySelector("[data-archived-note]");
+  var pickFirst = document.querySelector("[data-pick-first]");
   var pickerUrl = picker.getAttribute("data-picker-url");
   var defaultsUrl = picker.getAttribute("data-defaults-url");
-  if (!firmSel || !matterSel || !archivedBox || !matterId || !firmId || !pickerUrl || !defaultsUrl) { return; }
+  if (!firmSel || !matterSel || !matterId || !firmId || !pickerUrl || !defaultsUrl) { return; }
   var newFirmBox = document.querySelector("[data-new-firm]");
   var newMatterBox = document.querySelector("[data-new-matter]");
   var partnerSel = document.querySelector("[data-new-partner]");
   var clientSel = document.querySelector("[data-new-client]");
-  var archivedField = form.querySelector("[data-archived-field]");
   var reloadSeq = 0, defaultsSeq = 0;   // separate counters: a list reload must not drop a defaults response, or the reverse
   var haveFallback = false;             // true once a matter was loaded, so the Settings defaults are known for a switch to New Matter
   var settingsFallback = {};            // Settings defaults sent with the last defaults response, used when a matter has no value
@@ -47,7 +45,7 @@
     list.forEach(function (f) {
       var on = String(f.id) === String(keep);
       found = found || on;
-      firmSel.appendChild(opt(f.id, f.name + (f.archived ? " (archived)" : ""), on));
+      firmSel.appendChild(opt(f.id, f.name, on));
     });
     if (!found && keep !== "new") { firmSel.value = ""; }
   }
@@ -61,7 +59,7 @@
       if (groups.length > 1) {
         parent = document.createElement("optgroup"); parent.label = g.name; matterSel.appendChild(parent);
       }
-      g.matters.forEach(function (m) { parent.appendChild(opt(m.id, m.name + (m.archived ? " (archived)" : ""))); });
+      g.matters.forEach(function (m) { parent.appendChild(opt(m.id, m.name)); });
     });
   }
   function fillChoices(sel, list, blank) {
@@ -73,30 +71,34 @@
     sel.value = keep;
     if (sel.value !== keep) { sel.value = ""; }
   }
+  // The memo form shows only once a firm and a matter are picked: a new firm, a new matter in a firm, or an existing matter.
+  function showForm() {
+    var picked = firmSel.value === "new" || (firmSel.value !== "" && !matterSel.disabled && matterSel.value !== "");
+    form.hidden = !picked;
+    if (pickFirst) { pickFirst.hidden = picked; }
+  }
   function showNew() {
+    showForm();
     var nf = firmSel.value === "new";
     if (newFirmBox) { newFirmBox.hidden = !nf; }
     if (newMatterBox) { newMatterBox.hidden = !(nf || (matterSel.value === "new" && !matterSel.disabled)); }
   }
-  function setMatter(id, archived) {
+  function setMatter(id) {
     matterId.value = id || "";
-    if (note) { note.hidden = !archived; }
   }
   function reload(keepFirm, firmChanged) {
     var mine = ++reloadSeq, keepMatter = firmChanged ? "" : matterSel.value;   // a changed firm always starts at "Choose a matter"
     say("Loading...");
-    var url = pickerUrl + "?archived=" + (archivedBox.checked ? "1" : "0") + (keepFirm ? "&firm=" + encodeURIComponent(keepFirm) : "");
+    var url = pickerUrl + (keepFirm ? "?firm=" + encodeURIComponent(keepFirm) : "");
     return getJSON(url).then(function (d) {
       if (mine !== reloadSeq || !d.ok) { if (mine === reloadSeq) { say("Could not load the list. Reload the page."); } return; }
-      archivedBox.checked = !!d.show_archived;   // the server turns it on when the chosen firm is archived
-      if (archivedField) { archivedField.value = d.show_archived ? "1" : ""; }
       fillFirms(d.firms, d.firm_id);
       firmId.value = d.firm_id || "";
       fillMatters(d.groups, !!d.firm_id);
       fillChoices(partnerSel, d.partners || [], "No partner");
       fillChoices(clientSel, d.clients || [], "None");
-      matterSel.value = keepMatter;   // stays chosen when it is still listed (the tick box was changed), else back to "Choose a matter"
-      if (matterSel.value !== keepMatter || !keepMatter) { setMatter("", false); }
+      matterSel.value = keepMatter;   // stays chosen when it is still listed, else back to "Choose a matter"
+      if (matterSel.value !== keepMatter || !keepMatter) { setMatter(""); }
       showNew();
       say("");
     }).catch(function () { if (mine === reloadSeq) { say("Could not load the list. Reload the page."); } });
@@ -149,7 +151,7 @@
       if (mine !== defaultsSeq) { return; }
       if (!d.ok) { say(d.message || "Could not load the defaults."); return; }
       settingsFallback = d.fallback || {}; haveFallback = true;
-      setMatter(d.matter_id, d.archived);
+      setMatter(d.matter_id);
       var kept = applyDefaults(d.fields || {});
       if (window.FeesAdditionalDetails) { window.FeesAdditionalDetails.sync(); }
       say("Defaults loaded." + (kept ? " " + kept + " box" + (kept === 1 ? "" : "es") + " you had filled in " + (kept === 1 ? "was" : "were") + " kept." : ""));
@@ -160,25 +162,21 @@
   function useNewDefaults() { defaultsSeq += 1; if (haveFallback) { applyDefaults({}); } if (window.FeesAdditionalDetails) { window.FeesAdditionalDetails.sync(); } say(""); }
   firmSel.addEventListener("change", function () {
     firmId.value = firmSel.value;
-    if (firmSel.value !== "new") { reload(firmSel.value, true); return; }
+    if (firmSel.value !== "new") { matterSel.value = ""; setMatter(""); showForm(); reload(firmSel.value, true); return; }   // hidden again until a matter is chosen
     reloadSeq += 1;   // drops a list still loading
     fillMatters([], true);
     matterSel.value = "new";
     fillChoices(partnerSel, [], "No partner");
     fillChoices(clientSel, [], "None");
-    setMatter("new", false);
+    setMatter("new");
     showNew();
     useNewDefaults();
   });
-  archivedBox.addEventListener("change", function () {
-    if (archivedField) { archivedField.value = archivedBox.checked ? "1" : ""; }
-    if (firmSel.value !== "new") { reload(firmSel.value); }
-  });
   matterSel.addEventListener("change", function () {
     showNew();
-    if (matterSel.value === "new") { setMatter("new", false); useNewDefaults(); return; }
-    if (!matterSel.value) { setMatter("", false); say(""); return; }
-    setMatter(matterSel.value, false);
+    if (matterSel.value === "new") { setMatter("new"); useNewDefaults(); return; }
+    if (!matterSel.value) { setMatter(""); say(""); return; }
+    setMatter(matterSel.value);
     loadDefaults(matterSel.value);
   });
   showNew();
