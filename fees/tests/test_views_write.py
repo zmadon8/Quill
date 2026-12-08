@@ -154,7 +154,7 @@ class MemoWriteTests(WriteBase):
     def test_no_matter_chosen(self):
         response = self.post("fees_memo_new", self.memo_post(matter_id=""))
         self.assertEqual(response.status_code, 422)
-        self.assertContains(response, "Choose a matter", status_code=422)
+        self.assertContains(response, "Choose a firm and a matter before saving a memo.", status_code=422)
 
     def test_archived_matter_is_refused(self):
         matters.archive_matter(self.profile, self.seed["matter_1"].pk)
