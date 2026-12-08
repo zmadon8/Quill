@@ -10,17 +10,16 @@
 {% if not memo %}
 <form method="get" action="{% url 'fees_memo_new' %}" class="filters memo-picker" id="memo-picker" data-memo-picker{% if picker.autofilled %} data-autofilled-fields="{{ picker.autofilled }}"{% endif %}
       data-picker-url="{% url 'fees_memo_picker' %}" data-defaults-url="{% url 'fees_memo_matter_defaults' %}">
-  <label>Firm <select name="firm" id="mp-firm" data-picker-firm><option value="">Choose a firm</option><option value="new"{% if picker.new_firm %} selected{% endif %}>New Firm</option>{% for f in picker.firms %}<option value="{{ f.pk }}"{% if picker.firm_id == f.pk %} selected{% endif %}>{{ f.name }}{% if f.status == 'archived' %} (archived){% endif %}</option>{% endfor %}</select></label>
-  <label>Matter <select name="matter" id="mp-matter" data-picker-matter{% if not picker.firm_id and not picker.new_firm %} disabled{% endif %}><option value="">{% if picker.firm_id or picker.new_firm %}Choose a matter{% else %}Choose a firm first{% endif %}</option>{% if picker.firm_id or picker.new_firm %}<option value="new"{% if picker.new_matter %} selected{% endif %}>New Matter</option>{% endif %}{% for g in picker.matter_groups %}{% if picker.matter_groups|length > 1 %}<optgroup label="{{ g.name }}">{% endif %}{% for m in g.matters %}<option value="{{ m.pk }}"{% if form.matter_id == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}{% if m.is_archived %} (archived){% endif %}</option>{% endfor %}{% if picker.matter_groups|length > 1 %}</optgroup>{% endif %}{% endfor %}</select></label>
-  <label class="check"><input type="checkbox" name="archived" value="1" data-picker-archived{% if picker.show_archived %} checked{% endif %}> Show archived firms and matters</label>
+  <label>Firm <select name="firm" id="mp-firm" data-picker-firm><option value="">Choose a firm</option><option value="new"{% if picker.new_firm %} selected{% endif %}>New Firm</option>{% for f in picker.firms %}<option value="{{ f.pk }}"{% if picker.firm_id == f.pk %} selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></label>
+  <label>Matter <select name="matter" id="mp-matter" data-picker-matter{% if not picker.firm_id and not picker.new_firm %} disabled{% endif %}><option value="">{% if picker.firm_id or picker.new_firm %}Choose a matter{% else %}Choose a firm first{% endif %}</option>{% if picker.firm_id or picker.new_firm %}<option value="new"{% if picker.new_matter %} selected{% endif %}>New Matter</option>{% endif %}{% for g in picker.matter_groups %}{% if picker.matter_groups|length > 1 %}<optgroup label="{{ g.name }}">{% endif %}{% for m in g.matters %}<option value="{{ m.pk }}"{% if form.matter_id == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}</option>{% endfor %}{% if picker.matter_groups|length > 1 %}</optgroup>{% endif %}{% endfor %}</select></label>
   <noscript><button type="submit">Show matters and load defaults</button></noscript>
   <span class="muted hint" data-picker-status role="status" aria-live="polite"></span>
 </form>
 {% include "fees/_memo_picker_new.html" %}
-<p class="hint muted" data-archived-note{% if not picker.chosen.is_archived %} hidden{% endif %}>This matter is archived. You can save a draft, but a memo can only be saved for an active matter.</p>
+<p class="hint muted" data-pick-first role="status"{% if picker.ready %} hidden{% endif %}>Choose a firm and a matter above to start the memo.</p>
 {% endif %}
 {% include "fees/_form_errors.html" %}
-<form method="post" action="{{ request.path }}" class="memo-form" id="memo-form" data-memo-form
+<form method="post" action="{{ request.path }}" class="memo-form" id="memo-form" data-memo-form{% if picker and not picker.ready %} hidden{% endif %}
       data-totals-url="{% url 'fees_memo_preview_totals' %}"
       data-number-url="{% url 'fees_memo_preview_number' %}"
       data-new="{% if memo %}0{% else %}1{% endif %}"
@@ -29,7 +28,7 @@
   {% csrf_token %}
   {% if based_on %}<input type="hidden" name="based_on" value="{{ based_on }}">{% endif %}
   {% if memo %}<input type="hidden" name="matter_id" value="{{ memo.matter_id }}">
-  {% else %}<input type="hidden" name="matter_id" value="{{ form.matter_id }}" data-matter-id><input type="hidden" name="firm_id" value="{% if picker.new_firm %}new{% else %}{{ picker.firm_id|default:'' }}{% endif %}" data-firm-id><input type="hidden" name="show_archived" value="{% if picker.show_archived %}1{% endif %}" data-archived-field>{% endif %}
+  {% else %}<input type="hidden" name="matter_id" value="{{ form.matter_id }}" data-matter-id><input type="hidden" name="firm_id" value="{% if picker.new_firm %}new{% else %}{{ picker.firm_id|default:'' }}{% endif %}" data-firm-id>{% endif %}
 
   {# Letterhead (from Settings, not editable on the form) #}
   {% if fees_settings.memo_default_name or fees_settings.memo_default_designation or fees_settings.memo_default_address %}
