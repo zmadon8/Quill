@@ -19,9 +19,9 @@ from fees.errors import FeesError
 from fees.exports import tag_reference
 from fees.exports.filenames import DEFAULT_PATTERN, PLACEHOLDERS, memo_export_filename, validate_pattern
 from fees.models import BankAccount, Memo
-from fees.pages import DOCX_TYPE, PDF_TYPE, bytes_response, file_response, json_ok, render_page
+from fees.pages import DOCX_TYPE, PDF_TYPE, XLSX_TYPE, bytes_response, file_response, json_ok, render_page
 from fees.services import settings as settings_service
-from fees.services import fy_options, statistics, word_template
+from fees.services import fy_options, statistics, statistics_excel, word_template
 from fees.services.financial_year import current_financial_year
 from fees.views_statistics import adjustment_rows, ensure_statistics_on, financial_year_param, is_page_post, page_post
 
@@ -359,6 +359,12 @@ def _save_grid(profile, post):
             key, fy, month = match.group(1), match.group(2), int(match.group(3))
             if 1 <= month <= 12:
                 cells.setdefault((fy, month), {})[key] = value
+    return _save_cells(profile, cells)
+
+
+def _save_cells(profile, cells):
+    """Save ``{(financial year, month): {grid key: text}}`` as the grid's Save does: every month is checked first, so a mistake
+    anywhere saves nothing; then only the months that changed are saved, in one transaction. Returns the number saved."""
     wanted = []
     for (fy, month), values in sorted(cells.items()):
         try:
@@ -412,6 +418,53 @@ def statistics_grid(request):
     ensure_statistics_on(config)
     fy = financial_year_param(request.GET)
     return json_ok({"financial_year": fy, "adjustments": statistics.list_adjustments(profile, fy)})
+
+
+def _years_tab(fy):
+    query = {"tab": "years", **({"fy": fy} if _FY_LABEL.match(fy or "") else {})}
+    return reverse("fees_settings") + "?" + urlencode(query) + "#settings-years"
+
+
+@fees_reader
+@handle_fees_errors(fallback="fees_settings")
+@require_safe
+def statistics_grid_download(request):
+    """Edit Statistics of one financial year (``?fy=``) as an Excel sheet."""
+    profile, config = scope.context(request)
+    ensure_statistics_on(config)
+    fy = financial_year_param(request.GET)
+    return file_response(statistics_excel.export_year(profile, fy), XLSX_TYPE)
+
+
+@fees_editor
+@handle_fees_errors(fallback="fees_settings")
+@require_POST
+def statistics_grid_upload(request):
+    """Load one financial year (``fy``) of Edit Statistics from an uploaded Excel sheet (``file``), Editor only.
+
+    The months in the file replace that year's months, checked like the grid's Save (a mistake saves nothing). A column or a
+    month left out of the file keeps what is saved."""
+    profile, config = scope.context(request)
+    fy = request.POST.get("fy") or ""
+    try:
+        ensure_statistics_on(config)
+        fy = financial_year_param(request.POST)
+        upload = request.FILES.get("file")
+        data = upload.read(statistics_excel.MAX_UPLOAD_BYTES + 1) if upload is not None else b""
+        found = statistics_excel.read_year(data, fy)
+        saved = statistics_excel.saved_text(profile, fy)
+        cells = {(fy, month): {**saved.get(month, {}), **values} for month, values in found.items()}
+        count = _save_cells(profile, cells)
+    except FeesError as err:
+        if err.status == 404:
+            raise Http404(err.message) from err
+        messages.error(request, f"Nothing was uploaded. {err.message}")
+    else:
+        if count:
+            messages.success(request, f"Edit Statistics for {fy} uploaded ({count} month{'s' if count != 1 else ''} changed).")
+        else:
+            messages.info(request, f"The file matches what is saved for {fy}: nothing changed.")
+    return redirect(_years_tab(fy))
 
 
 # ---------------------------------------------------------------------------

@@ -123,6 +123,8 @@ ROUTES = {
     "fees_signature_download": (R, ""),
     "fees_filename_preview": (R, "?pattern=Memo+%7Bmemo_no%7D"),
     "fees_settings_statistics_grid": (RW, "?fy=2026-27"),
+    "fees_settings_statistics_download": (R, "?fy=2026-27"),
+    "fees_settings_statistics_upload": (W, ""),
     "fees_prefs": (U, "?key=col-widths:memos"),
     "fees_backup": (E, ""),
     "fees_backup_download": (E, ""),

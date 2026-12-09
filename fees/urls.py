@@ -127,6 +127,8 @@ urlpatterns = [
     path("settings/template/tags/", views_settings.template_tags_download, name="fees_template_tags_download"),
     path("settings/filename-preview/", views_settings.filename_preview, name="fees_filename_preview"),
     path("settings/statistics-grid/", views_settings.statistics_grid, name="fees_settings_statistics_grid"),
+    path("settings/statistics-grid/download/", views_settings.statistics_grid_download, name="fees_settings_statistics_download"),
+    path("settings/statistics-grid/upload/", views_settings.statistics_grid_upload, name="fees_settings_statistics_upload"),
     path("settings/pdf/connect/", views_settings.pdf_connect, name="fees_pdf_connect"),
     path("settings/pdf/callback/", views_settings.pdf_callback, name="fees_pdf_callback"),
     # The same, registered with Microsoft without the final slash (the site's unknown-address rule would otherwise send it Home).
