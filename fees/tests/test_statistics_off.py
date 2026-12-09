@@ -42,6 +42,7 @@ FILE_GETS = (
     ("fees_statistics_export", "?granularity=month&fy=2026-27"),
     ("fees_statistics_annual_export", "?fy=2026-27"),
     ("fees_statistics_tax_summary", "?fy=2026-27"),
+    ("fees_settings_statistics_download", "?fy=2026-27"),
 )
 PAGE_GETS = (
     ("fees_statistics", ""),
