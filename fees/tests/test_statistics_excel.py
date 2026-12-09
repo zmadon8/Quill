@@ -10,7 +10,7 @@ from fees.models import PeriodAdjustment
 from fees.services import statistics_excel
 from fees.tests.test_views_read import SeededViewsBase
 
-HEADINGS = ["Month", "Working days", "Extra appearances", "Extra conferences", "Extra drafts", "Replace appearances",
+HEADINGS = ["Month", "Working days", "Extra appearances", "Extra conferences", "Extra drafts", "Add amount recovered", "Replace appearances",
             "Replace conferences", "Replace drafts", "Replace billed", "Replace received", "Replace received plus tds"]
 
 
@@ -63,8 +63,9 @@ class StatisticsExcelTests(SeededViewsBase):
                                                     "November", "December", "January", "February", "March"])
         april = rows[1]
         self.assertEqual(april[1:5], [20, 1, 0, 0])
-        self.assertEqual(Decimal(str(april[8])), Decimal("1234.5"))
-        self.assertIsNone(april[5])          # no Replace appearances: blank, the worked-out figure
+        self.assertEqual(april[5], 0)        # nothing added to Amount Recovered
+        self.assertEqual(Decimal(str(april[9])), Decimal("1234.5"))
+        self.assertIsNone(april[6])          # no Replace appearances: blank, the worked-out figure
         self.assertEqual(rows[2][1:5], [0, 0, 0, 0])
 
     def test_a_downloaded_year_uploads_back_unchanged(self):
@@ -79,13 +80,14 @@ class StatisticsExcelTests(SeededViewsBase):
         self.assertEqual(before, after)
 
     def test_upload_saves_the_months_in_the_file_and_leaves_the_rest(self):
-        rows = [HEADINGS, ["May", 22, 2, 1, 0, None, None, None, "50,000", None, None], ["jun", 18, None, None, None, 4, None, None, None, None, None]]
+        rows = [HEADINGS, ["May", 22, 2, 1, 0, 7500.5, None, None, None, "50,000", None, None], ["jun", 18, None, None, None, None, 4, None, None, None, None, None]]
         response = self.upload(workbook_bytes(rows))
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response["Location"].endswith("tab=years&fy=2026-27#settings-years"))
         self.assertIn("Edit Statistics for 2026-27 uploaded (2 months changed).", self.said(response))
         may, june, april = self.month(5), self.month(6), self.month(4)
         self.assertEqual((may.working_days, may.extra_appearances, may.extra_conferences, may.ov_billed), (22, 2, 1, Decimal("50000")))
+        self.assertEqual(may.extra_recovered, Decimal("7500.50"))
         self.assertEqual((june.working_days, june.extra_appearances, june.ov_appearances), (18, 0, Decimal("4")))
         self.assertEqual((april.working_days, april.ov_billed), (20, Decimal("1234.50")))   # not in the file: unchanged
 
@@ -101,7 +103,7 @@ class StatisticsExcelTests(SeededViewsBase):
         self.assertEqual((april.extra_appearances, april.ov_billed, april.working_days), (0, None, 20))
 
     def test_a_mistake_anywhere_saves_nothing(self):
-        rows = [HEADINGS, ["May", 22] + [None] * 9, ["June", "lots"] + [None] * 9]
+        rows = [HEADINGS, ["May", 22] + [None] * 10, ["June", "lots"] + [None] * 10]
         response = self.upload(workbook_bytes(rows))
         self.assertEqual(response.status_code, 302)
         self.assertTrue(any("Nothing was uploaded." in m and "June 2026-27" in m for m in self.said(response)))

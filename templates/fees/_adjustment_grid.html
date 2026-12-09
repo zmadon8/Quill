@@ -1,6 +1,6 @@
 {% load fees_money %}
 {# Edit statistics: every financial year, twelve month rows each, in ONE form with one Save (owner round 2026-11). Context: fy (the year open), adjustment_years [{fy, rows, open}], can_edit, money_unit. Fields are named <field>__<year>__<month>. #}
-{% if can_edit %}<p>Working days and extra counts are added to what the memos give. A figure typed under Replace takes the place of the figure worked out for that month; leave it blank to use the worked out figure. Change any months of any years, then press Save once.</p>
+{% if can_edit %}<p>Working days, extra counts and an added amount recovered are added to what the memos and payments give. A figure typed under Replace takes the place of the figure worked out for that month; leave it blank to use the worked out figure. Change any months of any years, then press Save once.</p>
 {% else %}<p>These are the adjustments saved for each year. Only an Editor can change them.</p>{% endif %}
 <div class="adjust-excel filters" role="group" aria-label="Edit Statistics in Excel">
   <form method="get" action="{% url 'fees_settings_statistics_download' %}" class="inline">{% include "fees/_fy_select.html" with name="fy" label="Excel for year" options=fy_options selected=fy %} <button type="submit" class="secondary">Download Excel</button></form>
@@ -17,7 +17,7 @@
   <thead><tr><th scope="col">Month</th>{% with first=y.rows.0 %}{% for c in first.counts %}<th scope="col" class="money">{{ c.label }}</th>{% endfor %}{% for o in first.overrides %}<th scope="col" class="money">Replace {{ o.label|lower }}</th>{% endfor %}{% endwith %}</tr></thead>
   <tbody>{% for r in y.rows %}<tr>
     <th scope="row">{{ r.name }}</th>
-    {% for c in r.counts %}<td class="money">{% if can_edit %}<input type="text" inputmode="numeric" name="{{ c.key }}__{{ y.fy }}__{{ r.month }}" value="{{ c.value }}" size="5" aria-label="{{ c.label }}, {{ r.name }} {{ y.fy }}">{% else %}{{ c.value }}{% endif %}</td>{% endfor %}
+    {% for c in r.counts %}<td class="money">{% if can_edit %}<input type="text" inputmode="{% if c.money %}decimal{% else %}numeric{% endif %}" name="{{ c.key }}__{{ y.fy }}__{{ r.month }}" value="{{ c.value }}" size="{% if c.money %}8{% else %}5{% endif %}" aria-label="{{ c.label }}, {{ r.name }} {{ y.fy }}">{% elif c.money %}{{ c.value|default:0|fees_money:money_unit }}{% else %}{{ c.value }}{% endif %}</td>{% endfor %}
     {% for o in r.overrides %}<td class="money">{% if can_edit %}<input type="text" inputmode="decimal" name="{{ o.key }}__{{ y.fy }}__{{ r.month }}" value="{{ o.value|default_if_none:'' }}" size="8" aria-label="Replace {{ o.label|lower }}, {{ r.name }} {{ y.fy }}">{% else %}{% if o.value is None %}Worked out{% else %}{{ o.value|fees_money:money_unit }}{% endif %}{% endif %}</td>{% endfor %}
   </tr>{% endfor %}</tbody>
 </table>

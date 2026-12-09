@@ -57,6 +57,8 @@ __all__ = [
     "WEB_CLIENTS_HEADERS",
     "WEB_MATTER_CLIENTS_SHEET",
     "WEB_MATTER_CLIENTS_HEADERS",
+    "WEB_PERIOD_EXTRAS_SHEET",
+    "WEB_PERIOD_EXTRAS_HEADERS",
     "SETTINGS_COLUMNS",
     "ELECTRON_ONLY_DEFAULTS",
     "NOT_NULL_DEFAULTS",
@@ -210,6 +212,11 @@ WEB_CLIENTS_SHEET = "WebClients"
 WEB_CLIENTS_HEADERS = ["id", "name", "firm_id", "created_at"]
 WEB_MATTER_CLIENTS_SHEET = "WebMatterClients"
 WEB_MATTER_CLIENTS_HEADERS = ["matter_id", "client_id"]
+
+#: Edit Statistics figures the desktop PeriodAdjustments sheet has no column for (D258): the amount added to Amount Recovered,
+#: one row per month that has one. An older file without the sheet restores every month with nothing added.
+WEB_PERIOD_EXTRAS_SHEET = "WebPeriodExtras"
+WEB_PERIOD_EXTRAS_HEADERS = ["financial_year", "month", "extra_recovered"]
 
 #: The five memo text defaults (R-SET-7) carried by ``WebSettings``.
 MEMO_TEXT_DEFAULT_KEYS = [
@@ -561,6 +568,14 @@ def export_workbook(profile):
     write_rows(links_sheet, WEB_MATTER_CLIENTS_HEADERS, (
         [pk, client_id]
         for pk, client_id in Matter.objects.filter(profile=profile, client__isnull=False).order_by("pk").values_list("pk", "client_id")
+        .iterator(chunk_size=_CHUNK)
+    ))
+
+    extras_sheet = workbook.create_sheet(WEB_PERIOD_EXTRAS_SHEET)
+    write_rows(extras_sheet, WEB_PERIOD_EXTRAS_HEADERS, (
+        [fy, month, _money(amount)]
+        for fy, month, amount in PeriodAdjustment.objects.filter(profile=profile).exclude(extra_recovered=0)
+        .order_by("financial_year", "month").values_list("financial_year", "month", "extra_recovered")
         .iterator(chunk_size=_CHUNK)
     ))
 

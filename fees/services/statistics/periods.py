@@ -409,6 +409,7 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
         extra_app = (adj.extra_appearances if adj else 0) or 0
         extra_conf = (adj.extra_conferences if adj else 0) or 0
         extra_draft = (adj.extra_drafts if adj else 0) or 0
+        extra_recovered = (adj.extra_recovered if adj else _ZERO) or _ZERO
         period = {
             "key": key,
             "label": MONTH_NAMES[month - 1],
@@ -448,7 +449,8 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
                 adj.ov_received_plus_tds if adj else None,
                 "amount_received_plus_tds",
             ),
-            "amount_recovered": a["amount_recovered"],
+            "amount_recovered": round2(a["amount_recovered"] + extra_recovered),   # plus the amount added in Edit Statistics (D258)
+            "extra_recovered": extra_recovered,
             # The ENTERED working days are reported; rates use the effective ones.
             "working_days": entered,
             "working_days_entered": entered,
@@ -487,6 +489,7 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
             "extra_appearances": s("extra_appearances"),
             "extra_conferences": s("extra_conferences"),
             "extra_drafts": s("extra_drafts"),
+            "extra_recovered": round2(s("extra_recovered")),
             "amount_billed": round2(s("amount_billed")),
             "amount_received": round2(s("amount_received")),
             "amount_received_plus_tds": round2(s("amount_received_plus_tds")),

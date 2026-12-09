@@ -67,7 +67,9 @@ COL_DIMS = (
     ("financialYear", "Financial Year"),
     ("calendarMonth", "Calendar Month"),
 )
-_ADJUSTMENT_COUNTS = ("working_days", "extra_appearances", "extra_conferences", "extra_drafts")
+_ADJUSTMENT_COUNTS = ("working_days", "extra_appearances", "extra_conferences", "extra_drafts", "extra_recovered")
+#: Added figures that are money (a decimal box, shown as money), with their own column name.
+_ADJUSTMENT_MONEY_ADDS = {"extra_recovered": "Add amount recovered"}
 _ADJUSTMENT_OVERRIDES = (
     "override_appearances", "override_conferences", "override_drafts",
     "override_billed", "override_received", "override_received_plus_tds",
@@ -193,6 +195,15 @@ def _shown(key, value):
     return value
 
 
+def _added(key, value):
+    """An added figure as the grid shows it: the added amount recovered without ".00" when whole, blank when 0 (0 is the default)."""
+    if key in _ADJUSTMENT_MONEY_ADDS:
+        if not value:
+            return ""
+        return int(value) if value == value.to_integral_value() else value
+    return value
+
+
 def adjustment_rows(profile, fy, saved=None):
     """Twelve month rows in financial-year order, each with the saved adjustment values (blank when none).
 
@@ -207,7 +218,8 @@ def adjustment_rows(profile, fy, saved=None):
                 "month": month,
                 "name": MONTH_NAMES[month - 1],
                 "counts": [
-                    {"key": key, "label": key.replace("_", " ").capitalize(), "value": row.get(key, 0)}
+                    {"key": key, "label": _ADJUSTMENT_MONEY_ADDS.get(key) or key.replace("_", " ").capitalize(),
+                     "value": _added(key, row.get(key, 0)), "money": key in _ADJUSTMENT_MONEY_ADDS}
                     for key in _ADJUSTMENT_COUNTS
                 ],
                 "overrides": [

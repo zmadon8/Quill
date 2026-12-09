@@ -2,7 +2,7 @@
 back for upload (D257).
 
 The sheet has the same columns as the grid in Settings > Start Years & Statistics: Month, then the figures added to what the memos
-give (Working days, Extra appearances, Extra conferences, Extra drafts), then the Replace figures. One row per month, April to
+give (Working days, Extra appearances, Extra conferences, Extra drafts, Add amount recovered), then the Replace figures. One row per month, April to
 March. Reading a sheet only turns it into ``{month: {grid key: text}}``; the caller checks the figures and saves them the same
 way as the grid's Save, so a blank count means 0 and a blank Replace means "use the worked-out figure".
 """
@@ -29,6 +29,7 @@ COUNT_COLUMNS = (
     ("extra_appearances", "Extra appearances"),
     ("extra_conferences", "Extra conferences"),
     ("extra_drafts", "Extra drafts"),
+    ("extra_recovered", "Add amount recovered"),
 )
 OVERRIDE_COLUMNS = (
     ("override_appearances", "Replace appearances"),
@@ -39,7 +40,7 @@ OVERRIDE_COLUMNS = (
     ("override_received_plus_tds", "Replace received plus tds"),
 )
 COLUMNS = COUNT_COLUMNS + OVERRIDE_COLUMNS
-_MONEY_KEYS = frozenset(("override_billed", "override_received", "override_received_plus_tds"))
+_MONEY_KEYS = frozenset(("extra_recovered", "override_billed", "override_received", "override_received_plus_tds"))
 _WHOLE_KEYS = frozenset(("override_appearances", "override_conferences", "override_drafts"))
 _FY_TITLE = re.compile(r"^\d{4}-\d{2}$")
 
@@ -88,7 +89,8 @@ def export_year(profile, financial_year):
         row = saved.get(month) or {}
         values = [MONTH_NAMES[month - 1]]
         for key, _label in COUNT_COLUMNS:
-            values.append(row.get(key, 0))
+            value = row.get(key, 0)
+            values.append(Money(value) if key in _MONEY_KEYS else value)
         for key, _label in OVERRIDE_COLUMNS:
             value = _shown(key, row.get(key))
             values.append(Money(value) if key in _MONEY_KEYS and value is not None else value)
