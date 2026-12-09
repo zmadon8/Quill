@@ -2,6 +2,7 @@
 file-name preview and the statistics grid."""
 import datetime
 import re
+from decimal import Decimal
 from types import SimpleNamespace
 from urllib.parse import urlencode
 
@@ -304,6 +305,7 @@ def _parse_adjustment(post, fy, month):
         "extra_appearances": forms.parse_int(post.get("extra_appearances"), "Extra appearances"),
         "extra_conferences": forms.parse_int(post.get("extra_conferences"), "Extra conferences"),
         "extra_drafts": forms.parse_int(post.get("extra_drafts"), "Extra drafts"),
+        "extra_recovered": forms.parse_decimal(post.get("extra_recovered"), "Add amount recovered") or Decimal("0"),
     }
     for key in ("override_appearances", "override_conferences", "override_drafts"):
         label = "Replace " + key[len("override_"):]
@@ -325,10 +327,10 @@ def _save_adjustment(profile, post):
 
 _FY_LABEL = re.compile(r"^\d{4}-\d{2}$")
 #: A field of the whole Edit Statistics grid: ``<field>__<financial year>__<month>``, e.g. ``working_days__2026-27__4``.
-_GRID_FIELD = re.compile(r"^(working_days|extra_appearances|extra_conferences|extra_drafts|override_appearances|"
+_GRID_FIELD = re.compile(r"^(working_days|extra_appearances|extra_conferences|extra_drafts|extra_recovered|override_appearances|"
                          r"override_conferences|override_drafts|override_billed|override_received|"
                          r"override_received_plus_tds)__(\d{4}-\d{2})__(\d{1,2})$")
-_ADJUSTMENT_KEYS = ("working_days", "extra_appearances", "extra_conferences", "extra_drafts", "override_appearances",
+_ADJUSTMENT_KEYS = ("working_days", "extra_appearances", "extra_conferences", "extra_drafts", "extra_recovered", "override_appearances",
                     "override_conferences", "override_drafts", "override_billed", "override_received",
                     "override_received_plus_tds")
 _MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",

@@ -77,6 +77,7 @@ from fees.services.excel_backup import (
     WEB_CLIENTS_SHEET,
     WEB_MATTER_CLIENTS_SHEET,
     WEB_MEMO_FLAGS_SHEET,
+    WEB_PERIOD_EXTRAS_SHEET,
     LEGACY_WEB_SETTINGS_KEYS,
     WEB_LIST_KEYS,
     WEB_SETTINGS_KEYS,
@@ -938,6 +939,17 @@ def _load(profile, workbook):
             ),
         )
     loader.flush()
+    # The amount added to Amount Recovered (web-only sheet, D258): absent in an older or desktop file.
+    for number, v in _read_sheet(workbook, WEB_PERIOD_EXTRAS_SHEET, ["financial_year", "month", "extra_recovered"], ["financial_year", "month"]):
+        fy = _text(v["financial_year"]).strip()
+        month = _int(v["month"], WEB_PERIOD_EXTRAS_SHEET, number, "month")
+        if not 1 <= month <= 12:
+            raise _fail(f'Sheet "{WEB_PERIOD_EXTRAS_SHEET}" row {number}: month must be from 1 to 12')
+        amount = _dec(v["extra_recovered"], WEB_PERIOD_EXTRAS_SHEET, number, "extra_recovered")
+        if amount:
+            PeriodAdjustment.objects.update_or_create(
+                profile=profile, financial_year=fy, month=month, defaults={"extra_recovered": amount}
+            )
     n_adjustments = loader.count
 
     # Saved views

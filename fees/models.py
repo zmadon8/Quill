@@ -10,6 +10,8 @@ works on both PostgreSQL and SQLite. The vestigial desktop columns ``matters.is_
 This module is Phase 1 schema only: there are no services or views here yet, and it does not import
 from ``diary`` (R-SC-3).
 """
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -500,6 +502,8 @@ class PeriodAdjustment(models.Model):
     extra_appearances = models.IntegerField(default=0)
     extra_conferences = models.IntegerField(default=0)
     extra_drafts = models.IntegerField(default=0)
+    # An amount added to Amount Recovered for the month (Edit Statistics, "Add amount recovered"; D258).
+    extra_recovered = money(default=Decimal("0"))
     ov_appearances = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     ov_conferences = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     ov_drafts = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)

@@ -45,6 +45,7 @@ def _to_dto(row):
         "extra_appearances": row.extra_appearances,
         "extra_conferences": row.extra_conferences,
         "extra_drafts": row.extra_drafts,
+        "extra_recovered": row.extra_recovered,
         "override_appearances": row.ov_appearances,
         "override_conferences": row.ov_conferences,
         "override_drafts": row.ov_drafts,
@@ -82,6 +83,7 @@ def save_adjustment(profile, adjustment):
         "extra_appearances": adjustment.get("extra_appearances", 0) or 0,
         "extra_conferences": adjustment.get("extra_conferences", 0) or 0,
         "extra_drafts": adjustment.get("extra_drafts", 0) or 0,
+        "extra_recovered": adjustment.get("extra_recovered", 0) or 0,
     }
     for dto_key, field in _OVERRIDE_FIELDS.items():
         # A missing key and an explicit None both mean "no override" (store NULL).
