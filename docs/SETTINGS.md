@@ -252,7 +252,6 @@ Per browser and device, never on the server, never shared. Clearing site data re
 | `quill.fees.widths.<id>` | Fee Register column widths, a fallback copy if saving to the server fails | Drag a column edge | This browser |
 | `quill.fees.hide.<key>` | Fee Register hidden columns | Columns menu above a table | This browser |
 | `quill.panelwidth` | Width of the Contents side panel | Drag the panel edge | This browser |
-| `quill.toc.<key>` | Which parts of the Contents are open | Click in the Contents | This browser |
 | `quill.nav` | The page history behind the Back and Forward buttons (up to 50 pages) | Automatic | This browser |
 | `quill.search.toggles`, `quill.search.group`, `quill.search.history.*` | Search ticks (History, Group by Subject, Citations, Flags, Headers) and recent searches | Search page | This browser |
 | `quill.places`, `quill.keep` | Page position kept while a page reloads (expires after 10 minutes) | Automatic | This browser |

@@ -229,11 +229,10 @@
   });
 
   // Contents list: expand/collapse each Topic, plus Expand all / Collapse all.
-  // Without JavaScript everything stays open. Choices are remembered per Subject in this browser.
+  // Without JavaScript everything stays open. Every page opens collapsed except the path to the current entry: choices made by
+  // clicking are NOT remembered (D259), and the choices an older version saved in this browser are removed.
   document.querySelectorAll("[data-toc]").forEach(function (box) {
-    var storeKey = "quill.toc." + box.dataset.tocKey;
-    var saved = {};
-    try { saved = JSON.parse(window.localStorage.getItem(storeKey)) || {}; } catch (err) { saved = {}; }
+    try { window.localStorage.removeItem("quill.toc." + box.dataset.tocKey); } catch (err) { /* private mode */ }
     var nodes = Array.prototype.slice.call(box.querySelectorAll("[data-toc-node]"));
 
     function setOpen(node, open) {
@@ -243,35 +242,21 @@
       node.classList.toggle("collapsed", !open);
       if (sub) { sub.hidden = !open; }
     }
-    function save() {
-      var state = {};
-      nodes.forEach(function (n) { state[n.dataset.tocNode] = !n.classList.contains("collapsed"); });
-      try { window.localStorage.setItem(storeKey, JSON.stringify(state)); } catch (err) { /* private mode */ }
-    }
     nodes.forEach(function (node) {
-      var id = node.dataset.tocNode;
       var open;
       var hashNow = window.location.hash.replace(/^#/, "");
       if (node.hasAttribute("data-toc-current")) { open = true; }
       else if (hashNow && node.querySelector('[data-anchor="' + cssEscape(hashNow) + '"]')) { open = true; }
-      else if (Object.prototype.hasOwnProperty.call(saved, id)) { open = !!saved[id]; }
       else { open = false; }
       setOpen(node, open);
       node.querySelector("[data-toc-toggle]").addEventListener("click", function () {
         setOpen(node, node.classList.contains("collapsed"));
-        save();
       });
     });
     var expand = document.querySelector("[data-toc-expand-all]");
     var collapse = document.querySelector("[data-toc-collapse-all]");
-    if (expand) { expand.addEventListener("click", function () { nodes.forEach(function (n) { setOpen(n, true); }); save(); }); }
-    // Collapse all returns to the default view and forgets this Subject's saved choices.
-    if (collapse) {
-      collapse.addEventListener("click", function () {
-        nodes.forEach(function (n) { setOpen(n, false); });
-        try { window.localStorage.removeItem(storeKey); } catch (err) { /* private mode */ }
-      });
-    }
+    if (expand) { expand.addEventListener("click", function () { nodes.forEach(function (n) { setOpen(n, true); }); }); }
+    if (collapse) { collapse.addEventListener("click", function () { nodes.forEach(function (n) { setOpen(n, false); }); }); }
     // Keep the current entry in view inside the panel's own scrollbar (the page is not scrolled).
     var scroller = box.closest(".panel-scroll") || box.closest(".contents-panel");
     var hashId = window.location.hash.replace(/^#/, "");
