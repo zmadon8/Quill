@@ -21,7 +21,7 @@ import re
 from collections.abc import Mapping
 
 from fees.services.fees_in_words import fees_in_words
-from fees.services.money import format_currency, format_date
+from fees.services.money import format_currency, format_date_unpadded
 
 #: Section flag, long name to short alias (``FLAG_ALIASES`` in ``templateTags.mjs``).
 FLAG_ALIASES = {
@@ -84,7 +84,7 @@ LINE_TAGS = (
 #: every tag the map accepts is covered here (by its long name, or by the name itself when it has
 #: no long name), so this table cannot drift from the map. The examples are made up.
 TAG_DOCS = {
-    "LINE_1_DATE": ("Memo date, written dd.mm.yyyy", "02.10.2026"),
+    "LINE_1_DATE": ("Memo date, written d.m.yyyy (no leading zeros)", "2.10.2026"),
     "LINE_2_MEMO_NUMBER": ("Memo number", "14 of 2026-27"),
     "LINE_5_ADDRESSEE_1": ("Addressee, first line", "M/s Example & Co"),
     "LINE_6_ADDRESSEE_2": ("Addressee, second line (blank if not used)", "Mumbai"),
@@ -229,7 +229,7 @@ def _base_map(memo):
     client = memo.get("client_position") or ""
     total = memo.get("total_fees") or 0
     return {
-        "LINE_1_DATE": format_date(memo["date"]) if memo.get("date") else "",
+        "LINE_1_DATE": format_date_unpadded(memo["date"]) if memo.get("date") else "",
         "LINE_2_MEMO_NUMBER": _text(memo.get("memo_number")),
         "LINE_5_ADDRESSEE_1": _text(memo.get("addressee_line1")),
         "LINE_6_ADDRESSEE_2": _text(memo.get("addressee_line2")),

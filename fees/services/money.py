@@ -30,6 +30,7 @@ __all__ = [
     "round2",
     "format_currency",
     "format_date",
+    "format_date_unpadded",
     "format_money",
     "DEFAULT_SUFFIX_THOUSANDS",
     "DEFAULT_SUFFIX_LAC",
@@ -100,6 +101,12 @@ def format_date(d) -> str:
     text = str(d)
     year, month, day = text[:10].split("-")
     return f"{int(day):02d}.{int(month):02d}.{int(year):04d}"
+
+
+def format_date_unpadded(d) -> str:
+    """Like ``format_date`` but without leading zeros (D.M.YYYY: 1 July 2026 is ``1.7.2026``), for the date on a Word / PDF memo (D260)."""
+    day, month, year = format_date(d).split(".")
+    return f"{int(day)}.{int(month)}.{year}"
 
 
 def _trim_decimals(value: Decimal) -> str:
