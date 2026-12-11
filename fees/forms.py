@@ -82,8 +82,8 @@ def apply_matter_defaults(form, matter):
         value = getattr(matter, name, "")
         if value:
             form[name] = _text(value)
-    if matter.addressee_use_firm_name:
-        form["addressee_line1"] = matter.firm.name
+    if matter.addressee_use_firm_name or not (matter.addressee_line1 or "").strip():
+        form["addressee_line1"] = matter.firm.name   # a matter with no Addressee line 1 starts the memo with its firm's name (D261)
     return form
 
 

@@ -159,7 +159,22 @@
   }
 
   if (picker.getAttribute("data-autofilled-fields")) { markAutofilled(picker.getAttribute("data-autofilled-fields")); }
-  function useNewDefaults() { defaultsSeq += 1; if (haveFallback) { applyDefaults({}); } if (window.FeesAdditionalDetails) { window.FeesAdditionalDetails.sync(); } say(""); }
+  // New Firm / New Matter: Addressee line 1 starts as the firm's name (the typed New firm name, or the chosen firm), unless you typed
+  // your own (D261). Like the other defaults it is replaced only while it still holds what was filled in for you.
+  var newFirmName = document.querySelector("[data-new-firm-name]");
+  function firmAddressee() {
+    var box = form.elements.addressee_line1;
+    if (!box) { return; }
+    var opt = firmSel.options[firmSel.selectedIndex];
+    var name = firmSel.value === "new" ? (newFirmName ? newFirmName.value.trim() : "") : (firmSel.value && opt ? opt.textContent : "");
+    var last = box.getAttribute("data-autofilled");
+    if (box.value.trim() === "" || (last !== null && box.value === last)) {
+      box.value = name;
+      if (name) { box.setAttribute("data-autofilled", name); } else { box.removeAttribute("data-autofilled"); }
+    }
+  }
+  if (newFirmName) { newFirmName.addEventListener("input", function () { if (firmSel.value === "new") { firmAddressee(); } }); }
+  function useNewDefaults() { defaultsSeq += 1; if (haveFallback) { applyDefaults({}); } firmAddressee(); if (window.FeesAdditionalDetails) { window.FeesAdditionalDetails.sync(); } say(""); }
   firmSel.addEventListener("change", function () {
     firmId.value = firmSel.value;
     if (firmSel.value !== "new") { matterSel.value = ""; setMatter(""); showForm(); reload(firmSel.value, true); return; }   // hidden again until a matter is chosen
