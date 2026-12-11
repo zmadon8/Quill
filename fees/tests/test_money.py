@@ -81,6 +81,14 @@ class FormatDateTests(SimpleTestCase):
         self.assertEqual(format_date(datetime.date(2026, 7, 5)), "05.07.2026")
         self.assertEqual(format_date(datetime.datetime(2026, 12, 31, 23, 59)), "31.12.2026")
 
+    def test_format_date_unpadded_drops_leading_zeros(self):
+        from fees.services.money import format_date_unpadded
+
+        self.assertEqual(format_date_unpadded(datetime.date(2026, 7, 1)), "1.7.2026")
+        self.assertEqual(format_date_unpadded("2026-07-05"), "5.7.2026")
+        self.assertEqual(format_date_unpadded(datetime.date(2026, 12, 31)), "31.12.2026")
+        self.assertEqual(format_date_unpadded(datetime.date(2026, 10, 2)), "2.10.2026")
+
 
 class WholeNumberDisplayTests(SimpleTestCase):
     """Item 2.11: whole numbers show without ``.00`` (rounding is unchanged); exports are not touched."""
