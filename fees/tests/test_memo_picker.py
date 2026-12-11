@@ -378,3 +378,57 @@ class NewFirmAndMatterTests(PickerBase):
         self.assertIn("Second Group", [p["name"] for p in out["partners"]])
         self.assertIsInstance(out["clients"], list)
         self.assertEqual(self.picker_json()["partners"], [])
+
+
+class FirmNameAddresseeTests(PickerBase):
+    """D261: a new memo is addressed to the firm when nothing else is set."""
+
+    def addressee(self, text):
+        return text.split('name="addressee_line1" value="')[1].split('"')[0]
+
+    def test_a_matter_with_a_blank_addressee_starts_the_memo_with_the_firm_name(self):
+        Matter.objects.filter(pk=self.m2.pk).update(addressee_line1="")
+        self.assertEqual(self.addressee(self.page("?matter=%d" % self.m2.pk)), "Alpha &amp; Co")
+        out = self.client.get(reverse("fees_memo_matter_defaults"), {"matter": self.m2.pk}).json()
+        self.assertEqual(out["fields"]["addressee_line1"], "Alpha & Co")
+
+    def test_a_matters_own_addressee_still_wins(self):
+        self.assertEqual(self.addressee(self.page("?matter=%d" % self.m1.pk)), "To Alpha")
+
+    def test_without_javascript_a_new_matter_in_a_firm_starts_with_the_firm_name(self):
+        self.assertEqual(self.addressee(self.page("?firm=%d&matter=new" % self.firm_a.pk)), "Alpha &amp; Co")
+
+    def new_post(self, **over):
+        data = {"firm_id": "new", "matter_id": "new", "new_firm_name": "Fresh Firm", "date": "2026-08-10", "addressee_line1": "",
+                "plaintiff_name": "Asha", "defendant_name": "State", "num_appearances": "1", "fees_per_appearance": "1000", "action": "save"}
+        data.update(over)
+        return data
+
+    def test_a_blank_addressee_with_a_new_firm_becomes_the_firm_name_on_the_memo_and_the_matter(self):
+        self.assertEqual(self.post("fees_memo_new", self.new_post()).status_code, 302)
+        memo = Memo.objects.order_by("-pk").first()
+        self.assertEqual(memo.addressee_line1, "Fresh Firm")
+        self.assertEqual(Matter.objects.get(pk=memo.matter_id).addressee_line1, "Fresh Firm")
+
+    def test_a_blank_addressee_with_a_new_matter_in_a_firm_becomes_that_firm_name(self):
+        self.post("fees_memo_new", self.new_post(firm_id=str(self.firm_a.pk), new_firm_name="", new_matter_name="Another One"))
+        memo = Memo.objects.order_by("-pk").first()
+        self.assertEqual((memo.addressee_line1, Matter.objects.get(pk=memo.matter_id).addressee_line1), ("Alpha & Co", "Alpha & Co"))
+
+    def test_a_typed_addressee_is_kept(self):
+        self.post("fees_memo_new", self.new_post(addressee_line1="The Registrar"))
+        self.assertEqual(Memo.objects.order_by("-pk").first().addressee_line1, "The Registrar")
+
+
+class BlankAddresseeMigrationTests(PickerBase):
+    def test_the_migration_fills_only_blank_addressees(self):
+        import importlib
+
+        from django.apps import apps
+
+        Matter.objects.filter(pk=self.m2.pk).update(addressee_line1="  ")
+        module = importlib.import_module("fees.migrations.0033_blank_addressee_takes_firm_name")
+        module.firm_name_into_blank_line1(apps, None)
+        self.assertEqual(Matter.objects.get(pk=self.m2.pk).addressee_line1, "Alpha & Co")
+        self.assertEqual(Matter.objects.get(pk=self.m1.pk).addressee_line1, "To Alpha")
+

@@ -268,7 +268,8 @@ def _create(request, based_on=None):
         with transaction.atomic():   # a new firm and matter are kept only together with the memo
             if new_matter:
                 if new_firm:
-                    firm_id = firms_service.create_firm(profile, request.POST.get("new_firm_name", "")).pk
+                    firm = firms_service.create_firm(profile, request.POST.get("new_firm_name", ""))
+                    firm_id = firm.pk
                 else:
                     firm = firms_service.list_firms(profile).filter(pk=int(firm_raw) if firm_raw.isdigit() else -1).first()
                     if firm is None:
@@ -276,6 +277,8 @@ def _create(request, based_on=None):
                     if firm.status == "archived":
                         raise FeesError("INVALID_MEMO", "A new matter cannot be added to an archived firm.")
                     firm_id = firm.pk
+                if not (data.get("addressee_line1") or "").strip():
+                    data["addressee_line1"] = firm.name   # left blank: the memo and the new matter are addressed to the firm (D261)
                 try:
                     data["matter_id"] = _new_matter(profile, request.POST, data, firm_id).pk
                 except FeesError as err:
@@ -304,6 +307,10 @@ def memo_new(request):
     firm_id = request.GET.get("firm", "").strip()
     if firm_id == NEW or matter_id == NEW:
         form["matter_id"] = NEW   # no JavaScript: the picker's button asked for a new firm and / or a new matter
+        if firm_id.isdigit():
+            firm = firms_service.list_firms(profile).filter(pk=int(firm_id)).first()
+            if firm is not None:
+                form["addressee_line1"] = firm.name   # a new matter in this firm starts addressed to the firm (D261)
     elif matter_id.isdigit():
         matter = matters.get_matter(profile, int(matter_id))
         if matter.is_archived:
