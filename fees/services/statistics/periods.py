@@ -300,7 +300,7 @@ def month_working_days(profile, financial_year=None, now=None, entered=None, tod
     if entered is None:
         entered = _entered_working_days(profile)
     if today_counts is None:
-        today_counts = _today_counts(profile)
+        today_counts = _today_counts(profile) if any(dates is not None for _wd, dates in entered.values()) else True
     start = int(fy[:4])
     out = []
     for month in FY_MONTH_ORDER:
@@ -328,7 +328,7 @@ def working_days_completed(profile, now=None) -> dict:
     """
     now = _as_day(now)
     entered = _entered_working_days(profile)
-    today_counts = _today_counts(profile)
+    today_counts = _today_counts(profile) if any(dates is not None for _wd, dates in entered.values()) else True
     months = month_working_days(profile, derive_financial_year(now), now, entered, today_counts)
 
     # The last-30-days window: each month it touches gives its entered working days pro-rated by the share of that month's
@@ -400,7 +400,8 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
     cur_day = now.day
 
     acc, adj_rows = _build_accumulators(profile, now)
-    today_counts = _today_counts(profile)
+    # Read only when a month has ticked days, so the usual case stays at the same number of queries.
+    today_counts = _today_counts(profile) if any(r.working_dates is not None for r in adj_rows) else True
     adj_by_key = {
         f"{r.financial_year}-{_pad2(r.month)}": r for r in adj_rows
     }

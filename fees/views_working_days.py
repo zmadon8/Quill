@@ -17,8 +17,8 @@ from fees.services import fy_options
 from fees.services import settings as settings_service
 from fees.services.financial_year import current_financial_year
 from fees.services.statistics.adjustments import list_working_days, save_working_days
-from fees.services.statistics.periods import FY_MONTH_ORDER, MONTH_NAMES, ticked_elapsed
-from fees.views_statistics import ensure_statistics_on, financial_year_param
+from fees.services.statistics.periods import FY_MONTH_ORDER, ticked_elapsed
+from fees.views_statistics import MONTH_NAMES, ensure_statistics_on, financial_year_param
 
 #: Monday first, as the calendar grid is laid out.
 WEEKDAY_LABELS = (("Mon", "Monday"), ("Tue", "Tuesday"), ("Wed", "Wednesday"), ("Thu", "Thursday"), ("Fri", "Friday"),
