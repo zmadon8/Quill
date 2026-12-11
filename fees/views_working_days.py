@@ -95,6 +95,12 @@ def _posted_months(post, fy, saved):
     return changed
 
 
+def next_financial_year(today=None):
+    """The financial year after the current one (on 11 December 2026: 2027-28), so its working days can be set ahead (D263)."""
+    start = int(current_financial_year(today)[:4]) + 1
+    return f"{start}-{(start + 1) % 100:02d}"
+
+
 def _page_url(fy):
     return reverse("fees_working_days") + "?" + urlencode({"fy": fy})
 
@@ -122,12 +128,15 @@ def working_days(request):
     fy = financial_year_param(request.GET)
     settings = settings_service.get_settings(profile)
     today = datetime.date.today()
+    upcoming = next_financial_year(today)
     return render_page(
         request,
         "fees/working_days.html",
         {
             "fy": fy,
-            "fy_options": fy_options.financial_year_options(profile, settings["initial_financial_year"], fy),
+            # The next financial year is always offered, so its working days can be entered before it starts (D263).
+            "fy_options": fy_options.financial_year_options(profile, settings["initial_financial_year"], [fy, upcoming]),
+            "next_fy": upcoming,
             "months": _months(fy, list_working_days(profile, fy), today, settings["working_today_elapsed"]),
             "weekdays": WEEKDAY_LABELS,
             "today_counts": settings["working_today_elapsed"],

@@ -6,7 +6,8 @@
 {# Working Days (D262): each month of a financial year either has a typed number of working days or its working days ticked on a calendar. Context: fy, fy_options, months, weekdays, today_counts, can_edit. #}
 <h1>Working Days</h1>
 <p><a href="{% url 'fees_dashboard' %}#working-days">Back to the Dashboard</a></p>
-<form method="get" action="{% url 'fees_working_days' %}" class="filters">{% include "fees/_fy_select.html" with name="fy" label="Financial Year" options=fy_options selected=fy autosubmit=True %} <noscript><button type="submit">Show</button></noscript></form>
+<form method="get" action="{% url 'fees_working_days' %}" class="filters">{% include "fees/_fy_select.html" with name="fy" label="Financial Year" options=fy_options selected=fy autosubmit=True %} <noscript><button type="submit">Show</button></noscript>{% if fy != next_fy %} <a class="button secondary" href="{% url 'fees_working_days' %}?fy={{ next_fy }}">Next financial year ({{ next_fy }})</a>{% endif %}</form>
+{% if fy == next_fy %}<p class="hint">This is next financial year. The working days you set now are used from 1 April, when the year starts: until then its months are in the future and count no days gone by.</p>{% endif %}
 <p class="setting-help">For each month, type the number of working days, or choose Calendar and tick the days you work. With a number, the days gone by in the current month are worked out from the share of the month that has passed. With ticked days, the ticked days up to today are counted exactly{% if today_counts %} (today counts as elapsed){% else %} (today does not count as elapsed){% endif %}; the switch is at the bottom of the Dashboard.</p>
 {% if not can_edit %}<p class="muted">You can read this page but not change it.</p>{% endif %}
 <form method="post" action="{% url 'fees_working_days' %}" class="fees-form working-days-form">{% csrf_token %}<input type="hidden" name="fy" value="{{ fy }}">

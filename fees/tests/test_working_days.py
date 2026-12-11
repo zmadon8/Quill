@@ -172,3 +172,23 @@ class WorkingDaysPageTests(SeededViewsBase):
         excel_restore.restore_workbook(self.profile, io.BytesIO(data), excel_restore.RESTORE_CONFIRMATION, backup_func=xs.no_backup)
         may = self.month(5)
         self.assertEqual((may.working_dates, may.working_days), ([1, 4, 5], 3))
+
+    def test_the_next_financial_year_can_be_chosen_and_saved(self):
+        from fees.views_working_days import next_financial_year
+
+        upcoming = next_financial_year()
+        self.assertEqual(next_financial_year(datetime.date(2026, 12, 11)), "2027-28")
+        self.assertEqual(next_financial_year(datetime.date(2027, 2, 1)), "2027-28")
+        self.login(self.editor)
+        text = self.client.get(self.url()).content.decode()
+        self.assertIn('<option value="%s"' % upcoming, text)
+        self.assertIn('href="%s?fy=%s"' % (reverse("fees_working_days"), upcoming), text)
+        self.assertIn("Next financial year (%s)" % upcoming, text)
+        page = self.client.get(self.url(upcoming)).content.decode()
+        self.assertIn("This is next financial year.", page)
+        self.assertNotIn("Next financial year (", page)
+        self.client.post(reverse("fees_working_days"), {"fy": upcoming, "mode__4": "calendar", "day__4": ["1", "2"],
+                                                        "mode__5": "number", "working_days__5": "21"})
+        rows = {r.month: r for r in PeriodAdjustment.objects.filter(profile=self.profile, financial_year=upcoming)}
+        self.assertEqual((rows[4].working_dates, rows[4].working_days, rows[5].working_days), ([1, 2], 2, 21))
+
