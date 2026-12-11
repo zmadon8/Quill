@@ -38,6 +38,8 @@ ROUTES = {
     "fees_landing": (R, ""),
     "fees_dashboard": (R, ""),
     "fees_dashboard_kpis": (RW, ""),
+    "fees_working_days": (RW, "?fy=2026-27"),
+    "fees_working_days_today": (W, ""),
     "fees_statistics": (R, "?granularity=month&fy=2026-27"),
     "fees_statistics_data": (R, "?granularity=month&fy=2026-27"),
     "fees_statistics_explore": (R, "?measure=billed&row_dim=financialYear&col_dim=none"),

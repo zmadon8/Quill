@@ -17,6 +17,7 @@ from . import (
     views_search,
     views_settings,
     views_statistics,
+    views_working_days,
 )
 
 # Mounted at /fees/ by config/urls.py. No app namespace: URL names are global and start with ``fees_``
@@ -26,6 +27,8 @@ urlpatterns = [
     # Dashboard
     path("dashboard/", views_dashboard.dashboard_page, name="fees_dashboard"),
     path("dashboard/kpis/", views_dashboard.kpis, name="fees_dashboard_kpis"),
+    path("working-days/", views_working_days.working_days, name="fees_working_days"),
+    path("working-days/today/", views_working_days.working_days_today, name="fees_working_days_today"),
     # Statistics
     path("statistics/", views_statistics.statistics_page, name="fees_statistics"),
     path("statistics/data/", views_statistics.data, name="fees_statistics_data"),

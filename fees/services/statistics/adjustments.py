@@ -23,7 +23,7 @@ from django.db import transaction
 from fees.models import PeriodAdjustment
 from fees.services.memos import touch
 
-__all__ = ["list_adjustments", "save_adjustment"]
+__all__ = ["list_adjustments", "save_adjustment", "list_working_days", "save_working_days"]
 
 #: DTO key -> model field for the override columns.
 _OVERRIDE_FIELDS = {
@@ -46,6 +46,7 @@ def _to_dto(row):
         "extra_conferences": row.extra_conferences,
         "extra_drafts": row.extra_drafts,
         "extra_recovered": row.extra_recovered,
+        "working_dates": row.working_dates,
         "override_appearances": row.ov_appearances,
         "override_conferences": row.ov_conferences,
         "override_drafts": row.ov_drafts,
@@ -97,3 +98,28 @@ def save_adjustment(profile, adjustment):
         )
         touch(profile)
     return None
+
+
+def list_working_days(profile, financial_year):
+    """``{month: {"working_days": int, "working_dates": [days] or None}}`` for one financial year (a read, one query)."""
+    rows = PeriodAdjustment.objects.filter(profile=profile, financial_year=financial_year).values("month", "working_days", "working_dates")
+    return {r["month"]: {"working_days": r["working_days"] or 0, "working_dates": r["working_dates"]} for r in rows}
+
+
+def save_working_days(profile, financial_year, months):
+    """Save the Working Days page of one year (D262): ``months`` is ``{month: (working_days, ticked days or None)}``.
+
+    A month with ticked days stores them sorted and its working days as how many there are; a month with None goes back to the typed
+    number. Only these two columns are written (the other adjustments of the month are kept). One transaction, one ``touch``.
+    """
+    with transaction.atomic():
+        for month, (working_days, dates) in months.items():
+            if dates is not None:
+                dates = sorted(set(int(d) for d in dates))
+                working_days = len(dates)
+            PeriodAdjustment.objects.update_or_create(
+                profile=profile, financial_year=financial_year, month=month,
+                defaults={"working_days": working_days, "working_dates": dates},
+            )
+        if months:
+            touch(profile)

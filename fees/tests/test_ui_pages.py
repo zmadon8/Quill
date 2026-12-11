@@ -14,7 +14,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.html import escape
 
-from fees.models import Client, FeesSettings, Group, Matter, Memo, Payment, SavedView
+from fees.models import Client, FeesSettings, Group, Matter, Memo, Payment, PeriodAdjustment, SavedView
 from fees.services import dashboard, memos, payments
 from fees.services.financial_year import current_financial_year
 from fees.tests import xlsx_support as xs
@@ -1187,9 +1187,11 @@ class StatisticsPageTests(UiPageBase):
         self.assertEqual(editor.count('id="adj-'), 1)  # one form for every year
         self.assertIn('action="%s"' % reverse("fees_settings_statistics_grid"), editor)
         self.assertIn('name="return_to" value="settings"', editor)
-        self.assertIn('aria-label="Working days, April 2026-27"', editor)
+        self.assertIn('aria-label="Extra appearances, April 2026-27"', editor)
+        self.assertNotIn('name="working_days__2026-27__4"', editor)   # working days are on the Working Days page (D262)
+        self.assertIn('href="%s?fy=2026-27"' % reverse("fees_working_days"), editor)
         self.assertIn('aria-label="Replace billed, March 2026-27"', editor)
-        self.assertIn('name="working_days__2026-27__4"', editor)
+        self.assertIn('name="extra_appearances__2026-27__4"', editor)
         self.assertLess(editor.index(">April</th>"), editor.index(">March</th>"))
         grid = editor[editor.index('id="adj-grid"'):]
         self.assertEqual(grid[:grid.index("</form>")].count('<button type="submit"'), 1)  # a single Save
@@ -1208,7 +1210,7 @@ class StatisticsPageTests(UiPageBase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response["Location"], reverse("fees_settings") + "?fy=2026-27#settings-years")
         text = self.html(self.client.get(response["Location"]))
-        self.assertIn('name="working_days__2026-27__4" value="21"', text)
+        self.assertEqual(PeriodAdjustment.objects.get(profile=self.profile, financial_year="2026-27", month=4).working_days, 21)
         self.assertIn('value="5000', text)
         self.assertIn("Adjustments saved.", text)
 
@@ -1225,7 +1227,7 @@ class StatisticsPageTests(UiPageBase):
         text = self.html(self.client.get(response["Location"]))
         self.assertIn("Adjustments saved.", text)
         self.assertNotIn("whole number", text)
-        self.assertIn('name="working_days__2026-27__5" value="22"', text)
+        self.assertEqual(PeriodAdjustment.objects.get(profile=self.profile, financial_year="2026-27", month=5).working_days, 22)
 
     def test_edit_form_error_is_a_message_not_json(self):
         self.login(self.editor)

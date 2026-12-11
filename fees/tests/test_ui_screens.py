@@ -16,6 +16,7 @@ from fees.tests.test_view_permissions import A, ROUTES, RW
 # Screens a signed-in user opens with GET, as (url name, needs an id of this kind, query, editor only).
 SCREENS = (
     ("fees_dashboard", None, "", False),
+    ("fees_working_days", None, "?fy=2026-27", False),
     ("fees_statistics", None, "", False),
     ("fees_settings", None, "?fy=2026-27", False),
     ("fees_statistics", None, "?tab=explore&measure=billed&row_dim=financialYear&col_dim=none", False),
@@ -58,7 +59,7 @@ SCREENS = (
 # Routes that are not screens: redirects, JSON, downloads, and POST-only actions. The result pages that only
 # exist after a POST (import map, import result, restore preview, restored, cleared) are tested below.
 NOT_PAGES = {
-    "fees_landing", "fees_dashboard_kpis", "fees_statistics_data", "fees_statistics_explore", "fees_statistics_views", "fees_statistics_view_delete",
+    "fees_landing", "fees_dashboard_kpis", "fees_working_days_today", "fees_statistics_data", "fees_statistics_explore", "fees_statistics_views", "fees_statistics_view_delete",
     "fees_statistics_metrics", "fees_statistics_export", "fees_statistics_annual_export", "fees_statistics_tax_summary", "fees_memo_preview_number",
     "fees_memo_preview_totals", "fees_memo_picker", "fees_memo_matter_defaults", "fees_memos_export", "fees_memo_delete", "fees_memo_write_off", "fees_memo_finalise",
     "fees_memo_word", "fees_memo_statement", "fees_payment_payees", "fees_payment_delete", "fees_payment_assign",

@@ -29,7 +29,7 @@ written to the ``.xlsx`` (they travel in the suite backup only, design 7.4).
 import datetime
 import tempfile
 
-from django.db.models import Count, Min
+from django.db.models import Count, Min, Q
 
 from fees.models import (
     Allocation,
@@ -214,9 +214,9 @@ WEB_MATTER_CLIENTS_SHEET = "WebMatterClients"
 WEB_MATTER_CLIENTS_HEADERS = ["matter_id", "client_id"]
 
 #: Edit Statistics figures the desktop PeriodAdjustments sheet has no column for (D258): the amount added to Amount Recovered,
-#: one row per month that has one. An older file without the sheet restores every month with nothing added.
+#: and the days ticked on the Working Days calendar (D262), one row per month that has either. An older file without the sheet restores every month with nothing added.
 WEB_PERIOD_EXTRAS_SHEET = "WebPeriodExtras"
-WEB_PERIOD_EXTRAS_HEADERS = ["financial_year", "month", "extra_recovered"]
+WEB_PERIOD_EXTRAS_HEADERS = ["financial_year", "month", "extra_recovered", "working_dates"]
 
 #: The five memo text defaults (R-SET-7) carried by ``WebSettings``.
 MEMO_TEXT_DEFAULT_KEYS = [
@@ -238,6 +238,7 @@ WEB_SETTINGS_KEYS = [
     "memo_signature_default",
     "list_default_filter",
     "payment_memo_order",
+    "working_today_elapsed",
     "default_bank_account",
     "default_payment_mode",
     "plaintiff_types",
@@ -572,10 +573,12 @@ def export_workbook(profile):
     ))
 
     extras_sheet = workbook.create_sheet(WEB_PERIOD_EXTRAS_SHEET)
+    # Also the days ticked on the Working Days calendar (D262), as "1,2,3"; blank for a month with a typed number.
     write_rows(extras_sheet, WEB_PERIOD_EXTRAS_HEADERS, (
-        [fy, month, _money(amount)]
-        for fy, month, amount in PeriodAdjustment.objects.filter(profile=profile).exclude(extra_recovered=0)
-        .order_by("financial_year", "month").values_list("financial_year", "month", "extra_recovered")
+        [fy, month, _money(amount), "" if dates is None else ",".join(str(d) for d in dates)]
+        for fy, month, amount, dates in PeriodAdjustment.objects.filter(profile=profile)
+        .filter(Q(working_dates__isnull=False) | ~Q(extra_recovered=0))
+        .order_by("financial_year", "month").values_list("financial_year", "month", "extra_recovered", "working_dates")
         .iterator(chunk_size=_CHUNK)
     ))
 
