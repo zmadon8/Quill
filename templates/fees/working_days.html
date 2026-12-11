@@ -1,0 +1,39 @@
+{% extends "fees/base_fees.html" %}
+{% load static %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/ledger-settings.css' %}">{% endblock %}
+{% block page_title %}Working Days {{ fy }} - {{ program_label }}{% endblock %}
+{% block content %}
+{# Working Days (D262): each month of a financial year either has a typed number of working days or its working days ticked on a calendar. Context: fy, fy_options, months, weekdays, today_counts, can_edit. #}
+<h1>Working Days</h1>
+<p><a href="{% url 'fees_dashboard' %}#working-days">Back to the Dashboard</a></p>
+<form method="get" action="{% url 'fees_working_days' %}" class="filters">{% include "fees/_fy_select.html" with name="fy" label="Financial Year" options=fy_options selected=fy autosubmit=True %} <noscript><button type="submit">Show</button></noscript></form>
+<p class="setting-help">For each month, type the number of working days, or choose Calendar and tick the days you work. With a number, the days gone by in the current month are worked out from the share of the month that has passed. With ticked days, the ticked days up to today are counted exactly{% if today_counts %} (today counts as elapsed){% else %} (today does not count as elapsed){% endif %}; the switch is at the bottom of the Dashboard.</p>
+{% if not can_edit %}<p class="muted">You can read this page but not change it.</p>{% endif %}
+<form method="post" action="{% url 'fees_working_days' %}" class="fees-form working-days-form">{% csrf_token %}<input type="hidden" name="fy" value="{{ fy }}">
+<fieldset class="section-fields"{% if not can_edit %} disabled{% endif %}>
+<legend class="visually-hidden">Working days of {{ fy }}</legend>
+<div class="wd-months">
+{% for m in months %}
+<fieldset class="wd-month{% if m.is_current %} is-current{% endif %}" data-wd-month>
+  <legend>{{ m.name }} {{ m.year }}{% if m.is_current %} <span class="muted">(this month)</span>{% endif %}</legend>
+  <p class="wd-mode"><label class="check"><input type="radio" name="mode__{{ m.month }}" value="number" data-wd-mode{% if m.mode == "number" %} checked{% endif %}> Number</label> <label class="check"><input type="radio" name="mode__{{ m.month }}" value="calendar" data-wd-mode{% if m.mode == "calendar" %} checked{% endif %}> Calendar</label></p>
+  <div data-wd-number><label>Working days <input type="text" inputmode="numeric" name="working_days__{{ m.month }}" value="{% if m.mode == "number" %}{{ m.working_days }}{% else %}{{ m.ticked }}{% endif %}" size="4" maxlength="2"></label></div>
+  <div data-wd-calendar>
+    <p class="wd-picks"><button type="button" class="small secondary" data-wd-pick="5" hidden>Mon&ndash;Fri</button> <button type="button" class="small secondary" data-wd-pick="6" hidden>Mon&ndash;Sat</button> <button type="button" class="small ghost" data-wd-pick="0" hidden>Clear</button></p>
+    <p class="muted wd-count" role="status" aria-live="polite"><span data-wd-count>{{ m.ticked }} working day{{ m.ticked|pluralize }} ticked</span>{% if m.elapsed is not None and m.is_current %}, {{ m.elapsed }} gone by (as saved){% endif %}</p>
+    <div class="table-wrap">
+    <table class="wd-cal">
+      <caption>Working days ticked in {{ m.name }} {{ m.year }}</caption>
+      <thead><tr>{% for short, long in weekdays %}<th scope="col"><abbr title="{{ long }}">{{ short }}</abbr></th>{% endfor %}</tr></thead>
+      <tbody>{% for week in m.weeks %}<tr>{% for d in week %}<td>{% if d %}<label class="wd-day"><input type="checkbox" name="day__{{ m.month }}" value="{{ d.day }}" data-weekday="{{ d.weekday }}"{% if d.checked %} checked{% endif %} aria-label="{{ d.label }}"> {{ d.day }}</label>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    </div>
+  </div>
+</fieldset>
+{% endfor %}
+</div>
+</fieldset>
+{% if can_edit %}<p class="section-actions"><button type="submit" class="primary">Save</button></p>{% endif %}
+</form>
+{% endblock %}
+{% block page_js %}{% if can_edit %}<script src="{% static 'js/fees/working-days.js' %}"></script>{% endif %}{% endblock %}

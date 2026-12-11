@@ -48,7 +48,7 @@ from fees.services.financial_year import derive_financial_year
 from fees.services.money import round2
 from fees.services.statistics._common import FY_RE, max_fy, stat_memos, today_of
 
-__all__ = ["get_period_statistics", "working_days_completed", "last_30_days_start", "month_working_days", "total_of", "with_ratios"]
+__all__ = ["get_period_statistics", "working_days_completed", "last_30_days_start", "month_working_days", "ticked_elapsed", "total_of", "with_ratios"]
 
 _ZERO = Decimal("0")
 
@@ -97,6 +97,22 @@ def _settings_initial_fy(profile) -> str:
     if row and row.get("initial_financial_year"):
         return row["initial_financial_year"]
     return FeesSettings._meta.get_field("initial_financial_year").get_default()
+
+
+def _today_counts(profile) -> bool:
+    """Whether today counts as elapsed for a month whose working days are ticked on the calendar (Dashboard tick box, D262). One query."""
+    row = FeesSettings.objects.filter(profile=profile).values("working_today_elapsed").first()
+    return True if row is None else bool(row["working_today_elapsed"])
+
+
+def ticked_elapsed(dates, year, month, now, today_counts=True) -> int:
+    """How many of the ticked working days of a month have gone by on ``now``: all of a past month, none of a future month, and in the
+    current month the days before today, plus today when ``today_counts`` (D262)."""
+    if (year, month) > (now.year, now.month):
+        return 0
+    if (year, month) < (now.year, now.month):
+        return len(dates)
+    return sum(1 for day in dates if day < now.day or (day == now.day and today_counts))
 
 
 def _blank_acc():
@@ -248,11 +264,13 @@ def last_30_days_start(today) -> datetime.date:
 
 
 def _entered_working_days(profile):
-    """``{(financial_year, month): working days entered}`` for the profile, in ONE query."""
-    return {
-        (r["financial_year"], r["month"]): r["working_days"] or 0
-        for r in PeriodAdjustment.objects.filter(profile=profile).values("financial_year", "month", "working_days")
-    }
+    """``{(financial_year, month): (working days, ticked days or None)}`` for the profile, in ONE query. A month with ticked days
+    (Working Days calendar, D262) has as many working days as days ticked."""
+    out = {}
+    for r in PeriodAdjustment.objects.filter(profile=profile).values("financial_year", "month", "working_days", "working_dates"):
+        dates = r["working_dates"]
+        out[(r["financial_year"], r["month"])] = (len(dates) if dates is not None else (r["working_days"] or 0), dates)
+    return out
 
 
 def _completed_in_month(entered, year, month, now):
@@ -270,7 +288,7 @@ def _as_day(now):
     return now.date() if isinstance(now, datetime.datetime) else now
 
 
-def month_working_days(profile, financial_year=None, now=None, entered=None):
+def month_working_days(profile, financial_year=None, now=None, entered=None, today_counts=None):
     """Twelve ``(entered, completed)`` pairs, April to March, for ``financial_year`` (the current one by default).
 
     ``completed`` follows the Statistics page: a past month in full, the current month pro-rated by the days gone (rounded to
@@ -281,12 +299,17 @@ def month_working_days(profile, financial_year=None, now=None, entered=None):
     fy = financial_year or derive_financial_year(now)
     if entered is None:
         entered = _entered_working_days(profile)
+    if today_counts is None:
+        today_counts = _today_counts(profile)
     start = int(fy[:4])
     out = []
     for month in FY_MONTH_ORDER:
         year = start if month >= 4 else start + 1
-        wd = entered.get((fy, month), 0)
-        out.append((wd, _js_round(_completed_in_month(wd, year, month, now))))
+        wd, dates = entered.get((fy, month), (0, None))
+        if dates is not None:
+            out.append((wd, ticked_elapsed(dates, year, month, now, today_counts)))
+        else:
+            out.append((wd, _js_round(_completed_in_month(wd, year, month, now))))
     return out
 
 
@@ -305,7 +328,8 @@ def working_days_completed(profile, now=None) -> dict:
     """
     now = _as_day(now)
     entered = _entered_working_days(profile)
-    months = month_working_days(profile, derive_financial_year(now), now, entered)
+    today_counts = _today_counts(profile)
+    months = month_working_days(profile, derive_financial_year(now), now, entered, today_counts)
 
     # The last-30-days window: each month it touches gives its entered working days pro-rated by the share of that month's
     # calendar days inside the window. The current month's share is the days gone, so it matches the "this month" figure.
@@ -315,9 +339,19 @@ def working_days_completed(profile, now=None) -> dict:
     while day <= now:
         counted[(day.year, day.month)] = counted.get((day.year, day.month), 0) + 1
         day += datetime.timedelta(days=1)
+    start = last_30_days_start(now)
     for (year, month), days_in_window in counted.items():
-        wd = entered.get((derive_financial_year(datetime.date(year, month, 1)), month), 0)
-        last30 += wd * days_in_window / monthrange(year, month)[1]
+        wd, dates = entered.get((derive_financial_year(datetime.date(year, month, 1)), month), (0, None))
+        if dates is not None:
+            # Ticked days are counted exactly: those inside the window, today only when it counts as elapsed (D262).
+            for day in dates:
+                if not 1 <= day <= monthrange(year, month)[1]:
+                    continue
+                when = datetime.date(year, month, day)
+                if start <= when < now or (when == now and today_counts):
+                    last30 += 1
+        else:
+            last30 += wd * days_in_window / monthrange(year, month)[1]
 
     current = months[FY_MONTH_ORDER.index(now.month)][1]
     return {
@@ -366,12 +400,13 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
     cur_day = now.day
 
     acc, adj_rows = _build_accumulators(profile, now)
+    today_counts = _today_counts(profile)
     adj_by_key = {
         f"{r.financial_year}-{_pad2(r.month)}": r for r in adj_rows
     }
 
-    def resolve_working_days(cal_month, cal_year, entered_wd):
-        """Working days for per-week math: future 0, current pro-rated, past as entered."""
+    def resolve_working_days(cal_month, cal_year, entered_wd, dates=None):
+        """Working days for per-week math: future 0, current pro-rated (or, for ticked days, the ticked days gone by), past as entered."""
         is_current = cal_year == cur_year and cal_month == cur_month
         is_future = cal_year > cur_year or (
             cal_year == cur_year and cal_month > cur_month
@@ -379,6 +414,9 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
         if is_future:
             eff = entered_wd if not exclude_future else 0
             return eff, is_current, is_future, 0
+        if is_current and pro_rate and dates is not None:
+            done = ticked_elapsed(dates, cal_year, cal_month, now, today_counts)
+            return done, is_current, is_future, done
         if is_current and pro_rate:
             dim = monthrange(cal_year, cal_month)[1]
             done = _js_round(entered_wd * (cur_day / dim))
@@ -395,8 +433,11 @@ def get_period_statistics(profile, granularity, financial_year, options=None, no
         a = acc.get(key) or _blank_acc()
         adj = adj_by_key.get(key)
         entered = (adj.working_days if adj else 0) or 0
+        dates = adj.working_dates if adj else None
+        if dates is not None:
+            entered = len(dates)   # ticked on the Working Days calendar
         eff_wd, is_current, is_future, days_completed = resolve_working_days(
-            month, cal_year_for_fy_month(fy, month), entered
+            month, cal_year_for_fy_month(fy, month), entered, dates
         )
         overridden = []
 

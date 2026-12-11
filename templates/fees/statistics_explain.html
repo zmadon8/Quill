@@ -15,17 +15,18 @@
   <dt>Which payments count</dt>
   <dd>Amount Received and Received + TDS follow the date of the payment, not the date of the memo it paid. Amount Recovered follows the memo: it is what has been paid against the memos issued in the period, whenever it was paid.</dd>
   <dt>Entered by hand</dt>
-  <dd>In Settings, Start Years &amp; Statistics, each month can have its working days, extra appearances, conferences and drafts, and figures that replace the worked-out ones. Extras are added to the memo counts. A replacement figure is used instead of the worked-out one; the table shows it like any other figure.</dd>
+  <dd>In Settings, Start Years &amp; Statistics, each month can have its extra appearances, conferences and drafts, and figures that replace the worked-out ones. Extras are added to the memo counts. A replacement figure is used instead of the worked-out one; the table shows it like any other figure.</dd>
 </dl>
 
 <h2 id="working-days">Working days completed</h2>
-<p>Every rate divides by the working days completed, never by calendar days. The working days of a month are the ones entered for it in Settings, Start Years &amp; Statistics.</p>
+<p>Every rate divides by the working days completed, never by calendar days. The working days of a month are set on the <a href="{% url 'fees_working_days' %}">Working Days</a> page (from the bottom of the Dashboard): a typed number, or the days ticked on a calendar.</p>
 <dl class="explain-list">
-  <dt>A past month</dt><dd>Its entered working days, in full.</dd>
-  <dt>The current month</dt><dd>Entered working days &times; (today&rsquo;s date &divide; days in the month), rounded to a whole day. Example: 20 working days in November, on 19 November: 20 &times; 19 &divide; 30 = 12.7, so 13.</dd>
+  <dt>A past month</dt><dd>Its entered working days (or its ticked days), in full.</dd>
+  <dt>The current month</dt><dd>Entered working days &times; (today&rsquo;s date &divide; days in the month), rounded to a whole day. Example: 20 working days in November, on 19 November: 20 &times; 19 &divide; 30 = 12.7, so 13. With ticked days: the ticked days before today, plus today when &ldquo;Count today as elapsed&rdquo; is ticked at the bottom of the Dashboard.</dd>
   <dt>A future month</dt><dd>0.</dd>
   <dt>A quarter or a financial year</dt><dd>The sum of its months, worked out as above.</dd>
   <dt>The last 30 days</dt><dd>The 30 calendar days ending today, today included (on 19 November: 21 October to 19 November). Each month in it gives its entered working days &times; (its days inside the window &divide; its days in all), and the total is rounded to a whole day. Example, with 23 working days entered for October and 20 for November: 23 &times; 11 &divide; 31 = 8.2, plus 20 &times; 19 &divide; 30 = 12.7, total 20.8, so 21.</dd>
+  <dt>Ticked days in the last 30 days</dt><dd>A month with ticked days gives the ticked days inside the 30 days, counted exactly (today as above).</dd>
   <dt>No working days entered</dt><dd>The rate shows 0.</dd>
 </dl>
 

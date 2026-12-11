@@ -37,4 +37,11 @@
 </table>
 </div>
 </section>
+{% if kpis_enabled %}<section class="dash-working-days" id="working-days" aria-labelledby="working-days-heading">
+<h2 id="working-days-heading">Working days</h2>
+<p class="page-actions"><a class="button secondary" href="{% url 'fees_working_days' %}">Working Days</a></p>
+{% if can_edit %}<form method="post" action="{% url 'fees_working_days_today' %}" class="inline">{% csrf_token %}<input type="hidden" name="today_elapsed" value="0"><label class="check"><input type="checkbox" name="today_elapsed" value="1"{% if today_counts %} checked{% endif %} onchange="this.form.submit()"> Count today as elapsed</label> <noscript><button type="submit">Save</button></noscript></form>
+{% else %}<p>Today {% if today_counts %}counts{% else %}does not count{% endif %} as elapsed.</p>{% endif %}
+<p class="setting-help">For months whose working days are ticked on the Working Days calendar: whether today is one of the days gone by. Months with a typed number are worked out as before.</p>
+</section>{% endif %}
 {% endblock %}

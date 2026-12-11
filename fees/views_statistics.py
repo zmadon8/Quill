@@ -67,7 +67,8 @@ COL_DIMS = (
     ("financialYear", "Financial Year"),
     ("calendarMonth", "Calendar Month"),
 )
-_ADJUSTMENT_COUNTS = ("working_days", "extra_appearances", "extra_conferences", "extra_drafts", "extra_recovered")
+#: The added figures of the Edit Statistics grid (working days are on the Working Days page, D262).
+_ADJUSTMENT_COUNTS = ("extra_appearances", "extra_conferences", "extra_drafts", "extra_recovered")
 #: Added figures that are money (a decimal box, shown as money), with their own column name.
 _ADJUSTMENT_MONEY_ADDS = {"extra_recovered": "Add amount recovered"}
 _ADJUSTMENT_OVERRIDES = (

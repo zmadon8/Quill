@@ -192,6 +192,7 @@ are noted: Opening page and Items per page are personal only (section 4.2).
 | `default_tds_rate` | Default TDS rate (%) | Payments | Per profile | Everyone in this profile |
 | `default_payment_amount` | Prefill amount received | Payments | Per profile | Everyone in this profile |
 | `payment_memo_order` | Memos on the payment form: Newest first (default) or Oldest first, by Memo No. | Payments | Per profile | Everyone in this profile |
+| `working_today_elapsed` | Count today as elapsed: for a month whose working days are ticked on the Working Days calendar, whether today is one of the days gone by (default on) | Dashboard, bottom (Working days) | Per profile | Everyone in this profile |
 | `default_bank_account` | Bank account on a new payment (None, or one of the profile's bank accounts; only shown while Show bank is on; cleared if the account is removed; the Excel backup carries it by name) | Payments | Per profile | Everyone in this profile |
 | `default_payment_mode` | Mode on a new payment (None, or one of the Modes of payment) | Payments | Per profile | Everyone in this profile |
 | `overdue_days` | Overdue after (days) | Payments | Per profile | Everyone in this profile. At 0, overdue is off: no "View Overdue Memos Only" filter, Overdue legend key or Amount Overdue dashboard box shows anywhere |

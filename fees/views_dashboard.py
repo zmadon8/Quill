@@ -83,6 +83,7 @@ def dashboard_page(request):
             "recent_matters": memo_lists.list_recent_matters(profile),
             "panels": dashboard_panels.get_panels(profile, chart=request.GET.get("chart", "billed")),
             "money_unit": config.get("money_unit", "full"),
+            "today_counts": config.get("working_today_elapsed", True),
         },
     )
 

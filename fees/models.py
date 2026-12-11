@@ -96,6 +96,8 @@ class FeesSettings(models.Model):
     list_default_filter = models.CharField(max_length=10, default="all")
     # The order of the memos offered on the payment form: "newest" (default) or "oldest" Memo No. first.
     payment_memo_order = models.CharField(max_length=10, default="newest")
+    # Working Days (D262): whether today counts as elapsed for a month whose working days are ticked on the calendar.
+    working_today_elapsed = models.BooleanField(default=True)
     # What a NEW payment form starts with: this bank account (none when blank, or when the account is removed) and this Mode.
     default_bank_account = models.ForeignKey("BankAccount", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     default_payment_mode = models.CharField(max_length=100, blank=True, default="")
@@ -504,6 +506,9 @@ class PeriodAdjustment(models.Model):
     extra_drafts = models.IntegerField(default=0)
     # An amount added to Amount Recovered for the month (Edit Statistics, "Add amount recovered"; D258).
     extra_recovered = money(default=Decimal("0"))
+    # Working Days (D262): the days of the month ticked on the calendar (day numbers, sorted), or None when the month uses the
+    # typed number. When set, ``working_days`` is kept equal to how many are ticked.
+    working_dates = models.JSONField(null=True, blank=True)
     ov_appearances = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     ov_conferences = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     ov_drafts = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)

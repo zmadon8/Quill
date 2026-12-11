@@ -80,7 +80,7 @@ class AddedRecoveredGridTests(SeededViewsBase):
             rows = [list(r) for r in book["WebPeriodExtras"].iter_rows(values_only=True)]
         finally:
             book.close()
-        self.assertEqual(rows[0], ["financial_year", "month", "extra_recovered"])
+        self.assertEqual(rows[0], ["financial_year", "month", "extra_recovered", "working_dates"])
         self.assertEqual(rows[1][:2], ["2026-27", 4])
         self.assertEqual(Decimal(str(rows[1][2])), Decimal("750"))
         self.assertEqual(len(rows), 2)   # only months with an amount added

@@ -19,7 +19,7 @@ from fees.decorators import fees_admin, fees_editor, fees_read_write, fees_reade
 from fees.errors import FeesError
 from fees.exports import tag_reference
 from fees.exports.filenames import DEFAULT_PATTERN, PLACEHOLDERS, memo_export_filename, validate_pattern
-from fees.models import BankAccount, Memo
+from fees.models import BankAccount, Memo, PeriodAdjustment
 from fees.pages import DOCX_TYPE, PDF_TYPE, XLSX_TYPE, bytes_response, file_response, json_ok, render_page
 from fees.services import settings as settings_service
 from fees.services import fy_options, statistics, statistics_excel, word_template
@@ -366,11 +366,27 @@ def _save_grid(profile, post):
 
 def _save_cells(profile, cells):
     """Save ``{(financial year, month): {grid key: text}}`` as the grid's Save does: every month is checked first, so a mistake
-    anywhere saves nothing; then only the months that changed are saved, in one transaction. Returns the number saved."""
+    anywhere saves nothing; then only the months that changed are saved, in one transaction. Returns the number saved.
+
+    A figure the cells leave out keeps what is saved (the grid has no Working days box any more: they are on the Working Days page).
+    A month whose working days are ticked on the Working Days calendar keeps them: a different number for it is refused (D262)."""
+    years = {fy for fy, _month in cells}
+    kept = {}
+    for fy in years:
+        kept.update({(fy, month): values for month, values in statistics_excel.saved_text(profile, fy).items()})
+    ticked = {
+        (row["financial_year"], row["month"]): len(row["working_dates"])
+        for row in PeriodAdjustment.objects.filter(profile=profile, financial_year__in=years, working_dates__isnull=False)
+        .values("financial_year", "month", "working_dates")
+    }
     wanted = []
     for (fy, month), values in sorted(cells.items()):
         try:
-            wanted.append(_parse_adjustment(values, fy, month))
+            adjustment = _parse_adjustment({**kept.get((fy, month), {}), **values}, fy, month)
+            if (fy, month) in ticked and adjustment["working_days"] != ticked[(fy, month)]:
+                raise FeesError("INVALID_NUMBER", f"its working days are ticked on the Working Days page ({ticked[(fy, month)]}); "
+                                                  "change them there.")
+            wanted.append(adjustment)
         except FeesError as err:
             raise FeesError(err.code, f"{_MONTH_NAMES[month - 1]} {fy}: {err.message}") from err
     saved = {}

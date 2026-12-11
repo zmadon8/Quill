@@ -430,7 +430,7 @@ _SETTINGS_TEXT = (
 )
 _SETTINGS_SHEET_COLUMNS = ["id"] + [name for name, _kind, _default in SETTINGS_COLUMNS]
 _WEB_TEXT_KEYS = ("export_owner_name", "memo_filename_pattern") + tuple(MEMO_TEXT_DEFAULT_KEYS)
-_WEB_BOOL_KEYS = ("statistics_enabled", "show_bank", "written_off_enabled")
+_WEB_BOOL_KEYS = ("statistics_enabled", "show_bank", "written_off_enabled", "working_today_elapsed")
 #: Older files: the Dashboard switches now merged into Statistics (any one off turns it off).
 _LEGACY_STATISTICS_KEYS = ("dashboard_kpis_enabled", "dashboard_enabled")
 
@@ -939,17 +939,26 @@ def _load(profile, workbook):
             ),
         )
     loader.flush()
-    # The amount added to Amount Recovered (web-only sheet, D258): absent in an older or desktop file.
-    for number, v in _read_sheet(workbook, WEB_PERIOD_EXTRAS_SHEET, ["financial_year", "month", "extra_recovered"], ["financial_year", "month"]):
+    # The amount added to Amount Recovered (D258) and the ticked working days (D262), web-only sheet: absent in an older or desktop file.
+    for number, v in _read_sheet(workbook, WEB_PERIOD_EXTRAS_SHEET, ["financial_year", "month", "extra_recovered", "working_dates"],
+                                 ["financial_year", "month"]):
         fy = _text(v["financial_year"]).strip()
         month = _int(v["month"], WEB_PERIOD_EXTRAS_SHEET, number, "month")
         if not 1 <= month <= 12:
             raise _fail(f'Sheet "{WEB_PERIOD_EXTRAS_SHEET}" row {number}: month must be from 1 to 12')
         amount = _dec(v["extra_recovered"], WEB_PERIOD_EXTRAS_SHEET, number, "extra_recovered")
-        if amount:
-            PeriodAdjustment.objects.update_or_create(
-                profile=profile, financial_year=fy, month=month, defaults={"extra_recovered": amount}
-            )
+        defaults = {"extra_recovered": amount} if amount else {}
+        dates_text = _text(v.get("working_dates")).strip()
+        if dates_text:
+            try:
+                dates = sorted({int(float(part)) for part in dates_text.replace(" ", "").split(",") if part})
+            except ValueError as exc:
+                raise _fail(f'Sheet "{WEB_PERIOD_EXTRAS_SHEET}" row {number}: working_dates must be day numbers like 1,2,3') from exc
+            if any(not 1 <= day <= 31 for day in dates):
+                raise _fail(f'Sheet "{WEB_PERIOD_EXTRAS_SHEET}" row {number}: working_dates must be days of the month')
+            defaults.update(working_dates=dates, working_days=len(dates))
+        if defaults:
+            PeriodAdjustment.objects.update_or_create(profile=profile, financial_year=fy, month=month, defaults=defaults)
     n_adjustments = loader.count
 
     # Saved views

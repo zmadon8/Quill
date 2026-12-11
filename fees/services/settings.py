@@ -127,6 +127,7 @@ SETTINGS_KEYS = frozenset(
         "default_lines_enabled",
         "default_payment_amount",
         "payment_memo_order",
+        "working_today_elapsed",
         "default_bank_account_id",
         "default_payment_mode",
         "show_status_dots",
@@ -367,6 +368,7 @@ def _validate_candidate(key, value):
         "memos_default_all_years",
         "memo_signature_default",
         "custom_memo_number_enabled",
+        "working_today_elapsed",
     ):
         return bool(value)
     if key == "header_labels":
@@ -468,6 +470,7 @@ _HISTORY_LABELS = {
     "header_labels": "Header names",
     "default_bank_account_id": "Default bank account",
     "default_payment_mode": "Default mode of payment",
+    "working_today_elapsed": "Today counts as elapsed (Working Days)",
 }
 
 
