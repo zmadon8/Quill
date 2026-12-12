@@ -26,13 +26,19 @@ body.ledger .adjust-excel { display: flex; flex-wrap: wrap; gap: 8px 24px; align
 body.ledger .adjust-excel form.inline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; margin: 0; }
 body.ledger .adjust-year > summary { cursor: pointer; font-weight: 600; padding: .25rem 0; }
 body.ledger .settings-card legend { font-family: var(--font-sans); }
-/* Working Days (D262): the twelve months side by side, each a small Monday-first calendar of tick boxes. */
+/* Working Days (D262): the twelve months side by side, each a small Monday-first calendar of tick boxes. The calendars are not data
+   tables (no data-table-id), so none of the table resizing applies; the rules below undo the general table and fieldset spacing so
+   seven days always fit inside the month's box. */
 body.ledger .wd-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 12px 16px; }
-body.ledger .wd-month { margin: 0; padding: 8px 12px; }
+body.ledger .wd-month { margin: 0; padding: 8px 12px; min-width: 0; min-inline-size: 0; }
 body.ledger .wd-month.is-current { border-color: var(--ink-2); }
 body.ledger .wd-month [hidden] { display: none !important; }
 body.ledger .wd-mode, body.ledger .wd-picks, body.ledger .wd-count { margin: 0 0 6px; }
-body.ledger .wd-cal { border-collapse: collapse; width: 100%; }
-body.ledger .wd-cal th, body.ledger .wd-cal td { padding: 2px; text-align: center; font-size: 13px; }
+body.ledger fieldset.wd-month .table-wrap { width: 100%; max-height: none; overflow: visible; border: 0; background: transparent; box-shadow: none; border-radius: 0; }
+body.ledger .wd-cal { border-collapse: collapse; width: 100%; table-layout: fixed; }
+body.ledger .wd-cal caption { font-size: 13px; text-align: left; padding: 0 0 4px; }
+body.ledger .wd-cal th, body.ledger .wd-cal td { padding: 2px 0; text-align: center; font-size: 12px; border-bottom: 0; letter-spacing: 0; text-transform: none; }
+body.ledger .wd-cal th { border-bottom: 1px solid var(--line); }
 body.ledger .wd-cal th abbr { text-decoration: none; }
-body.ledger .wd-day { display: inline-flex; flex-direction: column; align-items: center; gap: 0; margin: 0; cursor: pointer; }
+body.ledger .wd-day { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; cursor: pointer; white-space: nowrap; line-height: 1.1; }
+body.ledger .wd-day input { margin: 0; }

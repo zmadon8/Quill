@@ -23,10 +23,10 @@
     <p class="wd-picks"><button type="button" class="small secondary" data-wd-pick="5" hidden>Mon&ndash;Fri</button> <button type="button" class="small secondary" data-wd-pick="6" hidden>Mon&ndash;Sat</button> <button type="button" class="small ghost" data-wd-pick="0" hidden>Clear</button></p>
     <p class="muted wd-count" role="status" aria-live="polite"><span data-wd-count>{{ m.ticked }} working day{{ m.ticked|pluralize }} ticked</span>{% if m.elapsed is not None and m.is_current %}, {{ m.elapsed }} gone by (as saved){% endif %}</p>
     <div class="table-wrap">
-    <table class="wd-cal" data-table-id="working-days-{{ m.month }}">
+    <table class="wd-cal">
       <caption>Working days ticked in {{ m.name }} {{ m.year }}</caption>
       <thead><tr>{% for short, long in weekdays %}<th scope="col"><abbr title="{{ long }}">{{ short }}</abbr></th>{% endfor %}</tr></thead>
-      <tbody>{% for week in m.weeks %}<tr>{% for d in week %}<td>{% if d %}<label class="wd-day"><input type="checkbox" name="day__{{ m.month }}" value="{{ d.day }}" data-weekday="{{ d.weekday }}"{% if d.checked %} checked{% endif %} aria-label="{{ d.label }}"> {{ d.day }}</label>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      <tbody>{% for week in m.weeks %}<tr>{% for d in week %}<td>{% if d %}<label class="wd-day"><span class="wd-num" aria-hidden="true">{{ d.day }}</span><input type="checkbox" name="day__{{ m.month }}" value="{{ d.day }}" data-weekday="{{ d.weekday }}"{% if d.checked %} checked{% endif %} aria-label="{{ d.label }}"></label>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
     </table>
     </div>
   </div>

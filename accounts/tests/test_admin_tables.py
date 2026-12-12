@@ -156,7 +156,9 @@ class EveryTableIsResizableTests(SimpleTestCase):
     """Static guard: every <table> in templates/ has a data-table-id, ids are unique per template, and the script loads."""
 
     # Templates whose tables are deliberately not given an id: none today. Add "path": "reason" here before adding one.
-    ALLOWED_WITHOUT_ID = {}
+    ALLOWED_WITHOUT_ID = {
+        "templates/fees/working_days.html": "the month calendars are grids of tick boxes, not data tables: no resizing or Arrange Columns",
+    }
 
     def tables(self):
         for path in sorted((ROOT / "templates").rglob("*.html")):
