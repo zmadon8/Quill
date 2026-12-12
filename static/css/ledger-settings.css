@@ -26,19 +26,24 @@ body.ledger .adjust-excel { display: flex; flex-wrap: wrap; gap: 8px 24px; align
 body.ledger .adjust-excel form.inline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; margin: 0; }
 body.ledger .adjust-year > summary { cursor: pointer; font-weight: 600; padding: .25rem 0; }
 body.ledger .settings-card legend { font-family: var(--font-sans); }
-/* Working Days (D262): the twelve months side by side, each a small Monday-first calendar of tick boxes. The calendars are not data
-   tables (no data-table-id), so none of the table resizing applies; the rules below undo the general table and fieldset spacing so
-   seven days always fit inside the month's box. */
-body.ledger .wd-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 12px 16px; }
-body.ledger .wd-month { margin: 0; padding: 8px 12px; min-width: 0; min-inline-size: 0; }
+/* Working Days (D262): the twelve months side by side, each a Monday-first calendar of tick boxes. The calendar has a fixed, readable
+   size (seven 2.75rem day cells) and the month boxes are sized from it, not the other way round: a column is never narrower than
+   one calendar, and on a narrow screen the months stack. The calendars are not data tables (no data-table-id), so the table
+   resizing does not apply. The day rules use "main .fees-form" so they win over the form-wide rules for tick-box labels (a row
+   with a 16px margin and a 44px minimum height), which made the numbers and boxes overlap. */
+body.ledger { --wd-cell: 2.75rem; --wd-cal: calc(7 * var(--wd-cell)); }
+body.ledger .wd-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--wd-cal) + 2.5rem)), 1fr)); gap: 16px; }
+body.ledger .wd-month { margin: 0; padding: 10px 16px 14px; min-width: 0; min-inline-size: 0; }
 body.ledger .wd-month.is-current { border-color: var(--ink-2); }
 body.ledger .wd-month [hidden] { display: none !important; }
-body.ledger .wd-mode, body.ledger .wd-picks, body.ledger .wd-count { margin: 0 0 6px; }
-body.ledger fieldset.wd-month .table-wrap { width: 100%; max-height: none; overflow: visible; border: 0; background: transparent; box-shadow: none; border-radius: 0; }
-body.ledger .wd-cal { border-collapse: collapse; width: 100%; table-layout: fixed; }
-body.ledger .wd-cal caption { font-size: 13px; text-align: left; padding: 0 0 4px; }
-body.ledger .wd-cal th, body.ledger .wd-cal td { padding: 2px 0; text-align: center; font-size: 12px; border-bottom: 0; letter-spacing: 0; text-transform: none; }
-body.ledger .wd-cal th { border-bottom: 1px solid var(--line); }
-body.ledger .wd-cal th abbr { text-decoration: none; }
-body.ledger .wd-day { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; cursor: pointer; white-space: nowrap; line-height: 1.1; }
-body.ledger .wd-day input { margin: 0; }
+body.ledger .wd-mode, body.ledger .wd-picks, body.ledger .wd-count { margin: 0 0 8px; }
+body.ledger fieldset.wd-month .table-wrap { width: auto; max-width: 100%; max-height: none; overflow-x: auto; border: 0; background: transparent; box-shadow: none; border-radius: 0; }
+body.ledger main .wd-cal { border-collapse: collapse; table-layout: fixed; width: var(--wd-cal); min-width: var(--wd-cal); }
+body.ledger main .wd-cal caption { font-size: 14px; text-align: left; padding: 0 0 6px; color: var(--ink-2); }
+body.ledger main .wd-cal th, body.ledger main .wd-cal td { width: var(--wd-cell); padding: 2px 0; text-align: center; border-bottom: 0; letter-spacing: 0; text-transform: none; }
+body.ledger main .wd-cal th { font-size: 13px; font-weight: 600; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+body.ledger main .wd-cal th abbr { text-decoration: none; }
+body.ledger main .fees-form .wd-cal label.wd-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  margin: 0; min-height: 0; padding: 4px 0; cursor: pointer; white-space: nowrap; line-height: 1; font-size: 15px; color: var(--ink-2); border-radius: 6px; }
+body.ledger main .fees-form .wd-cal label.wd-day:hover { background: var(--paper-2); }
+body.ledger main .fees-form .wd-cal label.wd-day input { margin: 0; width: 18px; height: 18px; flex: 0 0 auto; }
