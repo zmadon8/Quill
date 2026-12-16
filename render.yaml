@@ -33,6 +33,13 @@ services:
       # backups working. Switched on by the owner in November 2026 (docs/HOSTING_AND_DEPLOY.md, section 5d).
       - key: INVESTMENTS_ENABLED
         value: "1"
+      # Journal (private daily journal): "0" until the owner gives the go-ahead (every /journal/ URL is a 404 and Home shows no Journal card).
+      # JOURNAL_ENCRYPTION_KEY encrypts journal text at rest: generate once (docs/MAINTENANCE.md, "Journal"), set it in the Render dashboard,
+      # and KEEP A COPY somewhere safe outside Render: without it the journal cannot be read. Never put the key in this file.
+      - key: JOURNAL_ENABLED
+        value: "0"
+      - key: JOURNAL_ENCRYPTION_KEY
+        sync: false
       # Optional: only needed if you add your own domain name (comma separated).
       # Render's own address is allowed automatically.
       - key: DJANGO_ALLOWED_HOSTS
@@ -86,9 +93,10 @@ services:
     # refresh_offline_copies remakes the saved Offline copy behind each secret link (Profiles > Offline link). Like the
     # email step it is followed by || echo, so it can never change rc or hide the backup/purge result.
     # send_report_emails sends the Investments report emails (weekly / monthly / quarterly / annual) whose period has ended (Investments > Settings > Email reports).
+    # journal_purge_bin removes Journal entries that have been in the Bin for 30 days (does nothing else; it never reads entry text).
     # pdf_keepalive renews the Microsoft 365 sign-in for memo PDFs and clears leftover files (does nothing while PDF is off).
     # warm_investments_cache works out the Overview, Holdings and Alerts figures once the prices are in, so the first visit of the day is fast.
-    startCommand: sh -c 'python manage.py fetch_prices || echo "fetch_prices failed (see Investments > Settings > Price sources)"; python manage.py create_sip_entries || echo "create_sip_entries failed (ignored)"; python manage.py pin_prices || echo "pin_prices failed (see Investments > Settings > Price history)"; python manage.py run_backup && python manage.py purge_deleted_profiles && python manage.py purge_old_history && python manage.py prune_prices; rc=$?; python manage.py send_email_backups || echo "send_email_backups failed (see Backups > Email backups)"; python manage.py refresh_offline_copies || echo "refresh_offline_copies failed (see Profiles > Offline link)"; python manage.py warm_investments_cache || echo "warm_investments_cache failed (ignored)"; python manage.py send_alert_emails || echo "send_alert_emails failed (ignored)"; python manage.py send_report_emails || echo "send_report_emails failed (see Investments > Settings > Email reports)"; python manage.py pdf_keepalive || echo "pdf_keepalive failed (see Fee Register > Settings > Word)"; python manage.py clearsessions || echo "clearsessions failed (ignored)"; exit $rc'
+    startCommand: sh -c 'python manage.py fetch_prices || echo "fetch_prices failed (see Investments > Settings > Price sources)"; python manage.py create_sip_entries || echo "create_sip_entries failed (ignored)"; python manage.py pin_prices || echo "pin_prices failed (see Investments > Settings > Price history)"; python manage.py run_backup && python manage.py purge_deleted_profiles && python manage.py purge_old_history && python manage.py prune_prices; rc=$?; python manage.py send_email_backups || echo "send_email_backups failed (see Backups > Email backups)"; python manage.py refresh_offline_copies || echo "refresh_offline_copies failed (see Profiles > Offline link)"; python manage.py warm_investments_cache || echo "warm_investments_cache failed (ignored)"; python manage.py send_alert_emails || echo "send_alert_emails failed (ignored)"; python manage.py send_report_emails || echo "send_report_emails failed (see Investments > Settings > Email reports)"; python manage.py pdf_keepalive || echo "pdf_keepalive failed (see Fee Register > Settings > Word)"; python manage.py journal_purge_bin || echo "journal_purge_bin failed (ignored)"; python manage.py clearsessions || echo "clearsessions failed (ignored)"; exit $rc'
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
@@ -103,6 +111,12 @@ services:
           property: connectionString
       - key: BACKUP_KEEP_COUNT
         value: "30"
+      # Journal: the nightly Bin purge deletes rows through the models, which need the key to load them.
+      - key: JOURNAL_ENCRYPTION_KEY
+        fromService:
+          type: web
+          name: diary-web
+          envVarKey: JOURNAL_ENCRYPTION_KEY
       # Investments: keep in step with the web service. "0" makes fetch_prices and create_sip_entries do nothing.
       - key: INVESTMENTS_ENABLED
         value: "1"

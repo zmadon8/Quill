@@ -52,7 +52,8 @@ Keep one page in a password manager (not in GitHub, not in email) with these ent
 | `MS_GRAPH_CLIENT_ID`, `MS_GRAPH_CLIENT_SECRET`, `MS_GRAPH_TOKEN_KEY`, `MS_GRAPH_TENANT`, `MS_GRAPH_SECRET_EXPIRES`, `MS_GRAPH_REDIRECT_URI` | **both** web and cron (the redirect address on web only) | The **secret's expiry date**; the Microsoft account used; the exact redirect address. |
 | `OFFSITE_BACKUP_*` | **both** web and cron | Provider, bucket name, key ID and secret. |
 | `DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | web | Only with your own domain. |
-| `FEES_ENABLED`, `INVESTMENTS_ENABLED` | web (and `INVESTMENTS_ENABLED` also on cron) | `1` on, `0` off. |
+| `FEES_ENABLED`, `INVESTMENTS_ENABLED`, `JOURNAL_ENABLED` | web (and `INVESTMENTS_ENABLED` also on cron) | `1` on, `0` off. |
+| `JOURNAL_ENCRYPTION_KEY` (and `JOURNAL_ENCRYPTION_KEY_OLD` after a change) | web; the cron job reads the web value | **Keep a copy here. Without it the journal cannot be read.** See section 13a. |
 | Domain registrar login and the DNS records | Domain | |
 | Microsoft account (hotmail) login | OneDrive and Entra | |
 
@@ -391,6 +392,19 @@ Set up or redo `docs/HOSTING_AND_DEPLOY.md` section 6a: a private Backblaze B2 o
 * Never paste a secret into GitHub, a chat, or an email. If you think one has leaked: change it at its source (the mailbox app password, the Microsoft secret, the storage key), update it on both services, and redeploy. If `DJANGO_SECRET_KEY` leaked, change it on diary-web and diary-daily-backup (everyone is signed out once).
 * `DJANGO_DEBUG` and `DJANGO_ALLOW_SQLITE` must never be set on Render.
 * The secret **Offline links** let anyone who has the link download the diary copy. Switch one off or make a new one if it has been shared too widely (Profiles > Offline link).
+
+---
+
+## 13a. The Journal (private journal)
+
+- **What it is.** A private daily journal at `/journal/`, one per user, behind its own passcode (set on the first visit). Its text is encrypted in the database.
+- **The encryption key (`JOURNAL_ENCRYPTION_KEY`).** Generate it once: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Set it in Render on the **web** service (the cron job reads the web service's value). **Keep a copy in your secrets sheet, outside Render and outside GitHub. Without the key nobody can read the journal, and no one can recover it.** Never put it in `render.yaml`. Until it is set the Journal shows "The Journal cannot open" and changes nothing.
+- **Changing the key.** Make a new key, set `JOURNAL_ENCRYPTION_KEY` to it, and put the old one in `JOURNAL_ENCRYPTION_KEY_OLD` (comma separated if there are several). Old text still opens; entries use the new key as they are saved. Remove the old key only when you are sure nothing still needs it.
+- **Switching on.** `JOURNAL_ENABLED=1` on the web service. `render.yaml` sets `0` until you decide.
+- **Passcode.** Stored only as a hash. There is **no way in the app to see or reset it, for you or for an Admin**, and the repair-by-shell route is deliberately not offered. Because entries are encrypted with the key and not with the passcode, a forgotten passcode does not destroy the journal, but the owner cannot reach it either. Think of the passcode as final.
+- **Backups.** The Admin Backups and the nightly backup file do **not** contain the journal. The database copy Render keeps does (as encrypted text). The weekly emailed journal backup and "Export everything" come with the settings step of the Journal.
+- **Deleting a user who has a journal.** The nightly purge of deleted users leaves them in place. Their journal is never removed by an Admin screen.
+- **The nightly cron** runs `journal_purge_bin`, which removes Bin entries older than 30 days.
 
 ---
 
