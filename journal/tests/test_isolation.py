@@ -154,6 +154,8 @@ class EveryJournalUrl(IsolationBase):
                 if name in ("journal_day",):
                     uses_ids = False
                 for method in ("get", "post"):
+                    # Some URLs lock the journal (lock/now/) or count a wrong passcode (lock/): open it again before every request.
+                    client.post("/journal/lock/", {"passcode": "their own passcode"})
                     resp = getattr(client, method)(url)
                     where = f"{user.username} {method.upper()} {url}"
                     self.assert_no_secret(body_of(resp), where)
