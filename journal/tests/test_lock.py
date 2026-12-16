@@ -145,3 +145,32 @@ class WrongAttempts(JTestCase):
         fresh = Client()
         fresh.force_login(self.user)
         self.assertContains(fresh.post("/journal/lock/", {"passcode": PASSCODE}), "Try again in")
+
+
+class SetPasscodeCommand(JTestCase):
+    def run_command(self, username, *codes):
+        from django.core.management import call_command
+
+        with mock.patch("getpass.getpass", side_effect=codes):
+            call_command("journal_set_passcode", username, stdout=__import__("io").StringIO())
+
+    def test_new_passcode_keeps_entries(self):
+        self.make_entry(title="Kept", body="Kept body")
+        row = JournalSettings.objects.get(owner=self.user)
+        row.failed_attempts, row.locked_until = 3, timezone.now() + timedelta(minutes=5)
+        row.save()
+        self.run_command("owner", "brand new code", "brand new code")
+        self.assertEqual(lock.check_passcode(self.user, "brand new code")[0], lock.OK)
+        self.assertEqual(self.user.journal_settings.failed_attempts, 0)
+        from journal.models import Entry
+
+        self.assertEqual(Entry.objects.get(owner=self.user).title, "Kept")
+
+    def test_mismatch_and_unknown_user_change_nothing(self):
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            self.run_command("owner", "brand new code", "different")
+        with self.assertRaises(CommandError):
+            self.run_command("nobody", "x", "x")
+        self.assertEqual(lock.check_passcode(self.user, PASSCODE)[0], lock.OK)
