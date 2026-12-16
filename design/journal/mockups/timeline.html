@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline · Journal (mock-up)</title>
+<link rel="stylesheet" href="../../../static/css/tokens.css"><link rel="stylesheet" href="../../../static/css/site.css"><link rel="stylesheet" href="../../../static/css/design.css">
+<link rel="stylesheet" href="../../../static/css/ledger.css"><link rel="stylesheet" href="../../../static/css/fees.css"><link rel="stylesheet" href="../../../static/css/modern.css">
+<link rel="stylesheet" href="../../../static/css/ledger-settings.css"><link rel="stylesheet" href="../../../static/css/settings.css"><link rel="stylesheet" href="journal.css"></head>
+<body class="ledger w-6xl">
+<div class="page">
+<header class="site-header" id="site-header">
+  <div class="brand-row"><span class="brand"><a href="today.html" title="Journal">Journal</a></span></div>
+  <nav class="program-nav" aria-label="Main">
+    <span class="nav-links"><a href="today.html">Today</a>
+<a href="timeline.html" class="on" aria-current="page">Timeline</a>
+<a href="calendar.html">Calendar</a>
+<a href="tags.html">Tags</a>
+<a href="library.html">Library</a>
+</span>
+    <div class="header-end">
+      <a class="home-button gear-button" href="settings.html" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a>
+      <a class="who" href="#" title="Ziyad: my settings"><span class="who-badge" aria-hidden="true">ZM</span>Ziyad</a>
+      <button type="button" class="icon-tool search-toggle" aria-label="Search" title="Search (Cmd+G)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button type="button" class="icon-tool j-lock-btn" aria-label="Lock the journal now" title="Lock the journal now"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6.5 11h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <a class="home-button" href="home.html" title="Home (Cmd+H)" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 11.5L12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <form class="inline"><button type="button" class="link nav-icon signout-button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+
+<div class="page-head"><h1>Timeline</h1><div class="page-actions"><span class="btn q"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Bin (2)</span><span class="btn primary">New entry</span></div></div>
+<div class="filters" role="group" aria-label="Filter"><label>Year <select><option>All years</option><option selected>2026</option></select></label><label>Tag <select><option>Any tag</option></select></label><span class="muted push">173 entries</span></div>
+<div class="j-month">December 2026<small>12 entries</small></div>
+<div class="j-list">
+<a class="j-row" href="today.html"><span class="d"><b>16 Dec</b>Wed</span><span class="t">Long day in chambers<small>Three things to carry into tomorrow: finish the note on limitation&hellip;</small></span><span class="tags"><span class="j-tag">family</span><span class="j-tag">walk</span></span></a>
+<a class="j-row" href="today.html"><span class="d"><b>15 Dec</b>Tue</span><span class="t"><small>Rain again. Worked from home, then dal and rice with Mum on the phone.</small></span><span class="tags"><span class="j-tag">home</span></span></a>
+<a class="j-row" href="today.html"><span class="d"><b>13 Dec</b>Sun</span><span class="t">Sunday lunch<small>Everyone at Aunt Meera&rsquo;s. The cousins have grown up and I have not.</small></span><span class="tags"><span class="j-tag">family</span></span></a>
+<a class="j-row" href="today.html"><span class="d"><b>11 Dec</b>Fri</span><span class="t"><small>Finished the book at last. The ending was worth the middle.</small></span><span class="tags"><span class="j-tag">reading</span></span></a>
+<a class="j-row" href="today.html"><span class="d"><b>9 Dec</b>Wed</span><span class="t">Early start<small>Up at five for the flight to Delhi. Coffee at the gate and a long wait.</small></span><span class="tags"><span class="j-tag">travel</span></span></a>
+</div>
+<div class="j-month">November 2026<small>29 entries</small></div>
+<div class="j-list">
+<a class="j-row" href="today.html"><span class="d"><b>30 Nov</b>Mon</span><span class="t"><small>Last day of the month. Tidied the study and finally sorted the shelf of old files.</small></span><span class="tags"><span class="j-tag">home</span></span></a>
+<a class="j-row" href="today.html"><span class="d"><b>27 Nov</b>Fri</span><span class="t">Diwali week, quiet<small>Lamps on the balcony. The neighbours&rsquo; fireworks went on until one.</small></span><span class="tags"><span class="j-tag">family</span><span class="j-tag">festival</span></span></a>
+<a class="j-row" href="today.html"><span class="d"><b>21 Nov</b>Sat</span><span class="t"><small>Morning swim, then a long lunch. I should do this more often.</small></span><span class="tags"><span class="j-tag">health</span></span></a>
+</div>
+<div class="pager"><span class="pager-status">Showing 8 of 173 entries</span><span class="btn q sm">Older entries</span></div>
+<p class="j-mocknote"><b>Mock-up note.</b> Newest first, grouped by month. Each row: date, first line (or title), tags. Library items never appear here.</p>
+</main></div></body></html>
