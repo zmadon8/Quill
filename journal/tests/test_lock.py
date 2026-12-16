@@ -90,14 +90,6 @@ class Gate(JTestCase):
         with override_settings(JOURNAL_ENABLED=False):
             self.assertEqual(self.client.get("/journal/today/").status_code, 404)
 
-    def test_missing_key_shows_a_plain_page(self):
-        from django.test import override_settings
-
-        with override_settings(JOURNAL_ENCRYPTION_KEY="", JOURNAL_ALLOW_DEV_KEY=False):
-            resp = self.client.get("/journal/today/")
-        self.assertEqual(resp.status_code, 503)
-        self.assertContains(resp, "encryption key", status_code=503)
-
     def test_lock_redirect_ignores_outside_next(self):
         self.client.post("/journal/lock/now/")
         resp = self.client.post("/journal/lock/", {"passcode": PASSCODE, "next": "https://evil.example/"})

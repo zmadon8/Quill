@@ -3,7 +3,7 @@
   <div class="j-lock-icon"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M6.5 11h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <h1 style="font-size:1.6rem">Journal</h1>
   {% if setting_up %}<p class="muted" style="margin:6px 0 0">Choose a passcode for your journal.<br>Signed in as {{ user.get_full_name|default:user.username }}.</p>
-  <p class="j-note" style="text-align:left;margin-top:12px">The passcode is kept only as a hash and is not used to encrypt your entries, so forgetting it cannot lose the journal. Nobody, including an Admin, can see it or reset it for you.</p>
+  <p class="j-note" style="text-align:left;margin-top:12px">The passcode is kept only as a hash. It only guards the screens, and forgetting it cannot lose the journal. Nobody, including an Admin, can see it or reset it for you.</p>
   {% else %}<p class="muted" style="margin:6px 0 0">Enter your journal passcode to open it.<br>Signed in as {{ user.get_full_name|default:user.username }}.</p>{% endif %}
   <div class="j-pass" aria-hidden="true" data-j-dots></div>
   <form method="post" data-j-unlock{% if wait_seconds %} data-j-wait="{{ wait_seconds }}"{% endif %} style="display:flex;flex-direction:column;gap:12px">

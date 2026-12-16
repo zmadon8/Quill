@@ -192,15 +192,15 @@ class Items(LibraryCase):
         self.assertEqual((item.title, item.location, item.pinned), ("T2", "Delhi", True))
         self.assertEqual(tags.names_for_item(item, SCOPE_LIBRARY), ["x"])
 
-    def test_item_text_is_encrypted_in_the_database(self):
+    def test_item_text_is_plain_in_the_database(self):
         from django.db import connection
 
         item = self.item("Secret clause", body="private words")
         with connection.cursor() as cur:
             cur.execute("SELECT title, body FROM journal_libraryitem WHERE id = %s", [item.pk])
             raw = " ".join(str(v) for v in cur.fetchone())
-        self.assertNotIn("Secret", raw)
-        self.assertNotIn("private", raw)
+        self.assertIn("Secret clause", raw)
+        self.assertIn("private words", raw)
 
     def test_autosave_rejects_someone_elses_folder_and_item(self):
         theirs = self.folder("Theirs", user=self.other)

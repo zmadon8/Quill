@@ -1,5 +1,0 @@
-{% extends "journal/base_journal.html" %}
-{% block journal_main %}<div class="j-lock"><div class="j-card"><h1 style="font-size:1.4rem">The Journal cannot open</h1>
-<p>{{ problem }}</p>
-<p class="muted" style="font-size:13px">Nothing has been lost or changed. For safety the Journal never opens without its encryption key.</p>
-<p><a class="btn q" href="{% url 'home' %}?home=1">Back to Home</a></p></div></div>{% endblock %}

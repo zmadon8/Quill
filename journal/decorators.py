@@ -1,4 +1,4 @@
-"""Gates for every Journal view: switched on, signed in, granted by an Admin, a usable key, then (for most views) unlocked.
+"""Gates for every Journal view: switched on, signed in, granted by an Admin, then (for most views) unlocked.
 
 ``gate`` is for the lock and set-up pages. ``journal_required`` adds the unlock check, refreshes the last-use time (the inactivity clock) and
 sets ``request.journal`` to the owner's ``JournalSettings``. A request that needs data returns a redirect to the lock page, or for
@@ -9,24 +9,20 @@ from functools import wraps
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.cache import never_cache
 
-from . import crypto, lock
+from . import lock
 
 
 def _check(request):
-    """Raise 404 when the Journal is off or the Admin has not granted this user access. Returns an error response when the key is unusable, else None."""
+    """Raise 404 when the Journal is off or the Admin has not granted this user access."""
     if not getattr(settings, "JOURNAL_ENABLED", False):
         raise Http404("Journal is switched off")
     if not request.user.journal_enabled:
         raise Http404("The Journal is not enabled for this user")
-    problem = crypto.key_problem()
-    if problem:
-        return render(request, "journal/key_missing.html", {"problem": problem, "page_title_text": "Journal", "on_lock_page": True}, status=503)
-    return None
 
 
 def gate(view):
@@ -34,9 +30,7 @@ def gate(view):
     @never_cache
     @login_required
     def wrapper(request, *args, **kwargs):
-        bad = _check(request)
-        if bad is not None:
-            return bad
+        _check(request)
         return view(request, *args, **kwargs)
 
     return wrapper
@@ -50,9 +44,7 @@ def journal_required(view=None, *, api=False, quiet=False):
         @never_cache
         @login_required
         def wrapper(request, *args, **kwargs):
-            bad = _check(request)
-            if bad is not None:
-                return bad
+            _check(request)
             row = lock.get_settings(request.user)
             if not lock.has_passcode(row) or not lock.is_unlocked(request, row):
                 if api:

@@ -221,7 +221,7 @@ A third program in the same site, at `/investments/`: a portfolio tracker for sh
 
 ### Journal
 
-A private daily journal at `/journal/`: one journal per user, switched on per user by an Admin (Users > edit > "Can use the Journal", off by default), behind its own passcode, with text encrypted in the database. Today, Timeline, Calendar, On this day, Tags, Search, version history and a Bin (30 days). Settings: `JOURNAL_ENABLED` (works like `FEES_ENABLED`; `render.yaml` sets `0` until the go-ahead), `JOURNAL_ENCRYPTION_KEY` (required in production; losing it loses the journal) and `JOURNAL_ENCRYPTION_KEY_OLD` (for changing the key). Design and limits: `docs/DESIGN.md` D264; care: `docs/MAINTENANCE.md` section 13a. Nightly: `journal_purge_bin`. Tests: `python manage.py test journal`. Mock-ups: `design/journal/mockups/`.
+A private daily journal at `/journal/`: one journal per user, switched on per user by an Admin (Users > edit > "Can use the Journal", off by default), behind its own passcode, with its text stored as plain text in the database (anyone with database access can read it). Today, Timeline, Calendar, On this day, Tags, Search, version history and a Bin (30 days). Settings: `JOURNAL_ENABLED` (works like `FEES_ENABLED`; `render.yaml` sets `0` until the go-ahead). Design and limits: `docs/DESIGN.md` D264; care: `docs/MAINTENANCE.md` section 13a. Nightly: `journal_purge_bin`. Tests: `python manage.py test journal`. Mock-ups: `design/journal/mockups/`.
 
 ### Fee Register (the Fees program)
 

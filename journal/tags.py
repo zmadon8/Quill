@@ -1,4 +1,4 @@
-"""Tags. Names are encrypted, so they are compared in the application (folded: case and accents ignored), never in SQL."""
+"""Tags. Names are compared in the application (folded: case and accents ignored), so the result is the same on SQLite and PostgreSQL."""
 from django.db import transaction
 from django.db.models import Count, Q
 

@@ -27,13 +27,13 @@ MAX = 10 * 1024 * 1024
 #: Every journal model and why it is safe. A new model must be added here on purpose, which is the moment to extend these tests.
 ALLOWED_MODELS = {
     "JournalSettings": "one row per user; passcode hash and options; not in any backup file",
-    "Tag": "encrypted name, owner scoped",
-    "Entry": "encrypted text, owner scoped",
+    "Tag": "name, owner scoped",
+    "Entry": "text, owner scoped",
     "EntryTag": "link row, reached only through an owner's entry",
-    "LibraryFolder": "encrypted name, owner scoped",
-    "LibraryItem": "encrypted text, owner scoped",
+    "LibraryFolder": "name, owner scoped",
+    "LibraryItem": "text, owner scoped",
     "ItemTag": "link row, reached only through an owner's item",
-    "EntryVersion": "encrypted earlier text, reached only through an owner's entry or item",
+    "EntryVersion": "earlier text, reached only through an owner's entry or item",
 }
 
 

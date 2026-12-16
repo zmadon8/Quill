@@ -1,4 +1,4 @@
-"""Set a new journal passcode for one user (shell only). The entries are not touched, because they are encrypted with the key, not the passcode.
+"""Set a new journal passcode for one user (shell only). The entries are not touched, because the passcode only guards the screens.
 
     python manage.py journal_set_passcode USERNAME
 

@@ -1,9 +1,9 @@
 """Journal tables. Every row carries ``owner`` and every query in the app filters on it (see journal/entries.py, library.py, tags.py and search.py).
 
 Privacy choices (docs/DESIGN.md D264):
-* Text the owner writes (title, body, location, tag names, version text) is stored encrypted (``EncryptedTextField``).
-* Dates, time stamps, flags and counts are stored plainly because the calendar, timeline and Bin need them to work without decrypting
-  everything. They show that an entry exists on a day, never what it says.
+* Text the owner writes (title, body, location, tag names, version text) is stored as plain text. Anyone with database access can read it;
+  the rule that an Admin cannot reach it is an application rule (docs/JOURNAL.md, "WARNING: Admin restriction").
+* Dates, time stamps, flags and counts are ordinary columns, so the calendar, timeline and Bin work in the database.
 * ``owner`` is PROTECT: deleting a user must never silently delete their journal (accounts/user_trash.py skips such users).
 * Library (undated items) is ``LibraryFolder`` and ``LibraryItem`` (migration 0002). Versions reuse ``EntryVersion`` through a nullable ``item`` link.
   Library tags are ``Tag`` rows with ``scope="library"``; tags shared with the journal use ``scope="journal"`` (journal/library.py).
@@ -11,7 +11,6 @@ Privacy choices (docs/DESIGN.md D264):
 from django.conf import settings
 from django.db import models
 
-from .fields import EncryptedTextField
 
 SCOPE_JOURNAL = "journal"
 SCOPE_LIBRARY = "library"
@@ -48,8 +47,8 @@ class JournalSettings(models.Model):
 class Tag(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     scope = models.CharField(max_length=10, default=SCOPE_JOURNAL)
-    # Encrypted, so uniqueness (ignoring case and accents) is checked in the application after decrypting (journal/tags.py).
-    name = EncryptedTextField()
+    # Uniqueness ignoring case and accents is checked in the application (journal/tags.py), which works the same on SQLite and PostgreSQL.
+    name = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -63,9 +62,9 @@ class Entry(models.Model):
     sequence = models.PositiveSmallIntegerField(default=1)
     created_at = models.DateTimeField()
     changed_at = models.DateTimeField()
-    title = EncryptedTextField(blank=True, default="")
-    body = EncryptedTextField(blank=True, default="")
-    location = EncryptedTextField(blank=True, default="")
+    title = models.TextField(blank=True, default="")
+    body = models.TextField(blank=True, default="")
+    location = models.TextField(blank=True, default="")
     in_bin = models.BooleanField(default=False)
     binned_at = models.DateTimeField(null=True, blank=True)
     tags = models.ManyToManyField(Tag, through="EntryTag", related_name="entries")
@@ -92,7 +91,7 @@ class LibraryFolder(models.Model):
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.CASCADE, related_name="children")
-    name = EncryptedTextField()
+    name = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 
 
@@ -103,9 +102,9 @@ class LibraryItem(models.Model):
     #: Set to NULL when the folder is deleted. ``had_folder`` then tells a restore from the Bin to recreate a "Restored" folder.
     folder = models.ForeignKey(LibraryFolder, null=True, blank=True, on_delete=models.SET_NULL, related_name="items")
     had_folder = models.BooleanField(default=False)
-    title = EncryptedTextField(blank=True, default="")
-    body = EncryptedTextField(blank=True, default="")
-    location = EncryptedTextField(blank=True, default="")
+    title = models.TextField(blank=True, default="")
+    body = models.TextField(blank=True, default="")
+    location = models.TextField(blank=True, default="")
     pinned = models.BooleanField(default=False)
     created_at = models.DateTimeField()
     changed_at = models.DateTimeField()
@@ -131,8 +130,8 @@ class EntryVersion(models.Model):
     entry = models.ForeignKey(Entry, null=True, blank=True, on_delete=models.CASCADE, related_name="versions")
     item = models.ForeignKey(LibraryItem, null=True, blank=True, on_delete=models.CASCADE, related_name="versions")
     saved_at = models.DateTimeField()
-    title = EncryptedTextField(blank=True, default="")
-    body = EncryptedTextField(blank=True, default="")
+    title = models.TextField(blank=True, default="")
+    body = models.TextField(blank=True, default="")
     #: True for a version made by a restore. Later typing starts a new version instead of changing a restored one.
     frozen = models.BooleanField(default=False)
 

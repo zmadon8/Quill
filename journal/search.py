@@ -1,7 +1,7 @@
-"""Journal search. Text is encrypted, so the owner's rows are decrypted and matched here in the application (never in SQL, and no plaintext index).
-
-The limit of this choice: the cost grows with the number of entries inside the chosen date range. A single owner's journal (some thousands of
-entries) is searched in well under a second; if it ever grows past that, narrow by date or tag first (both filters run in SQL before decrypting).
+"""Journal search. The owner's rows (date and tag filters run in SQL first) are matched here in the application, with ``fold`` (lower case, no
+accents), so "cafe" finds "Caf\u00e9" on SQLite and PostgreSQL alike. SQL ``icontains`` is not used: it ignores case but not accents, and an
+accent-free match in SQL needs the PostgreSQL ``unaccent`` extension, which this project does not install. Nothing is decrypted any more, so the
+cost is only reading the rows; a single owner's journal (some thousands of entries) is searched in well under a second.
 Matching ignores case, accents and punctuation: every word typed must appear in the title, body or a tag name.
 """
 import re

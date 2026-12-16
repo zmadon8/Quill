@@ -319,7 +319,7 @@ def _line(item, words):
 def search_items(user, scope, query="", location="", folder=None, pinned_only=False, sort=SORT_TITLE, tag_name="", limit=300):
     """Library items not in the Bin as ``LibraryHit`` objects: pinned first, then by title (or last changed, newest first).
 
-    Words in ``query`` must all appear in the title, body or a tag name, ignoring case and accents. Decrypted here in the application, for the
+    Words in ``query`` must all appear in the title, body or a tag name, ignoring case and accents. Matched here in the application, for the
     owner's rows only. ``folder`` limits to that folder and everything below it.
     """
     qs = LibraryItem.objects.filter(owner=user, in_bin=False).select_related("folder").prefetch_related("tags")
