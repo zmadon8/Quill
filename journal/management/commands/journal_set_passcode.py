@@ -4,7 +4,7 @@
 
 It asks for the new passcode twice (nothing is shown as you type) and clears any wrong-attempt wait. Nothing in the web app does this.
 """
-from getpass import getpass
+import getpass
 
 from django.core.management.base import BaseCommand, CommandError
 
@@ -25,8 +25,8 @@ class Command(BaseCommand):
             raise CommandError("No such user.")
         if not JournalSettings.objects.filter(owner=user).exists():
             raise CommandError("That user has not started a journal, so there is no passcode to replace.")
-        code = getpass("New passcode: ")
-        error = lock.validate_new_passcode(code, getpass("Again: "))
+        code = getpass.getpass("New passcode: ")  # looked up at call time, so a test can replace getpass.getpass
+        error = lock.validate_new_passcode(code, getpass.getpass("Again: "))
         if error:
             raise CommandError(error)
         lock.set_passcode(user, code)
