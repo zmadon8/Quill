@@ -1,5 +1,9 @@
 # Journal: notes for the owner
 
+The Journal is a private daily journal at `/journal/`, one per user, behind its own passcode. It has a day-by-day editor with autosave and version history, Timeline, Calendar, Tags, Search, a Bin that keeps things 30 days, and a Library of undated notes in folders (it sits behind the same passcode; there is no separate Library password). Settings are reached from the gear inside the Journal. Text is encrypted in the database with `JOURNAL_ENCRYPTION_KEY`. Design: docs/DESIGN.md D264 and D265. Running it: docs/MAINTENANCE.md 13a. Email: docs/EMAIL.md 3b.
+
+Read the two warnings first.
+
 ## WARNING: Weekly emailed backup
 
 You asked for a weekly encrypted backup of the journal, emailed to your own address, and a Back Up Now button. This is the costly part of the Journal, so it was built separately (one change that can be removed on its own) and you should know what it brings before you switch it on.
@@ -48,3 +52,15 @@ You asked that an Admin cannot read anyone's journal. This is a restriction on t
 * `python manage.py test journal` (the isolation tests) and `python manage.py check` must stay green.
 
 **To turn it off:** this change adds a system check, tests and a restore fix. Reverting it is possible but the tests are then no longer there to protect you. The commits are "fix: a backup restore no longer fails or deletes a user who owns a Journal", "test: Journal Admin restriction guard tests..." and "docs: Journal Admin restriction warning".
+
+## Test coverage
+
+`journal/tests/`: `test_crypto` (encrypted columns, key rotation, missing key), `test_lock` (passcode, five-try wait, timeout, `journal_set_passcode`), `test_entries` (autosave, versions, Bin, days), `test_search_tags` (search, tags), `test_markdown` (the renderer escapes everything), `test_library` (folders, items, switches, Library search), `test_export_settings` (zip, range book, settings), `test_backup` (weekly email, restore command), `test_privacy` (no text on Home, in logs or in the clear columns) and `test_isolation` (Admin and other users, generic Admin tools).
+
+## Known limits
+
+* Search decrypts the owner's rows in the application, so it slows as the journal grows into many thousands of entries. A date range or tag narrows it.
+* The text copy kept on the device for offline autosave is plain text until the server confirms it.
+* Dates, time stamps, counts and the Bin flag are not encrypted.
+* The date range PDF is the browser's print page, not a generated PDF file.
+* Library tags have no rename or merge screen of their own.
