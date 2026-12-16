@@ -116,7 +116,7 @@ body.ledger :is(.ledger-table, table.ledger) th { padding: 8px 12px; text-align:
 body.ledger :is(.ledger-table, table.ledger) thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--ink); }
 body.ledger :is(.ledger-table, table.ledger) tbody th[scope=row] { position: static; font-size: 1rem; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--ink); background: transparent; }
 body.ledger :is(.ledger-table, table.ledger) td { padding: 8px 12px; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26rem; }
-body.ledger :is(.ledger-table, table.ledger) tbody th[scope=row] { padding: 8px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26rem; }
+body.ledger :is(.ledger-table, table.ledger) tbody th[scope=row] { padding: 8px 12px; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26rem; }
 body.ledger :is(.ledger-table, table.ledger) :is(td, th).allow-wrap { white-space: normal; }
 body.ledger :is(.ledger-table, table.ledger) tbody tr + tr :is(td, th) { border-top: 1px solid var(--line); }
 body.ledger :is(.ledger-table, table.ledger) tbody tr:hover { background: var(--paper-2); }
