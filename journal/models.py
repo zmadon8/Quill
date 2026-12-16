@@ -5,8 +5,8 @@ Privacy choices (docs/DESIGN.md D264):
 * Dates, time stamps, flags and counts are stored plainly because the calendar, timeline and Bin need them to work without decrypting
   everything. They show that an entry exists on a day, never what it says.
 * ``owner`` is PROTECT: deleting a user must never silently delete their journal (accounts/user_trash.py skips such users).
-* Library (undated entries) is added by a later migration as ``LibraryFolder`` and ``LibraryItem``. ``Tag.scope`` and the Library switches on
-  ``JournalSettings`` are already here so that needs no change to these tables except a nullable ``item`` link on ``EntryVersion``.
+* Library (undated items) is ``LibraryFolder`` and ``LibraryItem`` (migration 0002). Versions reuse ``EntryVersion`` through a nullable ``item`` link.
+  Library tags are ``Tag`` rows with ``scope="library"``; tags shared with the journal use ``scope="journal"`` (journal/library.py).
 """
 from django.conf import settings
 from django.db import models
@@ -82,8 +82,49 @@ class EntryTag(models.Model):
         constraints = [models.UniqueConstraint(fields=["entry", "tag"], name="journal_entrytag_unique")]
 
 
+class LibraryFolder(models.Model):
+    """A Library folder. Folders nest through ``parent``; deleting one removes its sub-folders and sends their items to the Bin."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.CASCADE, related_name="children")
+    name = EncryptedTextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class LibraryItem(models.Model):
+    """An undated Library item (a clause, letter, checklist). It never shows in the Timeline, Calendar or On this day."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    #: Set to NULL when the folder is deleted. ``had_folder`` then tells a restore from the Bin to recreate a "Restored" folder.
+    folder = models.ForeignKey(LibraryFolder, null=True, blank=True, on_delete=models.SET_NULL, related_name="items")
+    had_folder = models.BooleanField(default=False)
+    title = EncryptedTextField(blank=True, default="")
+    body = EncryptedTextField(blank=True, default="")
+    location = EncryptedTextField(blank=True, default="")
+    pinned = models.BooleanField(default=False)
+    created_at = models.DateTimeField()
+    changed_at = models.DateTimeField()
+    in_bin = models.BooleanField(default=False)
+    binned_at = models.DateTimeField(null=True, blank=True)
+    tags = models.ManyToManyField(Tag, through="ItemTag", related_name="items")
+
+    class Meta:
+        indexes = [models.Index(fields=["owner", "in_bin"], name="journal_item_owner_bin")]
+
+
+class ItemTag(models.Model):
+    item = models.ForeignKey(LibraryItem, on_delete=models.CASCADE)
+    tag = models.ForeignKey(Tag, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["item", "tag"], name="journal_itemtag_unique")]
+
+
 class EntryVersion(models.Model):
-    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name="versions")
+    """A saved version of a journal entry or (``item`` set, ``entry`` empty) of a Library item."""
+
+    entry = models.ForeignKey(Entry, null=True, blank=True, on_delete=models.CASCADE, related_name="versions")
+    item = models.ForeignKey(LibraryItem, null=True, blank=True, on_delete=models.CASCADE, related_name="versions")
     saved_at = models.DateTimeField()
     title = EncryptedTextField(blank=True, default="")
     body = EncryptedTextField(blank=True, default="")
@@ -91,5 +132,8 @@ class EntryVersion(models.Model):
     frozen = models.BooleanField(default=False)
 
     class Meta:
-        indexes = [models.Index(fields=["entry", "saved_at"], name="journal_version_entry_saved")]
+        indexes = [
+            models.Index(fields=["entry", "saved_at"], name="journal_version_entry_saved"),
+            models.Index(fields=["item", "saved_at"], name="journal_version_item_saved"),
+        ]
         ordering = ["-saved_at", "-id"]
