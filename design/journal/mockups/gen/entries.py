@@ -3,7 +3,7 @@
 import io, contextlib
 with contextlib.redirect_stdout(io.StringIO()):
     from build import *  # noqa: F401,F403  (rebuilds the other pages)
-from build import page, toolbar, ic, HIST, TRASH, OTD, BODY_TODAY, LOCK_L
+from build import page, toolbar, ic, HIST, TRASH, OTD, BODY_TODAY
 
 def meta(date="16 Dec 2026", loc="Marine Drive, Mumbai", locpop="", entry="Entry 1 of 1", tags=None, tagpop="", new_btn=True):
     tags = tags if tags is not None else '<span class="j-tag">family <b aria-hidden="true">&times;</b></span><span class="j-tag">walk <b aria-hidden="true">&times;</b></span>'
@@ -96,7 +96,7 @@ page("entry-second.html", "Second entry today", "Today", f'<div class="j-cols"><
      note="New entry today adds a second entry for the same date, each with its own time stamp. The Timeline lists both under 16 Dec.")
 
 # 8. Move to Bin
-confirm = f'''<div class="j-scrim"><div class="j-modal" role="alertdialog" aria-label="Move to Bin"><h2>Move this entry to the Bin?</h2>
+confirm = '''<div class="j-scrim"><div class="j-modal" role="alertdialog" aria-label="Move to Bin"><h2>Move this entry to the Bin?</h2>
 <p style="margin:8px 0 0">Wednesday, 16 December 2026 &middot; <i>Long day in chambers</i></p>
 <p class="muted" style="margin:8px 0 16px;font-size:.95rem">It stays in the Bin for 30 days and can be restored from there. After that it is removed for good.</p>
 <div style="display:flex;gap:8px;justify-content:flex-end"><span class="btn q">Cancel</span><span class="btn dng" style="background:#991B1B;border-color:#991B1B;color:var(--paper)">Move to Bin</span></div></div></div>'''

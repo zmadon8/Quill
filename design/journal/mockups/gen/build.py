@@ -351,7 +351,7 @@ item_body = f'''
 page("library-item.html", "Library item", "Library", item_body, note="Same editor, autosave and version history as a journal entry. The Copy button also sits in the list preview so it is one tap from the list.")
 
 # ============================================================ BIN
-bin_body = f'''
+bin_body = '''
 <div class="page-head"><h1>Bin</h1><div class="page-actions"><span class="btn q">Empty Bin now</span></div></div>
 <p class="muted" style="margin:0">Deleted entries and Library items stay here for 30 days, then are removed for good.</p>
 <div class="j-list">
