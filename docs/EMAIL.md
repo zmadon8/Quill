@@ -131,6 +131,17 @@ The app now protects against reason 2: when `EMAIL_HOST` is `smtp.gmail.com` (or
 * Run by hand any time in the Render shell: `python manage.py send_email_backups --force`.
 * The same nightly job then runs `python manage.py refresh_offline_copies`, which remakes the saved copy behind each secret Offline link (Admins > Profiles > Offline link). A failure there does not affect backups or emails. Run it by hand any time in the Render shell.
 
+## 3b. Weekly emailed journal backup
+
+A separate, owner-warned item (read **docs/JOURNAL.md**, "Weekly emailed backup", first). It is not part of the Admin's email backups and is not on any Admin screen.
+
+* **What is sent.** One email a week to the email address on the journal owner's own account, with one attachment, `journal-backup-YYYY-MM-DD.zip`. The file is the owner's entries, earlier versions, tags and Library as one JSON file in an ordinary zip. **It has no password and is not encrypted: anyone who can read that mailbox can read the journal.** The email body gives counts and the date only, never any journal text.
+* **When.** The nightly cron runs `python manage.py send_journal_backups`. It sends only when the last successful backup is 7 days old or more, so a failure is tried again the next night. With no `EMAIL_HOST` it prints a line and sends nothing. It always exits with status 0.
+* **Too big.** A file over 15 MB (the mailer's default cap) is not attached. A short notice goes instead, once a week, and Settings says to use Export everything.
+* **Settings.** Journal > Settings > Backup and export shows the last time a backup was sent and the last problem, and has **Back Up Now** (the owner only; it sends to the owner's email address, or says plainly that there is none).
+* **Reading a file.** In a server shell (no key needed): `python manage.py journal_restore_backup FILE --list` (counts), `--output plain.json` (readable: keep private) or `--restore --user NAME` (into an empty journal only).
+* **Code.** `journal/backup.py`, `journal/management/commands/send_journal_backups.py`, `journal_restore_backup.py`, `journal/views_backup.py`, `templates/journal/_backup_card.html`. To remove the feature, revert the single commit that added them.
+
 ## 3a. Investments report emails
 
 **Investments > Settings > Email reports** (an Editor of the profile changes it; a Reader sees it):

@@ -20,6 +20,8 @@ from accounts.permissions import admin_required, reader_required
 from accounts.profiles import request_memberships, request_profile, request_role
 from accounts.suite import KEY_DIARY, KEY_FEES, KEY_INVESTMENTS, get_names
 
+from journal import home as journal_home
+
 from . import reading, searchtext, undo_session
 from .opening import remember_page
 from .params import safe_int
@@ -198,6 +200,7 @@ def home(request):
         inv_current, inv_others = _home_buttons(request, KEY_INVESTMENTS)
         context.update({"investments_profile": inv_current, "investments_other_profiles": inv_others,
                         "investments_name": names[KEY_INVESTMENTS]})
+    context["journal_card"] = journal_home.card(request)
     context["show_admin_access"] = request.user.is_admin
     # Owner round (2026-11): a card per program with live figures, recent activity and quick actions (accounts/home_cards.py).
     from accounts import home_cards

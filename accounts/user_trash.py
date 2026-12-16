@@ -67,7 +67,9 @@ def purge_expired_users(now=None):
     from .purge import todays_backup_ok  # lazy: purge imports the backups app
 
     now = now or timezone.now()
-    users = list(expired_users(now).order_by("pk"))
+    # A user who owns a Journal is never removed here: the Journal's owner link is PROTECT, so an Admin's delete can never destroy a private
+    # journal. Removing such an account needs the owner's journal dealt with first (docs/MAINTENANCE.md, "Journal").
+    users = list(expired_users(now).filter(journal_settings__isnull=True).order_by("pk"))
     if not users:
         return None
     names = ", ".join(f"{u.username} (#{u.pk})" for u in users)

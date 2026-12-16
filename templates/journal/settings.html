@@ -1,0 +1,6 @@
+{% extends "journal/base_journal.html" %}
+{% block journal_content %}<h1 class="visually-hidden">Journal settings</h1>
+<p class="setting-help">These belong to you alone. Nobody else, including an Admin, can see them.</p>
+<form method="post" class="card settings-card">{% csrf_token %}<h2>Opening</h2>
+<div class="setting-row"><label for="j-open">Opening screen</label><span class="who-tag">Only you</span><select name="opening_screen" id="j-open">{% for value, label in choices %}<option value="{{ value }}"{% if value == current %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><span class="setting-help">Where the journal opens after the passcode.</span></div>
+<div class="section-actions"><button type="submit" class="primary">Save</button></div></form>{% endblock %}

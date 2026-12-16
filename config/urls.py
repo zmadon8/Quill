@@ -22,6 +22,9 @@ urlpatterns = [
     # /investments and /investments/ open the Investments program (plan section 15.1).
     path("investments", RedirectView.as_view(pattern_name="investments_landing", permanent=False, query_string=True)),
     path("investments/", include("investments.urls")),
+    # The private Journal (own passcode and lock; every page needs the owner's login and an unlocked journal).
+    path("journal", RedirectView.as_view(pattern_name="journal_landing", permanent=False, query_string=True)),
+    path("journal/", include("journal.urls")),
     path("", include("backups.urls")),
     path("", include("mailer.urls")),
 ]

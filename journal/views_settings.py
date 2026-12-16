@@ -1,0 +1,67 @@
+"""Journal settings: opening screen, lock timeout and the passcode. Reached from the Journal gear, never from the suite Settings."""
+from django.contrib import messages
+from django.shortcuts import redirect, render
+from django.urls import reverse
+
+from . import lock
+from .decorators import journal_required
+from .models import OPEN_LIBRARY, OPENING_CHOICES, TIMEOUT_CHOICES
+from .views_common import shell
+
+
+def _settings_nav(active):
+    items = [("journal", "Journal", "journal_settings"), ("lock", "Passcode and lock", "journal_settings_lock"),
+             ("library", "Library", "journal_settings_library"), ("export", "Backup and export", "journal_settings_export")]
+    return [{"name": name, "url": reverse(url), "on": key == active} for key, name, url in items]
+
+
+def _opening_choices(row):
+    """Library is offered as the opening screen only while the Library is switched on."""
+    return [(value, label) for value, label in OPENING_CHOICES if value != OPEN_LIBRARY or row.library_enabled]
+
+
+@journal_required
+def settings_page(request):
+    row = request.journal
+    if request.method == "POST":
+        choice = request.POST.get("opening_screen", "")
+        if choice in dict(_opening_choices(row)):
+            row.opening_screen = choice
+            row.save(update_fields=["opening_screen"])
+            messages.success(request, "Saved.")
+        return redirect("journal_settings")
+    return render(request, "journal/settings.html", shell(request, "", "Journal settings", jn_sub=_settings_nav("journal"), choices=_opening_choices(row), current=row.opening_screen))
+
+
+@journal_required
+def lock_settings(request):
+    row = request.journal
+    errors = []
+    if request.method == "POST":
+        if request.POST.get("action") == "timeout":
+            try:
+                minutes = int(request.POST.get("lock_timeout_minutes", ""))
+            except ValueError:
+                minutes = 0
+            if minutes in dict(TIMEOUT_CHOICES):
+                row.lock_timeout_minutes = minutes
+                row.save(update_fields=["lock_timeout_minutes"])
+                messages.success(request, "Saved.")
+                return redirect("journal_settings_lock")
+            errors.append("Choose one of the times in the list.")
+        else:
+            problem = lock.validate_new_passcode(request.POST.get("new", ""), request.POST.get("again", ""))
+            result, row = lock.check_passcode(request.user, request.POST.get("current", ""))
+            if result == lock.WAITING:
+                errors.append("Too many wrong passcodes. Try again in %d min %02d s." % divmod(lock.wait_remaining(row), 60))
+            elif result == lock.WRONG:
+                errors.append("The current passcode is not right.")
+            elif problem:
+                errors.append(problem)
+            else:
+                lock.set_passcode(request.user, request.POST["new"])
+                messages.success(request, "Passcode changed.")
+                return redirect("journal_settings_lock")
+    row = lock.get_settings(request.user)
+    return render(request, "journal/settings_lock.html", shell(
+        request, "", "Journal settings", jn_sub=_settings_nav("lock"), timeouts=TIMEOUT_CHOICES, current=row.lock_timeout_minutes, errors=errors, min_length=lock.MIN_LENGTH))

@@ -102,6 +102,8 @@ SETTINGS = (
        "Settings > Users & Profiles > Users", ADMIN_SETS, "user_list", vis=ADMIN, words="accounts roles admin editor reader"),
     _s("users", "Can see who is active", "Shows the Active Now and Earlier Today panel on Home for that person.",
        "Settings > Users & Profiles > Users (edit)", ADMIN_SETS, "user_list", vis=ADMIN, words="active now"),
+    _s("users", "Can use the Journal", "Lets that person use their own private Journal. Off by default; turning it off hides the Journal and keeps what was written.",
+       "Settings > Users & Profiles > Users (edit)", ADMIN_SETS, "user_list", vis=ADMIN, words="journal diary private access"),
     _s("users", "Profiles", "Add, rename, delete and restore profiles; set each profile's Home Page Name and Header Name; clear its data.",
        "Settings > Users & Profiles > Profiles", ADMIN_SETS, "profile_list", vis=ADMIN, words="notebook display name header name"),
     _s("users", "Offline link", "A secret address that downloads the offline copy of a diary profile without signing in. Switch off or renew it.",

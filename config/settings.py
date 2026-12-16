@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "diary",
     "fees",
     "investments",
+    "journal",
     "mailer",
 ]
 
@@ -181,6 +182,11 @@ FEES_ENABLED = (os.environ["FEES_ENABLED"] == "1") if "FEES_ENABLED" in os.envir
 INVESTMENTS_ENABLED = (
     (os.environ["INVESTMENTS_ENABLED"] == "1") if "INVESTMENTS_ENABLED" in os.environ else _FEES_DEFAULT_ON
 )
+
+# Journal (private daily journal, docs/DESIGN.md D264). Same dark-launch rules as FEES_ENABLED: unset means on in developer mode and tests,
+# off in production until JOURNAL_ENABLED=1. While off every /journal/ URL is a 404 and Home shows no Journal card.
+# Each user also needs the Admin's "Can use the Journal" tick (accounts.User.journal_enabled). Journal text is plain text in the database.
+JOURNAL_ENABLED = (os.environ["JOURNAL_ENABLED"] == "1") if "JOURNAL_ENABLED" in os.environ else _FEES_DEFAULT_ON
 
 # The optional Investments local helper (plan 28): "1" switches on its two endpoints; anything else, or unset, keeps them a 404.
 PRICE_HELPER_ENABLED = os.environ.get("PRICE_HELPER_ENABLED") == "1"

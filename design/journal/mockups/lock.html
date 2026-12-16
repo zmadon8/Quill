@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passcode · Journal (mock-up)</title>
+<link rel="stylesheet" href="../../../static/css/tokens.css"><link rel="stylesheet" href="../../../static/css/site.css"><link rel="stylesheet" href="../../../static/css/design.css">
+<link rel="stylesheet" href="../../../static/css/ledger.css"><link rel="stylesheet" href="../../../static/css/fees.css"><link rel="stylesheet" href="../../../static/css/modern.css">
+<link rel="stylesheet" href="../../../static/css/ledger-settings.css"><link rel="stylesheet" href="../../../static/css/settings.css"><link rel="stylesheet" href="journal.css"></head>
+<body class="ledger w-3xl">
+<div class="page">
+<header class="site-header" id="site-header">
+  <div class="brand-row"><span class="brand"><a href="today.html" title="Journal">Journal</a></span></div>
+  <nav class="program-nav" aria-label="Main">
+    <span class="nav-links"></span>
+    <div class="header-end">
+      <a class="home-button gear-button" href="settings.html" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a>
+      <a class="who" href="#" title="Ziyad: my settings"><span class="who-badge" aria-hidden="true">ZM</span>Ziyad</a>
+      <button type="button" class="icon-tool search-toggle" aria-label="Search" title="Search (Cmd+G)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      
+      <a class="home-button" href="home.html" title="Home (Cmd+H)" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 11.5L12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <form class="inline"><button type="button" class="link nav-icon signout-button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+<div class="j-lock"><div class="j-card">
+  <div class="j-lock-icon"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M6.5 11h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h1 style="font-size:1.6rem">Journal</h1>
+  <p class="muted" style="margin:6px 0 0">Enter your journal passcode to open it.<br>Signed in as Ziyad.</p>
+  <div class="j-pass" aria-hidden="true"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class=""></i><i class=""></i></div>
+  <form onsubmit="return false" style="display:flex;flex-direction:column;gap:12px">
+    <input type="password" aria-label="Journal passcode" value="" placeholder="Passcode" style="text-align:center;letter-spacing:.3em;width:100%">
+    <button type="button" class="primary">Open journal</button>
+  </form>
+  <p class="muted" style="font-size:13px;margin:16px 0 0">Locks again after 10 minutes of no use, and when this tab closes.</p>
+</div></div>
+<p class="j-mocknote"><b>Mock-up note.</b> Shown after the normal login, every time the journal is closed or times out. The dots show how many characters have been typed (four of six here); the passcode may be any length.</p>
+</main></div></body></html>

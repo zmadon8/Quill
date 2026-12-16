@@ -219,6 +219,10 @@ A third program in the same site, at `/investments/`: a portfolio tracker for sh
 | `send_report_emails` | Sends the Investments report emails (Investments > Settings > Email reports) whose week, month, quarter or financial year has ended, to the chosen users of each profile, with the Holdings and Transactions workbook (and the Annual Report on the annual email). Nightly, after the alert emails; a failure never changes the job's exit code. |
 | `investments_memory_bench [--dataset-size small] [--only NAME ...] [--timing-only] [--profile NAME ...]` | Measures peak memory, time and database queries of each Investments operation (including the Overview, Holdings, investment and transaction pages, first visit and repeat) in a throwaway profile (rolled back, leaves no data). Prints `BENCH <operation> ... seconds=<t> queries=<n> status=OK/OVER/ERROR`. `--timing-only` skips memory tracing so the seconds are close to real; `--profile NAME` prints where the time goes. Results are recorded in `docs/INVESTMENTS_RAM.md` (memory) and `docs/INVESTMENTS_SPEED.md` (time). The "Investments speed bench" workflow runs it on `perf/**` branches or by hand. |
 
+### Journal
+
+A private daily journal at `/journal/`: one journal per user, switched on per user by an Admin (Users > edit > "Can use the Journal", off by default), behind its own passcode, with its text stored as plain text in the database (anyone with database access can read it). Today, Timeline, Calendar, On this day, Tags, Search, version history and a Bin (30 days). Settings: `JOURNAL_ENABLED` (works like `FEES_ENABLED`; `render.yaml` sets `0` until the go-ahead). Design and limits: `docs/DESIGN.md` D264; care: `docs/MAINTENANCE.md` section 13a. Nightly: `journal_purge_bin`. Tests: `python manage.py test journal`. Mock-ups: `design/journal/mockups/`.
+
 ### Fee Register (the Fees program)
 
 The Fee Register is a second program in the same site, at `/fees/` (Firms, Matters, Memos, Payments, Outstanding, Fee book, Statistics, Search, Settings, Word and Excel exports, import, and an Excel backup and restore). It is behind the `FEES_ENABLED` switch.

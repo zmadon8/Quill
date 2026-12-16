@@ -1,0 +1,8 @@
+<section class="card settings-card"><h2>Backup</h2>
+<p class="setting-help">Once a week the server emails a copy of your whole journal (entries, earlier versions, tags and the Library) to <b>{% if backup.email %}{{ backup.email }}{% else %}the email address on your account{% endif %}</b>. <b>The attached zip file has no password and is not encrypted: anyone who can read that mailbox can read your journal.</b> The email itself says nothing about what you wrote.</p>
+{% if backup_message %}{% if backup_ok %}<p class="setting-help" role="status"><b>{{ backup_message }}</b></p>{% else %}<div class="form-errors" role="alert"><p style="margin:0">{{ backup_message }}</p></div>{% endif %}{% endif %}
+{% if not backup.email %}<p class="setting-help"><b>There is no email address on your account, so nothing can be sent.</b> Add one first.</p>
+{% elif not backup.configured %}<p class="setting-help"><b>Email is not set up on this server, so nothing can be sent.</b> Ask the person who runs the site.</p>{% endif %}
+<p class="setting-help">Last backup sent: <b>{% if backup.last_at %}{{ backup.last_at|date:"j M Y, H:i" }}{% else %}never{% endif %}</b>.{% if backup.error %} Last problem: {{ backup.error }}{% endif %}</p>
+<p class="setting-help">If a send fails it is tried again the next night. A file over {{ backup.max_mb }} MB is not sent; you get a short notice instead, and should use Export everything below.</p>
+<form method="post" action="{% url 'journal_backup_now' %}">{% csrf_token %}<div class="section-actions"><button type="submit" class="secondary"{% if not backup.email or not backup.configured %} disabled{% endif %}>Back Up Now</button></div></form></section>
