@@ -2,7 +2,7 @@ import datetime
 
 from django.urls import path, register_converter
 
-from . import views_bin, views_browse, views_entries, views_library, views_lock, views_search, views_settings
+from . import views_bin, views_browse, views_entries, views_export, views_library, views_lock, views_search, views_settings
 
 
 class IsoDateConverter:
@@ -62,6 +62,9 @@ urlpatterns = [
     path("bin/item/<int:pk>/restore/", views_bin.restore_item, name="journal_bin_item_restore"),
     path("bin/item/<int:pk>/delete/", views_bin.delete_item, name="journal_bin_item_delete"),
     path("settings/library/", views_library.settings_library, name="journal_settings_library"),
+    path("settings/export/", views_export.export_page, name="journal_settings_export"),
+    path("settings/export/zip/", views_export.export_zip, name="journal_export_zip"),
+    path("settings/export/range/", views_export.export_range, name="journal_export_range"),
     path("settings/", views_settings.settings_page, name="journal_settings"),
     path("settings/lock/", views_settings.lock_settings, name="journal_settings_lock"),
 ]

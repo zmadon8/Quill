@@ -71,6 +71,8 @@
   ["keydown", "pointerdown", "input", "scroll", "touchstart"].forEach(function (name) { document.addEventListener(name, resetIdle, { passive: true, capture: true }); });
   resetIdle();
 
+  var printBtn = document.querySelector("[data-j-print]");
+  if (printBtn) { printBtn.addEventListener("click", function () { window.print(); }); }
   var lockBtn = document.querySelector("[data-j-lock]");
   if (lockBtn) { lockBtn.addEventListener("click", lockNow); }
 

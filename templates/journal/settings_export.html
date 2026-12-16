@@ -1,0 +1,13 @@
+{% extends "journal/base_journal.html" %}
+{% block journal_content %}<h1 class="visually-hidden">Journal settings</h1>
+{% if errors %}<div class="form-errors" role="alert">{% for e in errors %}<p style="margin:0">{{ e }}</p>{% endfor %}</div>{% endif %}
+{% include "journal/_backup_card.html" %}
+<section class="card settings-card"><h2>Export everything</h2>
+<p class="setting-help">One zip you can read without this program: a Markdown file for each entry (named like 2026-12-16.md, tags at the top), and a Library folder with a file for each item inside its own sub-folder. Items in the Bin go in a Bin folder. It includes the Library even while the Library is switched off. The zip is made here and sent only to your browser.</p>
+<form method="post" action="{% url 'journal_export_zip' %}">{% csrf_token %}<div class="section-actions"><button type="submit" class="primary">Download the zip</button></div></form>
+<h3 class="small-caps" style="margin-top:20px">A date range as a book</h3>
+<form method="post" action="{% url 'journal_export_range' %}">{% csrf_token %}
+<div class="grid-3"><div class="setting-row"><label>From<input type="date" name="start"></label></div><div class="setting-row"><label>To<input type="date" name="end"></label></div>
+<div class="setting-row"><label>Format<select name="format"><option value="docx">Word (.docx)</option><option value="print">Print or save as PDF</option></select></label></div></div>
+<p class="setting-help">Leave a date empty to start at the first entry or end at the last. Library items are not part of the book. PDF is made by your own browser (Print, then Save as PDF), so your text is never sent to another service.</p>
+<div class="section-actions"><button type="submit" class="secondary">Make the file</button></div></form></section>{% endblock %}

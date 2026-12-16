@@ -182,3 +182,10 @@ body.j-focus .j-toolbar { border: 0; background: transparent; justify-content: f
 .j-form label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); flex: 1 1 8rem; }
 .j-card summary { cursor: pointer; list-style: none; display: inline-flex; }
 .j-card summary::-webkit-details-marker { display: none; }
+
+/* Export: the print page keeps only the text. */
+.j-print-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.j-print-entry { margin-bottom: 18px; break-inside: avoid-page; }
+@media print {
+  .site-header, .j-print-bar { display: none !important; }
+}

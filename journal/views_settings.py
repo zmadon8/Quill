@@ -11,7 +11,7 @@ from .views_common import shell
 
 def _settings_nav(active):
     items = [("journal", "Journal", "journal_settings"), ("lock", "Passcode and lock", "journal_settings_lock"),
-             ("library", "Library", "journal_settings_library")]
+             ("library", "Library", "journal_settings_library"), ("export", "Backup and export", "journal_settings_export")]
     return [{"name": name, "url": reverse(url), "on": key == active} for key, name, url in items]
 
 
