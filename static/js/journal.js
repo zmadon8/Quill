@@ -172,6 +172,7 @@
     function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
 
     function schedule() {
+      if (conflict) { return; }  // the editor is read-only after a refused save; typing here must not store drafts or hide the message
       rev++;
       store(draftKey, { ts: Date.now(), p: payload() });
       setState("saving", "Saving\u2026");
@@ -233,7 +234,9 @@
       conflict = true;
       clearTimeout(timer);
       clearTimeout(retry);
-      store(draftKey, null);
+      store(draftKey, null);  // the text is in Version history; keeping the draft would be restored and refused again on every reload
+      [titleEl, bodyEl, locEl, tagInput].forEach(function (el) { el.readOnly = true; });
+      [dateEl, folderEl, pinEl].forEach(function (el) { if (el) { el.disabled = true; } });
       setState("offline", "Changed on another device. Your text was kept in Version history. ");
       var btn = document.createElement("button");
       btn.type = "button";
@@ -247,9 +250,12 @@
 
     // A draft kept on this device that is newer than the saved entry is put back and sent.
     var draft = load(draftKey);
+    // It is sent with the revision it was written against (its own base, not the page's), so a draft older than the saved row is refused and kept
+    // as a version instead of overwriting it.
     if (draft && draft.p && draft.ts > (parseInt(root.dataset.changed, 10) || 0)) {
       var p0 = payload(), d = draft.p;
       if (d.title !== p0.title || d.body !== p0.body || d.location !== p0.location || d.date !== p0.date || d.folder !== p0.folder || d.pinned !== p0.pinned || JSON.stringify(d.tags) !== JSON.stringify(p0.tags)) {
+        if (typeof d.base === "number") { base = d.base; }
         titleEl.value = d.title; bodyEl.value = d.body; locEl.value = d.location; if (d.date && dateEl) { dateEl.value = d.date; }
         if (folderEl && d.folder !== undefined) { folderEl.value = d.folder; }
         if (pinEl && d.pinned !== undefined) { pinEl.checked = !!d.pinned; }
@@ -277,6 +283,7 @@
 
     // ---- Formatting (Markdown marks inserted around the selection)
     function change(text, start, end, select) {
+      if (conflict) { return; }
       bodyEl.setRangeText(text, start, end, select || "end");
       bodyEl.dispatchEvent(new Event("input", { bubbles: true }));
       bodyEl.focus();
