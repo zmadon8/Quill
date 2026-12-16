@@ -1,0 +1,9 @@
+{% extends "journal/base_journal.html" %}
+{% block journal_main %}<div class="j-cols"><article class="j-sheet" aria-label="Version of the entry">
+  <div class="j-sheet-head"><h1 class="j-date">{{ entry.entry_date|date:"l, j F Y" }}<small>Version history</small></h1><a class="btn q sm" href="{% url 'journal_entry' entry.pk %}">&larr; Back to the entry</a></div>
+  {% if chosen %}<p class="muted" style="margin:8px 0 0">Saved {{ chosen.saved_at|date:"j M Y, g:i a" }}{% if is_latest %} (the current text){% endif %}</p>
+  {% if chosen.title %}<h2 class="j-title" style="margin-top:12px">{{ chosen.title }}</h2>{% endif %}
+  <div class="j-body">{{ html|safe }}</div>
+  {% if not is_latest %}<form method="post" action="{% url 'journal_version_restore' entry.pk chosen.pk %}" style="margin-top:16px">{% csrf_token %}<button type="submit" class="primary">Restore this version</button> <span class="muted" style="font-size:13px">It becomes a new version. Nothing is deleted.</span></form>{% endif %}
+  {% else %}<p class="muted">No versions yet.</p>{% endif %}
+</article><aside class="j-side"><div class="j-card"><h2>Versions</h2><ul class="j-ver">{% for v in versions %}<li{% if v.pk == chosen.pk %} class="on"{% endif %}><a href="?v={{ v.pk }}">{{ v.saved_at|date:"j M Y, g:i a" }}</a>{% if forloop.first %}<small>current</small>{% elif v.frozen %}<small>restored</small>{% endif %}</li>{% endfor %}</ul></div></aside></div>{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "journal/base_journal.html" %}
+{% block journal_content %}<h1 class="visually-hidden">Journal settings</h1>
+{% if errors %}<div class="form-errors" role="alert">{% for e in errors %}<p style="margin:0">{{ e }}</p>{% endfor %}</div>{% endif %}
+<form method="post" class="card settings-card">{% csrf_token %}<input type="hidden" name="action" value="timeout"><h2>Lock</h2>
+<div class="setting-row"><label for="j-timeout">Lock after</label><span class="who-tag">Only you</span><select name="lock_timeout_minutes" id="j-timeout">{% for value, label in timeouts %}<option value="{{ value }}"{% if value == current %} selected{% endif %}>{{ label }}</option>{% endfor %}</select><span class="setting-help">The journal locks again after this much time without typing or tapping. It also locks when the browser tab is closed.</span></div>
+<div class="section-actions"><button type="submit" class="primary">Save</button></div></form>
+<form method="post" class="card settings-card">{% csrf_token %}<input type="hidden" name="action" value="passcode"><h2>Journal passcode</h2>
+<p class="setting-help">Stored only as a hash. It is not used to encrypt your entries, so forgetting it can never lose the journal. Nobody, including an Admin, can see or reset it. At least {{ min_length }} characters.</p>
+<div class="grid-3"><div class="setting-row"><label>Current passcode<input type="password" name="current" autocomplete="off" required></label></div><div class="setting-row"><label>New passcode<input type="password" name="new" autocomplete="off" required></label></div><div class="setting-row"><label>New passcode again<input type="password" name="again" autocomplete="off" required></label></div></div>
+<div class="section-actions"><button type="submit" class="primary">Change passcode</button></div></form>{% endblock %}

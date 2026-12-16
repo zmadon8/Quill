@@ -1,0 +1,186 @@
+"""Entry rules: saving, versions, Bin, and the queries behind Today, Timeline, Calendar and On this day.
+
+Every function takes the owner (a user) and filters on it, so a caller cannot reach another person's rows by passing an id.
+"""
+from datetime import timedelta
+
+from django.db import transaction
+from django.db.models import Count, Max
+from django.db.models.functions import ExtractMonth, ExtractYear
+from django.http import Http404
+from django.utils import timezone
+
+from . import tags as tag_service
+from .models import Entry, EntryVersion
+
+#: Typing within this long of the last saved version changes that version instead of making a new one (one version per sitting).
+VERSION_GAP = timedelta(minutes=5)
+#: The most versions kept for one entry (the spec asks for at least 30; older ones beyond this are pruned).
+MAX_VERSIONS = 100
+BIN_DAYS = 30
+MAX_TITLE = 300
+MAX_BODY = 200_000
+MAX_LOCATION = 200
+
+
+def today():
+    return timezone.localdate()
+
+
+def get_entry(user, pk, include_bin=False):
+    """The owner's entry or 404 (also for someone else's, an Admin's included)."""
+    qs = Entry.objects.filter(owner=user, pk=pk)
+    if not include_bin:
+        qs = qs.filter(in_bin=False)
+    try:
+        return qs.get()
+    except Entry.DoesNotExist:
+        raise Http404("No such entry") from None
+
+
+def entries_on(user, day):
+    return list(Entry.objects.filter(owner=user, entry_date=day, in_bin=False).order_by("sequence", "id"))
+
+
+def _next_sequence(user, day):
+    top = Entry.objects.filter(owner=user, entry_date=day).aggregate(m=Max("sequence"))["m"]
+    return (top or 0) + 1
+
+
+def clean(data):
+    return {
+        "title": (data.get("title") or "")[:MAX_TITLE],
+        "body": (data.get("body") or "")[:MAX_BODY],
+        "location": " ".join((data.get("location") or "").split())[:MAX_LOCATION],
+    }
+
+
+@transaction.atomic
+def save(user, data, entry=None, day=None, new=False, now=None):
+    """Create or update an entry from autosave data (``title``, ``body``, ``location``, ``tags`` list or None). Returns ``(entry, created)``.
+
+    No entry and no ``new``: the day's existing entry is used (one entry per day by default); only when there is none is a row created.
+    ``new=True`` always adds a further entry for ``day`` (the second entry of the day). A changed ``day`` on an existing entry moves it.
+    """
+    now = now or timezone.now()
+    fields = clean(data)
+    created = False
+    if entry is None:
+        day = day or today()
+        if not new:
+            found = entries_on(user, day)
+            entry = found[0] if found else None
+        if entry is None:
+            entry = Entry(owner=user, entry_date=day, sequence=_next_sequence(user, day), created_at=now, changed_at=now, **fields)
+            entry.save()
+            created = True
+            _record_version(entry, now)
+    if not created:
+        changed = False
+        if day and day != entry.entry_date:
+            entry.entry_date = day
+            entry.sequence = _next_sequence(user, day)
+            changed = True
+        text_changed = fields["title"] != entry.title or fields["body"] != entry.body
+        for name, value in fields.items():
+            if getattr(entry, name) != value:
+                setattr(entry, name, value)
+                changed = True
+        if changed:
+            entry.changed_at = now
+            entry.save()
+        if text_changed:
+            _record_version(entry, now)
+    if data.get("tags") is not None:
+        tag_service.set_for_entry(entry, data["tags"])
+    return entry, created
+
+
+def _record_version(entry, now):
+    latest = entry.versions.order_by("-saved_at", "-id").first()
+    if latest is not None and latest.title == entry.title and latest.body == entry.body:
+        return latest
+    if latest is not None and not latest.frozen and now - latest.saved_at < VERSION_GAP:
+        latest.title, latest.body, latest.saved_at = entry.title, entry.body, now
+        latest.save(update_fields=["title", "body", "saved_at"])
+        return latest
+    version = EntryVersion.objects.create(entry=entry, saved_at=now, title=entry.title, body=entry.body)
+    old = list(entry.versions.order_by("-saved_at", "-id").values_list("pk", flat=True)[MAX_VERSIONS:])
+    if old:
+        EntryVersion.objects.filter(pk__in=old).delete()
+    return version
+
+
+def versions(entry):
+    return list(entry.versions.order_by("-saved_at", "-id"))
+
+
+@transaction.atomic
+def restore_version(entry, version, now=None):
+    """Put an old version's title and body back as a NEW version. Later versions are kept."""
+    if version.entry_id != entry.pk:
+        raise Http404("No such version")
+    now = now or timezone.now()
+    entry.title, entry.body, entry.changed_at = version.title, version.body, now
+    entry.save()
+    new = EntryVersion.objects.create(entry=entry, saved_at=now, title=version.title, body=version.body, frozen=True)
+    old = list(entry.versions.order_by("-saved_at", "-id").values_list("pk", flat=True)[MAX_VERSIONS:])
+    if old:
+        EntryVersion.objects.filter(pk__in=old).delete()
+    return new
+
+
+def move_to_bin(entry, now=None):
+    entry.in_bin = True
+    entry.binned_at = now or timezone.now()
+    entry.save(update_fields=["in_bin", "binned_at"])
+
+
+def restore_from_bin(entry):
+    entry.in_bin = False
+    entry.binned_at = None
+    entry.save(update_fields=["in_bin", "binned_at"])
+
+
+def binned(user):
+    return list(Entry.objects.filter(owner=user, in_bin=True).order_by("-binned_at"))
+
+
+def days_left(entry, now=None):
+    now = now or timezone.now()
+    return max(0, (entry.binned_at + timedelta(days=BIN_DAYS) - now).days)
+
+
+def purge_bin(now=None, user=None):
+    """Delete entries that have been in the Bin for 30 days or more. Returns the number removed. ``user`` limits it to one owner."""
+    now = now or timezone.now()
+    qs = Entry.objects.filter(in_bin=True, binned_at__lte=now - timedelta(days=BIN_DAYS))
+    if user is not None:
+        qs = qs.filter(owner=user)
+    ids = list(qs.values_list("pk", flat=True))
+    if ids:
+        # Delete by id with the text columns left unloaded, so the job needs no key to remove rows it never reads.
+        Entry.objects.filter(pk__in=ids).defer("title", "body", "location").delete()
+    return len(ids)
+
+
+def on_this_day(user, day):
+    """Entries from the same month and day in earlier years, newest first."""
+    return list(
+        Entry.objects.filter(owner=user, in_bin=False, entry_date__month=day.month, entry_date__day=day.day, entry_date__year__lt=day.year)
+        .order_by("-entry_date", "sequence")
+    )
+
+
+def month_counts(user, tag=None, year=None):
+    qs = Entry.objects.filter(owner=user, in_bin=False)
+    if tag is not None:
+        qs = qs.filter(entrytag__tag=tag)
+    if year:
+        qs = qs.filter(entry_date__year=year)
+    rows = qs.order_by().annotate(y=ExtractYear("entry_date"), m=ExtractMonth("entry_date")).values("y", "m").annotate(n=Count("id", distinct=True))
+    return {(r["y"], r["m"]): r["n"] for r in rows}
+
+
+def years(user):
+    return sorted({d.year for d in Entry.objects.filter(owner=user, in_bin=False).dates("entry_date", "year")}, reverse=True)

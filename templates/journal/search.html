@@ -1,0 +1,13 @@
+{% extends "journal/base_journal.html" %}
+{% block journal_main %}<div class="page-head"><h1>Search</h1><span class="muted">Press <span class="j-kbd">Cmd+G</span> anywhere in the journal</span></div>
+<form class="filters" method="get" role="search">
+  <label style="flex:1 1 auto;min-width:14rem">Words<input type="search" name="q" value="{{ q }}" data-search-input autofocus style="width:100%"></label>
+  <label>Tag<select name="tag"><option value="">Any tag</option>{% for t in all_tags %}<option value="{{ t.pk }}"{% if tag and t.pk == tag.pk %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+  <label>Location<input type="text" name="location" value="{{ location }}" placeholder="Any location" style="width:11rem"></label>
+  <label>From<input type="date" name="from" value="{{ date_from }}"></label>
+  <label>To<input type="date" name="to" value="{{ date_to }}"></label>
+  <button type="submit" class="btn primary">Search</button>
+</form>
+{% if asked %}<p class="muted" style="margin:0">{{ results|length }} result{{ results|length|pluralize }}{% if q %} for <b>{{ q }}</b>{% endif %} in the Journal. Case, accents and punctuation are ignored.</p>
+<div class="j-list">{% for h in results %}<a class="j-row" href="{% url 'journal_entry' h.entry.pk %}{% if q %}?q={{ q|urlencode }}{% endif %}"><span class="d"><b>{{ h.entry.entry_date|date:"j M Y" }}</b>{{ h.entry.entry_date|date:"D" }} &middot; <span class="j-badge jr">Journal</span></span><span class="t">{{ h.entry.title }}<small>{{ h.line_html|safe }}</small></span><span class="tags">{% for name in h.tag_names %}<span class="j-tag">{{ name }}</span>{% endfor %}</span></a>{% empty %}<p class="muted" style="padding:16px">Nothing found.</p>{% endfor %}</div>
+{% else %}<p class="muted">Type words to find in titles, text and tags, or choose a tag, location or dates.</p>{% endif %}{% endblock %}
