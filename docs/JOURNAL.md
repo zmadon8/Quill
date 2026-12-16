@@ -37,6 +37,7 @@ You asked that an Admin cannot read anyone's journal. This is a restriction on t
 
 * An Admin, or whoever runs the server, with database or shell access and the server key (`JOURNAL_ENCRYPTION_KEY`) can still decrypt the text. The text is encrypted in the database with that key, not with your passcode. The passcode only protects the screens.
 * Someone with a database copy but not the key sees only unreadable text, plus dates, counts and ownership (which are not encrypted).
+* Whoever has a server shell can set a new passcode for you with `journal_set_passcode USERNAME` (entries are kept). That is how a forgotten passcode is fixed. It does not reveal the old passcode or any text.
 * An Admin can delete or disable your account (the journal itself stays), and can see that you have a journal, because your user is listed.
 * The restriction is only as good as the code. It is the most delicate part of the Journal, which is why it is a separate change that can be reverted alone.
 
