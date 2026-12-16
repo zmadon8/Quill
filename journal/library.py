@@ -14,7 +14,7 @@ from . import entries as entry_svc
 from . import tags as tag_service
 from .models import SCOPE_JOURNAL, SCOPE_LIBRARY, LibraryFolder, LibraryItem
 from .search import words as search_words
-from .textutil import fold, plain
+from .textutil import fold, plain, strip_controls
 
 MAX_FOLDER_NAME = 80
 RESTORED_NAME = "Restored"
@@ -51,7 +51,7 @@ def set_options(row, enabled, shared):
 # ---- Folders
 
 def clean_folder_name(raw):
-    return " ".join((raw or "").split())[:MAX_FOLDER_NAME]
+    return " ".join(strip_controls(raw).split())[:MAX_FOLDER_NAME]
 
 
 def get_folder(user, pk):

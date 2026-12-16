@@ -11,6 +11,7 @@ from django.http import Http404
 from django.utils import timezone
 
 from . import tags as tag_service
+from .textutil import strip_controls
 from .models import Entry, EntryVersion, LibraryItem
 
 #: Typing within this long of the last saved version changes that version instead of making a new one (one version per sitting).
@@ -98,9 +99,9 @@ def _next_sequence(user, day):
 
 def clean(data):
     return {
-        "title": (data.get("title") or "")[:MAX_TITLE],
-        "body": (data.get("body") or "")[:MAX_BODY],
-        "location": " ".join((data.get("location") or "").split())[:MAX_LOCATION],
+        "title": strip_controls(data.get("title"))[:MAX_TITLE],
+        "body": strip_controls(data.get("body"))[:MAX_BODY],
+        "location": " ".join(strip_controls(data.get("location")).split())[:MAX_LOCATION],
     }
 
 

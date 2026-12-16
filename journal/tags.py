@@ -3,7 +3,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 
 from .models import SCOPE_JOURNAL, SCOPE_LIBRARY, EntryTag, ItemTag, Tag
-from .textutil import fold
+from .textutil import fold, strip_controls
 
 MAX_NAME = 40
 MAX_PER_ENTRY = 30
@@ -14,7 +14,7 @@ class TagError(Exception):
 
 
 def clean_name(raw):
-    return " ".join((raw or "").replace(",", " ").split())[:MAX_NAME]
+    return " ".join(strip_controls(raw).replace(",", " ").split())[:MAX_NAME]
 
 
 def owner_tags(user, scope=SCOPE_JOURNAL):

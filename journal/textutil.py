@@ -3,6 +3,14 @@ import re
 import unicodedata
 
 
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def strip_controls(text):
+    """``text`` without NUL and the other control characters (tab, new line and carriage return stay). PostgreSQL refuses NUL in text."""
+    return _CONTROL.sub("", text or "")
+
+
 def fold(text):
     """Lower-case and accent-free form used to compare text (search and tag names): 'Café' and 'cafe' match."""
     decomposed = unicodedata.normalize("NFKD", text or "")
