@@ -399,6 +399,24 @@ Set up or redo `docs/HOSTING_AND_DEPLOY.md` section 6a: a private Backblaze B2 o
 - **What it is.** A private daily journal at `/journal/`, one per user, behind its own passcode (set on the first visit). A user can use it only after an Admin ticks **Can use the Journal** for them (Settings > Users & Profiles > Users). Its text is stored as **plain text** in the database: there is no encryption key to keep.
 - **Who can read it.** Anyone with database access or a Render shell can read the journal text, and so can anyone who can read a copy of the database that Render keeps. The rule that an Admin cannot see it is an application rule, not a cryptographic one. Do not run a query or shell command against the journal tables unless the owner has asked you to.
 - **Upgrading from the encrypted version.** Migration `journal 0005` converts any rows written by the old encrypted version to plain text. If a journal already holds entries, run it with `JOURNAL_ENCRYPTION_KEY` (and `JOURNAL_ENCRYPTION_KEY_OLD`) still set as before; if the key is missing or wrong it stops with a clear message and changes nothing. After it has run, the variable is no longer used and can be removed from Render.
+- **Migration 0005 is one-way.** After `journal/migrations/0005_plain_text.py` has run, the journal text is plain text and there is no way back to encrypted columns. Reversing the migration leaves the text plain. **Take a database backup before the deploy that runs it.**
+- **Keep `cryptography` until every copy has migrated.** Leave the `cryptography` package in `requirements.txt` until every environment (production, and any staging or restored copy) has run migration 0005, because that migration and `fees/exports/pdf_graph.py` import it. If any environment still has encrypted journal rows, the old `JOURNAL_ENCRYPTION_KEY` must still be set on the deploy that runs 0005. With no journal rows it is not needed.
+- **Check before the deploy: no empty text.** A journal text column stored as an empty string (`""`) cannot be decrypted and would stop migration 0005. Check first, in a Render shell on the **web** service (`python manage.py dbshell`), with this SQL. It only counts rows and shows no text. Every number must be 0:
+
+  ```sql
+  SELECT 'tag.name', COUNT(*) FROM journal_tag WHERE name = ''
+  UNION ALL SELECT 'entry.title', COUNT(*) FROM journal_entry WHERE title = ''
+  UNION ALL SELECT 'entry.body', COUNT(*) FROM journal_entry WHERE body = ''
+  UNION ALL SELECT 'entry.location', COUNT(*) FROM journal_entry WHERE location = ''
+  UNION ALL SELECT 'libraryfolder.name', COUNT(*) FROM journal_libraryfolder WHERE name = ''
+  UNION ALL SELECT 'libraryitem.title', COUNT(*) FROM journal_libraryitem WHERE title = ''
+  UNION ALL SELECT 'libraryitem.body', COUNT(*) FROM journal_libraryitem WHERE body = ''
+  UNION ALL SELECT 'libraryitem.location', COUNT(*) FROM journal_libraryitem WHERE location = ''
+  UNION ALL SELECT 'entryversion.title', COUNT(*) FROM journal_entryversion WHERE title = ''
+  UNION ALL SELECT 'entryversion.body', COUNT(*) FROM journal_entryversion WHERE body = '';
+  ```
+
+  If any number is above 0, stop and ask for help before deploying.
 - **Switching on.** `JOURNAL_ENABLED=1` on the web service. `render.yaml` sets `0` until you decide.
 - **Passcode.** Stored only as a hash. There is **no way in the web app to see or reset it, for you or for an Admin.** The passcode only guards the screens, so a forgotten passcode does not destroy the journal. To set a new one, open a Render shell on the **web** service and run `python manage.py journal_set_passcode USERNAME`. It asks twice for the new passcode (nothing shows as you type), keeps every entry, and clears any five-minute wait. It works only for a user who has already started a journal. Anyone with shell access can run it, and anyone with shell or database access can also read the text.
 - **Turning a user off.** Unticking **Can use the Journal** hides the Journal for that user and makes every `/journal/` address say not found. Nothing is deleted; ticking it again brings everything back. The Admin never sees any content.
