@@ -1,10 +1,12 @@
 """The emailed journal backup (weekly, and "Back up now"). docs/JOURNAL.md has the owner's warning about what this costs.
 
-The file is the owner's rows (entries, versions, tags, Library folders and items) as JSON, encrypted as one Fernet token with the same
-server key as the database text (``JOURNAL_ENCRYPTION_KEY``), so only that key opens it. The email body holds counts and dates only, never
-journal text. Only rows owned by the user are read. Nothing here raises to the nightly job: every outcome is recorded on ``JournalSettings``.
+The file is the owner's rows (entries, versions, tags, Library folders and items) as one JSON file inside an ordinary zip (``zipfile``,
+deflate). It has NO password and is not encrypted: anyone who can read the mailbox can read the journal. The email body holds counts and
+dates only, never journal text. Only rows owned by the user are read. Nothing here raises to the nightly job: every outcome is recorded on ``JournalSettings``.
 """
+import io
 import json
+import zipfile
 from datetime import timedelta
 
 from django.utils import timezone
@@ -13,7 +15,6 @@ from mailer import sender
 from mailer import services as mail_services
 from mailer.models import DEFAULT_MAX_MB
 
-from . import crypto
 from .models import Entry, EntryTag, EntryVersion, ItemTag, JournalSettings, LibraryFolder, LibraryItem, Tag
 
 FORMAT = "quill-journal-backup"
@@ -21,7 +22,11 @@ VERSION = 1
 INTERVAL_DAYS = 7
 #: The attachment cap. Mail providers count the base64 form (about a third larger); this is the mailer's own default cap.
 MAX_BYTES = DEFAULT_MAX_MB * 1024 * 1024
-CONTENT_TYPE = "application/octet-stream"
+CONTENT_TYPE = "application/zip"
+#: The one file inside the zip.
+MEMBER = "journal-backup.json"
+#: Refuse to unpack a file that claims to hold more than this (a damaged or hostile zip).
+MAX_UNPACKED = 500 * 1024 * 1024
 
 
 def _iso(value):
@@ -65,22 +70,32 @@ def counts(data):
 
 
 def build_file(user):
-    """``(bytes, counts)``: the encrypted backup file for ``user``."""
+    """``(bytes, counts)``: the backup file for ``user``, an ordinary zip with no password."""
     data = snapshot(user)
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    return crypto.encrypt(text).encode("ascii"), counts(data)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(MEMBER, text.encode("utf-8"))
+    return buffer.getvalue(), counts(data)
 
 
 def read_file(raw):
-    """The plain data inside a backup file. Needs the key that made it; raises ``cryptography.fernet.InvalidToken`` otherwise."""
-    data = json.loads(crypto.decrypt(raw.strip().decode("ascii")))
-    if data.get("format") != FORMAT:
+    """The data inside a backup zip. Raises ``ValueError`` (``zipfile.BadZipFile`` is one) when it is not a journal backup."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            info = archive.getinfo(MEMBER)
+            if info.file_size > MAX_UNPACKED:
+                raise ValueError("This backup is too large to read.")
+            data = json.loads(archive.read(info).decode("utf-8"))
+    except (zipfile.BadZipFile, KeyError) as exc:
+        raise ValueError("This is not a journal backup file.") from exc
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise ValueError("This is not a journal backup file.")
     return data
 
 
 def file_name(now=None):
-    return "journal-backup-%s.bin" % timezone.localtime(now or timezone.now()).strftime("%Y-%m-%d")
+    return "journal-backup-%s.zip" % timezone.localtime(now or timezone.now()).strftime("%Y-%m-%d")
 
 
 def deliver(to, subject, body, attachment=None):
@@ -95,9 +110,9 @@ def _body(stamp, number, size_kb, name):
     return (
         "Your journal backup, made %s.\n\n"
         "It holds %d entries, %d earlier versions, %d Library items in %d folders and %d tags.\n"
-        "Attached: %s (%d KB). It is encrypted. Only the server's JOURNAL_ENCRYPTION_KEY opens it, so keep that key safe.\n\n"
-        "To read it, run on the server: python manage.py journal_restore_backup %s --list\n"
-        "Nothing the journal says is written in this email. Please keep it somewhere safe and do not forward it."
+        "Attached: %s (%d KB). It is an ordinary zip file with no password, so anyone who can open this email can read your journal.\n\n"
+        "To put it back, run on the server: python manage.py journal_restore_backup %s --list\n"
+        "Nothing the journal says is written in this email. Please keep the file somewhere safe and do not forward it."
     ) % (stamp, number["entries"], number["versions"], number["items"], number["folders"], number["tags"], name, size_kb, name)
 
 
@@ -141,7 +156,7 @@ def send_backup(row, now=None):
     stamp = timezone.localtime(now).strftime("%Y-%m-%d")
     subject = "%s journal backup %s" % (sender.site_name(), stamp)
     try:
-        raw, number = build_file(row.owner)
+        raw, number = build_file(row.owner)  # the 15 MB cap counts the zip
         if len(raw) > MAX_BYTES:
             deliver(to, subject + " (too large)", _too_large_body(stamp, len(raw) / 1048576))
             text = "The journal is too big to email (%.1f MB, limit %d MB). A notice was sent instead. Use Export everything." % (
@@ -151,7 +166,7 @@ def send_backup(row, now=None):
         name = file_name(now)
         deliver(to, subject, _body(stamp, number, max(1, len(raw) // 1024), name), (name, raw))
     except Exception as exc:
-        detail = str(exc) if isinstance(exc, crypto.JournalKeyMissing) else sender.describe_smtp_error(exc)
+        detail = sender.describe_smtp_error(exc)
         _record(row, "Failed: " + detail, now=now)
         return False, "The backup could not be sent: " + detail
     _record(row, "", sent=True, now=now)

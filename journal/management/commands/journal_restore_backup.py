@@ -1,13 +1,12 @@
-"""Read an emailed journal backup (shell only; needs JOURNAL_ENCRYPTION_KEY, or an old key in JOURNAL_ENCRYPTION_KEY_OLD).
+"""Read an emailed journal backup (shell only; an ordinary zip file, no key or password needed).
 
-    python manage.py journal_restore_backup journal-backup-2026-12-16.bin --list
+    python manage.py journal_restore_backup journal-backup-2026-12-16.zip --list
     python manage.py journal_restore_backup FILE --output plain.json     (writes the journal as readable JSON: keep it private)
     python manage.py journal_restore_backup FILE --restore --user NAME   (puts it back into an EMPTY journal of that user)
 """
 import json
 from datetime import date, datetime
 
-from cryptography.fernet import InvalidToken
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
@@ -59,7 +58,7 @@ def restore(data, user):
 
 
 class Command(BaseCommand):
-    help = "Read an emailed journal backup file (needs the encryption key): list what it holds, write it as JSON, or restore it into an empty journal."
+    help = "Read an emailed journal backup zip: list what it holds, write it as JSON, or restore it into an empty journal."
 
     def add_arguments(self, parser):
         parser.add_argument("file")
@@ -74,8 +73,8 @@ class Command(BaseCommand):
                 data = backup.read_file(handle.read())
         except OSError as exc:
             raise CommandError("Cannot open the file: %s" % exc.__class__.__name__)
-        except (InvalidToken, ValueError):
-            raise CommandError("This file cannot be read. It is not a journal backup, or JOURNAL_ENCRYPTION_KEY is not the key that made it.")
+        except ValueError:
+            raise CommandError("This file cannot be read. It is not a journal backup zip made by this program.")
         if not (options["list"] or options["output"] or options["restore"]):
             options["list"] = True
         if options["list"]:
@@ -83,7 +82,7 @@ class Command(BaseCommand):
         if options["output"]:
             with open(options["output"], "w", encoding="utf-8") as handle:
                 json.dump(data, handle, ensure_ascii=False, indent=1)
-            self.stdout.write("Written to %s. It is NOT encrypted." % options["output"])
+            self.stdout.write("Written to %s. It is plain text." % options["output"])
         if options["restore"]:
             if not options["user"]:
                 raise CommandError("--restore needs --user USERNAME.")

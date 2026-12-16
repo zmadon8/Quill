@@ -1,4 +1,4 @@
-"""Email each journal owner an encrypted backup when the last one is a week old. Run nightly (render.yaml); it limits itself to weekly.
+"""Email each journal owner a backup zip when the last one is a week old. Run nightly (render.yaml); it limits itself to weekly.
 
 Always ends with exit status 0 so the nightly job is never harmed: problems are written on Journal > Settings > Backup and export
 and tried again the next night. See docs/JOURNAL.md ("Weekly emailed backup")."""
@@ -10,7 +10,7 @@ from mailer import services as mail_services
 
 
 class Command(BaseCommand):
-    help = "Email the weekly encrypted journal backup to each journal owner whose last backup is 7 days old or more."
+    help = "Email the weekly journal backup zip to each journal owner whose last backup is 7 days old or more."
 
     def handle(self, *args, **options):
         if not getattr(settings, "JOURNAL_ENABLED", False):
