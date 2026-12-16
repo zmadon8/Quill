@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "diary",
     "fees",
     "investments",
+    "journal",
     "mailer",
 ]
 
@@ -181,6 +182,17 @@ FEES_ENABLED = (os.environ["FEES_ENABLED"] == "1") if "FEES_ENABLED" in os.envir
 INVESTMENTS_ENABLED = (
     (os.environ["INVESTMENTS_ENABLED"] == "1") if "INVESTMENTS_ENABLED" in os.environ else _FEES_DEFAULT_ON
 )
+
+# Journal (private daily journal, docs/DESIGN.md D264). Same dark-launch rules as FEES_ENABLED: unset means on in developer mode and tests,
+# off in production until JOURNAL_ENABLED=1. While off every /journal/ URL is a 404 and Home shows no Journal card.
+JOURNAL_ENABLED = (os.environ["JOURNAL_ENABLED"] == "1") if "JOURNAL_ENABLED" in os.environ else _FEES_DEFAULT_ON
+# The key that encrypts journal text at rest: urlsafe base64 of 32 bytes (python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())").
+# JOURNAL_ENCRYPTION_KEY_OLD may hold earlier keys, comma separated, so entries written with them still open (key rotation).
+# It is NOT derived from the passcode. Developer mode and tests with no key use a clearly flagged key derived from DJANGO_SECRET_KEY;
+# production with no key refuses to open the Journal (journal/crypto.py).
+JOURNAL_ENCRYPTION_KEY = os.environ.get("JOURNAL_ENCRYPTION_KEY", "").strip()
+JOURNAL_ENCRYPTION_KEY_OLD = _csv("JOURNAL_ENCRYPTION_KEY_OLD")
+JOURNAL_ALLOW_DEV_KEY = _FEES_DEFAULT_ON
 
 # The optional Investments local helper (plan 28): "1" switches on its two endpoints; anything else, or unset, keeps them a 404.
 PRICE_HELPER_ENABLED = os.environ.get("PRICE_HELPER_ENABLED") == "1"

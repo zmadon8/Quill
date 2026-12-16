@@ -1,0 +1,69 @@
+"""Gates for every Journal view: switched on, signed in, a usable key, then (for most views) unlocked.
+
+``gate`` is for the lock and set-up pages. ``journal_required`` adds the unlock check, refreshes the last-use time (the inactivity clock) and
+sets ``request.journal`` to the owner's ``JournalSettings``. A request that needs data returns a redirect to the lock page, or for
+``api=True`` views a JSON 401 ``{"locked": true}`` so the editor can keep the text on the device and show the lock.
+"""
+from functools import wraps
+
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.http import Http404, JsonResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import urlencode
+from django.views.decorators.cache import never_cache
+
+from . import crypto, lock
+
+
+def _check(request):
+    """Raise 404 when the Journal is off. Returns an error response when the key is unusable, else None."""
+    if not getattr(settings, "JOURNAL_ENABLED", False):
+        raise Http404("Journal is switched off")
+    problem = crypto.key_problem()
+    if problem:
+        return render(request, "journal/key_missing.html", {"problem": problem, "page_title_text": "Journal", "on_lock_page": True}, status=503)
+    return None
+
+
+def gate(view):
+    @wraps(view)
+    @never_cache
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        bad = _check(request)
+        if bad is not None:
+            return bad
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+def journal_required(view=None, *, api=False, quiet=False):
+    """Decorate a view. ``quiet=True`` does not count the request as use (nothing uses it yet; kept for a future idle ping)."""
+
+    def decorate(func):
+        @wraps(func)
+        @never_cache
+        @login_required
+        def wrapper(request, *args, **kwargs):
+            bad = _check(request)
+            if bad is not None:
+                return bad
+            row = lock.get_settings(request.user)
+            if not lock.has_passcode(row) or not lock.is_unlocked(request, row):
+                if api:
+                    return JsonResponse({"locked": True, "url": reverse("journal_lock")}, status=401)
+                target = reverse("journal_lock")
+                if request.method == "GET":
+                    target += "?" + urlencode({"next": request.get_full_path()})
+                return redirect(target)
+            if not quiet:
+                lock.touch(request)
+            request.journal = row
+            return func(request, *args, **kwargs)
+
+        return wrapper
+
+    return decorate(view) if view is not None else decorate
