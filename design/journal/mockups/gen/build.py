@@ -395,7 +395,7 @@ settings_page("settings-lock.html", "Passcode and lock", f'''
 {setting("Lock after", "Only you", "The journal and the Library lock again after this much time without typing or tapping. They also lock when the browser tab is closed.", '<select><option>5 minutes</option><option selected>10 minutes</option><option>30 minutes</option><option>1 hour</option></select>')}
 <div class="section-actions"><button type="button" class="primary">Save</button></div></section>
 <section class="card settings-card"><h2>Journal passcode</h2>
-<p class="setting-help">Stored only as a hash. It is not used to encrypt your entries, so forgetting it can never lose the journal. Nobody, including an Admin, can see or reset it.</p>
+<p class="setting-help">Stored only as a hash. It only guards the screens, so forgetting it can never lose the journal. Nobody, including an Admin, can see or reset it.</p>
 <div class="grid-3"><div class="setting-row"><label>Current passcode<input type="password"></label></div><div class="setting-row"><label>New passcode<input type="password"></label></div><div class="setting-row"><label>New passcode again<input type="password"></label></div></div>
 <div class="section-actions"><button type="button" class="primary">Change passcode</button></div></section>''',
  "Passcode change asks for the current passcode first. Five wrong attempts cause a five-minute wait.")
@@ -410,7 +410,7 @@ settings_page("settings-library.html", "Library", f'''
 
 settings_page("settings-backup.html", "Backup and export", f'''
 <section class="card settings-card"><h2>Backup</h2>
-<p class="setting-help">An encrypted copy of every entry and Library item is emailed to <b>ziyad@example.com</b> every Sunday. The copy opens only with the journal passcode, not with anything an Admin holds.</p>
+<p class="setting-help">A copy of every entry and Library item is emailed to <b>ziyad@example.com</b> every Sunday as an ordinary zip file. <b>It has no password and is not encrypted: anyone who can read that mailbox can read your journal.</b></p>
 <div class="setting-row"><span class="setting-label">Last backup</span><span class="who-tag">Only you</span><span>Sunday 13 Dec 2026, 2:00 am &middot; 173 entries, 46 Library items &middot; sent</span></div>
 {switch("Send the weekly backup", "Only you", "Every Sunday at 2 am (IST).", on=True)}
 <div class="section-actions"><button type="button" class="primary">Back up now and email it</button></div></section>
