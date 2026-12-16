@@ -162,7 +162,7 @@ def run_due(now=None):
     """The nightly run: send to each journal owner whose last backup is a week old. Returns a list of ``(username, ok, message)``."""
     now = now or timezone.now()
     results = []
-    rows = JournalSettings.objects.select_related("owner").exclude(passcode_hash="").filter(owner__is_active=True).order_by("id")
+    rows = JournalSettings.objects.select_related("owner").exclude(passcode_hash="").filter(owner__is_active=True, owner__journal_enabled=True).order_by("id")
     for row in rows:
         if not (row.owner.email or "").strip() or not is_due(row, now):
             continue

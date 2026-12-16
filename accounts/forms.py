@@ -165,7 +165,7 @@ class UserCreateForm(ProfileAccessMixin, UserCreationForm):
 
     class Meta:
         model = User
-        fields = ("username", "email", "can_see_active")
+        fields = ("username", "email", "can_see_active", "journal_enabled")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -211,7 +211,7 @@ class UserEditForm(ProfileAccessMixin, forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ("username", "email", "is_active", "can_see_active")
+        fields = ("username", "email", "is_active", "can_see_active", "journal_enabled")
 
     def clean_email(self):
         return _clean_unique_email(self)

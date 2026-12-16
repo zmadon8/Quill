@@ -1,4 +1,4 @@
-"""Gates for every Journal view: switched on, signed in, a usable key, then (for most views) unlocked.
+"""Gates for every Journal view: switched on, signed in, granted by an Admin, a usable key, then (for most views) unlocked.
 
 ``gate`` is for the lock and set-up pages. ``journal_required`` adds the unlock check, refreshes the last-use time (the inactivity clock) and
 sets ``request.journal`` to the owner's ``JournalSettings``. A request that needs data returns a redirect to the lock page, or for
@@ -18,9 +18,11 @@ from . import crypto, lock
 
 
 def _check(request):
-    """Raise 404 when the Journal is off. Returns an error response when the key is unusable, else None."""
+    """Raise 404 when the Journal is off or the Admin has not granted this user access. Returns an error response when the key is unusable, else None."""
     if not getattr(settings, "JOURNAL_ENABLED", False):
         raise Http404("Journal is switched off")
+    if not request.user.journal_enabled:
+        raise Http404("The Journal is not enabled for this user")
     problem = crypto.key_problem()
     if problem:
         return render(request, "journal/key_missing.html", {"problem": problem, "page_title_text": "Journal", "on_lock_page": True}, status=503)

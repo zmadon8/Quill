@@ -193,11 +193,16 @@ class SecretsNeverLeave(IsolationBase):
         self.assert_no_secret(body.encode(), "owner Home")
         self.assert_no_secret(body_of(self.client.get("/find/?q=ZEBRAQUILL", follow=True)), "owner suite search")
 
-    def test_the_settings_catalogue_has_no_journal_entry(self):
+    def test_the_settings_catalogue_has_only_the_access_entry(self):
+        """The one Journal line in Find-a-setting is the Admin's access tick. No journal setting of the owner is listed."""
         from accounts import settings_catalogue
 
         with open(settings_catalogue.__file__, encoding="utf-8") as handle:
-            self.assertNotIn("journal", handle.read().lower())
+            lines = [line for line in handle.read().lower().splitlines() if "journal" in line]
+        self.assertTrue(lines)
+        for line in lines:
+            self.assertTrue("can use the journal" in line or "journal diary private access" in line or "hides the journal" in line
+                            or "private journal" in line, line)
 
     def test_backup_file_has_no_journal_table_and_no_secret_word(self):
         backup = services.create_backup("manual", self.admin)
@@ -207,7 +212,8 @@ class SecretsNeverLeave(IsolationBase):
         self.assert_no_secret(text, "the backup JSON")
         document = json.loads(text.decode("utf-8"))
         self.assertFalse([label for label in document["models"] if label.lower().startswith("journal.")])
-        self.assertNotIn(b"journal_", text)
+        for name in (b"journal_settings", b"journal_entry", b"journal_tag", b"journal_library", b"journal_itemtag", b"journal_entryversion"):
+            self.assertNotIn(name, text)
         self.assertNotIn(b"passcode_hash", text)
 
     def test_backup_download_and_list_pages(self):
@@ -280,11 +286,13 @@ class NotInTheGenericTools(SimpleTestCase):
 class PasscodeIsNotAdminBusiness(IsolationBase):
     """(d) An Admin cannot see or reset another user's journal passcode, and resetting a password does not touch it."""
 
-    def test_user_form_has_no_journal_field(self):
+    def test_user_form_has_only_the_access_tick(self):
+        """The Admin's only Journal control is the "Can use the Journal" tick; nothing about the passcode or any content."""
         form = UserEditForm(instance=self.user, editing_user=self.admin)
         for field in form.fields:
             self.assertNotIn("passcode", field.lower())
-            self.assertNotIn("journal", field.lower())
+            if "journal" in field.lower():
+                self.assertEqual(field, "journal_enabled")
 
     def test_user_screens_do_not_mention_the_passcode(self):
         client = Client()

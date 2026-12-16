@@ -11,8 +11,9 @@ PASSCODE = "correct horse"
 PASSWORD = "pw-for-tests-1"
 
 
-def make_user(name, admin=False):
-    return User.objects.create_user(username=name, password=PASSWORD, is_superuser=admin, is_staff=admin)
+def make_user(name, admin=False, journal=True):
+    # Journal access is off by default and granted by an Admin; most tests need it on.
+    return User.objects.create_user(username=name, password=PASSWORD, is_superuser=admin, is_staff=admin, journal_enabled=journal)
 
 
 def at(year, month, day, hour=9, minute=0):
