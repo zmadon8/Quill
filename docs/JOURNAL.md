@@ -15,3 +15,35 @@ You asked for a weekly encrypted backup of the journal, emailed to your own addr
 * **Reading a backup is a technician's job.** It needs a server shell: `python manage.py journal_restore_backup FILE --list`, `--output`, or `--restore --user NAME` (into an empty journal only). Export everything is the version you can read with no program at all.
 
 **To turn it off:** remove `python manage.py send_journal_backups ...` from the cron `startCommand` in `render.yaml`, or revert the commit "feat: Journal weekly emailed backup".
+
+## WARNING: Admin restriction
+
+You asked that an Admin cannot read anyone's journal. This is a restriction on the app's screens and tools. It is not a guarantee against someone who controls the server. Read both halves.
+
+**What it does**
+
+* **Screens.** Every `/journal/` page needs the owner's own login and the owner's own journal passcode, and every query is limited to the signed-in owner. An Admin, an Editor, a Reader and a signed-out visitor get a login or lock redirect, or a 404, for every journal URL. Even an Admin with their own journal gets a 404 for another person's entry, tag, Library item or folder.
+* **Passcode.** The Users screen has no journal field. An Admin cannot see, set or reset another person's passcode, and resetting a user's account password does not change it. A lost passcode cannot be recovered by anyone (the text stays unreadable to the app without it being asked for; keep your own record).
+* **Audited generic tools, each checked and tested** (`journal/tests/test_isolation.py`):
+  * Backups page, backup files, downloads, emailed backups and restore: the backup registry never lists a journal model, and a startup check (`journal.E001`, run by `manage.py check`) fails if one is added. A backup file holds no journal table and no journal text.
+  * Restore: it used to delete every user and reload them. A user who owns a journal is now kept (the journal link is PROTECT), so a restore neither fails nor deletes a journal. The restore of a user who is in the file overwrites that row.
+  * Profile purge and Clear a profile: they only touch registered profile models, and the journal is not one.
+  * Users screen: deleting a user is a soft delete. The nightly removal of old deleted users skips anyone who owns a journal, so the journal is never destroyed by an Admin delete. Removing such an account for good needs the journal dealt with by a technician.
+  * Profiles screen, Find a setting, Home figures, suite search: none lists journal data or settings. Home shows the Journal card with its name and Open or Locked only.
+  * Fees, Investments and Diary exports and backups use their own model lists and never read journal tables.
+  * Django admin is not installed.
+
+**What it cannot do**
+
+* An Admin, or whoever runs the server, with database or shell access and the server key (`JOURNAL_ENCRYPTION_KEY`) can still decrypt the text. The text is encrypted in the database with that key, not with your passcode. The passcode only protects the screens.
+* Someone with a database copy but not the key sees only unreadable text, plus dates, counts and ownership (which are not encrypted).
+* An Admin can delete or disable your account (the journal itself stays), and can see that you have a journal, because your user is listed.
+* The restriction is only as good as the code. It is the most delicate part of the Journal, which is why it is a separate change that can be reverted alone.
+
+**Rules for future work**
+
+* Every new generic export, backup, listing, search or report must exclude journal models. Never add a journal model to `backups/registry.py` or a program's profile models.
+* A new journal model must be added to `ALLOWED_MODELS` in `journal/tests/test_isolation.py` on purpose, which is the reminder to extend the tests.
+* `python manage.py test journal` (the isolation tests) and `python manage.py check` must stay green.
+
+**To turn it off:** this change adds a system check, tests and a restore fix. Reverting it is possible but the tests are then no longer there to protect you. The commits are "fix: a backup restore no longer fails or deletes a user who owns a Journal", "test: Journal Admin restriction guard tests..." and "docs: Journal Admin restriction warning".
