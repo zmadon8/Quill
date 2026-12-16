@@ -84,12 +84,64 @@
     window.location.href = target;
   }, true);
 
+  // ---- Copy: puts the text on the clipboard as rich text (text/html) and plain text, so it pastes into Word or an email with its formatting.
+  // Preview buttons copy the rendered preview on the page; the editor button asks the server to render the text as typed (nothing is stored).
+  // The HTML comes from the server's escaping renderer (journal/markdown.py). Where the Clipboard API is missing or refused, the text is
+  // selected in a temporary element and copied with execCommand.
+  function flashCopied(btn, ok) {
+    var note = document.querySelector("[data-j-copied]");
+    if (!note) { return; }
+    note.textContent = ok ? "\u2713 Copied to the clipboard" : "Could not copy. Select the text and copy it by hand.";
+    note.hidden = false;
+    clearTimeout(flashCopied.t);
+    flashCopied.t = setTimeout(function () { note.hidden = true; }, 3000);
+  }
+  function copyRich(html, text) {
+    function fallback() {
+      var holder = document.createElement("div");
+      holder.setAttribute("contenteditable", "true");
+      holder.style.cssText = "position:fixed;left:-9999px;top:0;white-space:pre-wrap";
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      Array.prototype.slice.call(doc.body.childNodes).forEach(function (n) { holder.appendChild(document.importNode(n, true)); });
+      document.body.appendChild(holder);
+      var range = document.createRange(); range.selectNodeContents(holder);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      sel.removeAllRanges(); holder.remove();
+      return ok;
+    }
+    if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
+      var item = new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) });
+      return navigator.clipboard.write([item]).then(function () { return true; }, function () { return fallback(); });
+    }
+    return Promise.resolve(fallback());
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-j-copy]");
+    if (!btn) { return; }
+    e.preventDefault();
+    var done = function (ok) { flashCopied(btn, ok); };
+    var from = btn.dataset.copyFrom && document.querySelector(btn.dataset.copyFrom);
+    if (from) {
+      var title = btn.dataset.copyTitle || "";
+      copyRich(from.innerHTML, (title ? title + "\n\n" : "") + (from.innerText || from.textContent)).then(done);
+      return;
+    }
+    var root = btn.closest("[data-j-editor]");
+    if (!root) { return; }
+    post(root.dataset.renderUrl, { title: root.querySelector("[data-j-title]").value, body: root.querySelector("[data-j-body]").value })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
+      .then(function (j) { return copyRich(j.html, j.text); }).then(done, function () { done(false); });
+  });
+
   var ed = document.querySelector("[data-j-editor]");
   if (ed) { initEditor(ed); }
 
   function initEditor(root) {
     var $ = function (sel) { return root.querySelector(sel); };
     var titleEl = $("[data-j-title]"), bodyEl = $("[data-j-body]"), locEl = $("[data-j-location]"), dateEl = $("[data-j-date]");
+    var folderEl = $("[data-j-folder]"), pinEl = $("[data-j-pinned]");  // Library items only (no date)
     var chips = $("[data-j-chips]"), tagInput = $("[data-j-tag-input]"), tagPop = $("[data-j-tag-pop]");
     var stateEl = $("[data-j-state]"), readEl = $("[data-j-read]"), readNote = $("[data-j-read-note]");
     var id = root.dataset.entryId || "";
@@ -101,9 +153,12 @@
       return Array.prototype.map.call(chips.querySelectorAll("[data-tag]"), function (el) { return el.getAttribute("data-tag"); });
     }
     function payload() {
-      return { id: id || null, date: dateEl.value, new: isNew && !id, title: titleEl.value, body: bodyEl.value, location: locEl.value, tags: tagList() };
+      var p = { id: id || null, date: dateEl ? dateEl.value : "", new: isNew && !id, title: titleEl.value, body: bodyEl.value, location: locEl.value, tags: tagList() };
+      if (folderEl) { p.folder = folderEl.value; }
+      if (pinEl) { p.pinned = pinEl.checked; }
+      return p;
     }
-    function blank(p) { return !p.title.trim() && !p.body.trim() && !p.location.trim() && !p.tags.length; }
+    function blank(p) { return !p.title.trim() && !p.body.trim() && !p.location.trim() && !p.tags.length; }  // a folder or pin alone does not create a row
     function setState(kind, text) {
       stateEl.className = "j-state" + (kind ? " " + kind : "");
       stateEl.textContent = text;
@@ -140,7 +195,7 @@
         isNew = false;
         root.dataset.entryId = id;
         savedRev = sent;
-        draftKey = "journal.draft.entry:" + id;
+        draftKey = "journal.draft." + (folderEl ? "item" : "entry") + ":" + id;
         if (created) {
           store(oldKey, null);
           try { history.replaceState(null, "", res.j.url); } catch (e) { /* ignore */ }
@@ -173,8 +228,10 @@
     var draft = load(draftKey);
     if (draft && draft.p && draft.ts > (parseInt(root.dataset.changed, 10) || 0)) {
       var p0 = payload(), d = draft.p;
-      if (d.title !== p0.title || d.body !== p0.body || d.location !== p0.location || d.date !== p0.date || JSON.stringify(d.tags) !== JSON.stringify(p0.tags)) {
-        titleEl.value = d.title; bodyEl.value = d.body; locEl.value = d.location; if (d.date) { dateEl.value = d.date; }
+      if (d.title !== p0.title || d.body !== p0.body || d.location !== p0.location || d.date !== p0.date || d.folder !== p0.folder || d.pinned !== p0.pinned || JSON.stringify(d.tags) !== JSON.stringify(p0.tags)) {
+        titleEl.value = d.title; bodyEl.value = d.body; locEl.value = d.location; if (d.date && dateEl) { dateEl.value = d.date; }
+        if (folderEl && d.folder !== undefined) { folderEl.value = d.folder; }
+        if (pinEl && d.pinned !== undefined) { pinEl.checked = !!d.pinned; }
         chips.textContent = "";
         (d.tags || []).forEach(addChip);
         if (readEl) { readEl.hidden = true; if (readNote) { readNote.hidden = true; } bodyEl.hidden = false; }
@@ -184,7 +241,9 @@
     }
 
     [titleEl, bodyEl, locEl].forEach(function (el) { el.addEventListener("input", schedule); });
-    dateEl.addEventListener("change", schedule);
+    if (dateEl) { dateEl.addEventListener("change", schedule); }
+    if (folderEl) { folderEl.addEventListener("change", schedule); }
+    if (pinEl) { pinEl.addEventListener("change", schedule); }
 
     if (readEl) {
       var edit = function () { readEl.hidden = true; if (readNote) { readNote.hidden = true; } bodyEl.hidden = false; bodyEl.focus(); };

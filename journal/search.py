@@ -7,7 +7,7 @@ Matching ignores case, accents and punctuation: every word typed must appear in 
 import re
 from dataclasses import dataclass, field
 
-from .models import Entry
+from .models import Entry, LibraryItem
 from .textutil import fold, plain
 
 _WORD = re.compile(r"\w+", re.UNICODE)
@@ -71,10 +71,13 @@ def run(user, query="", tag=None, location="", date_from=None, date_to=None, lim
     return out
 
 
-def locations(user, prefix="", limit=12):
-    """Earlier locations, most used first, for the location box's suggestions."""
+def locations(user, prefix="", limit=12, library=False):
+    """Earlier locations, most used first, for the location box's suggestions. ``library=True`` adds the Library items' locations (shared list)."""
     counts = {}
-    for loc in Entry.objects.filter(owner=user).exclude(in_bin=True).values_list("location", flat=True):
+    places = list(Entry.objects.filter(owner=user).exclude(in_bin=True).values_list("location", flat=True))
+    if library:
+        places += list(LibraryItem.objects.filter(owner=user, in_bin=False).values_list("location", flat=True))
+    for loc in places:
         loc = (loc or "").strip()
         if loc:
             counts[loc] = counts.get(loc, 0) + 1

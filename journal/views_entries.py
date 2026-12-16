@@ -163,7 +163,7 @@ def suggest_tags(request):
 @journal_required(api=True)
 @require_GET
 def suggest_locations(request):
-    return JsonResponse({"locations": search.locations(request.user, request.GET.get("q", ""))})
+    return JsonResponse({"locations": search.locations(request.user, request.GET.get("q", ""), library=request.journal.library_enabled)})
 
 
 

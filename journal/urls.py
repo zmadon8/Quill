@@ -2,7 +2,7 @@ import datetime
 
 from django.urls import path, register_converter
 
-from . import views_bin, views_browse, views_entries, views_lock, views_search, views_settings
+from . import views_bin, views_browse, views_entries, views_library, views_lock, views_search, views_settings
 
 
 class IsoDateConverter:
@@ -45,6 +45,23 @@ urlpatterns = [
     path("bin/<int:pk>/restore/", views_bin.restore, name="journal_bin_restore"),
     path("bin/<int:pk>/delete/", views_bin.delete_now, name="journal_bin_delete"),
     path("bin/empty/", views_bin.empty, name="journal_bin_empty"),
+    path("library/", views_library.library_view, name="journal_library"),
+    path("library/folder/new/", views_library.folder_new, name="journal_library_folder_new"),
+    path("library/folder/<int:pk>/rename/", views_library.folder_rename, name="journal_library_folder_rename"),
+    path("library/folder/<int:pk>/move/", views_library.folder_move, name="journal_library_folder_move"),
+    path("library/folder/<int:pk>/delete/", views_library.folder_delete, name="journal_library_folder_delete"),
+    path("library/item/new/", views_library.item_new, name="journal_library_new"),
+    path("library/item/<int:pk>/", views_library.item_view, name="journal_library_item"),
+    path("library/item/<int:pk>/pin/", views_library.item_pin, name="journal_library_pin"),
+    path("library/item/<int:pk>/bin/", views_library.item_bin, name="journal_library_bin"),
+    path("library/item/<int:pk>/versions/", views_library.item_versions, name="journal_library_versions"),
+    path("library/item/<int:pk>/versions/<int:version_pk>/restore/", views_library.item_version_restore, name="journal_library_version_restore"),
+    path("library/api/autosave/", views_library.autosave, name="journal_library_autosave"),
+    path("library/api/render/", views_library.render_html, name="journal_library_render"),
+    path("library/api/tags/", views_library.suggest_tags, name="journal_library_suggest_tags"),
+    path("bin/item/<int:pk>/restore/", views_bin.restore_item, name="journal_bin_item_restore"),
+    path("bin/item/<int:pk>/delete/", views_bin.delete_item, name="journal_bin_item_delete"),
+    path("settings/library/", views_library.settings_library, name="journal_settings_library"),
     path("settings/", views_settings.settings_page, name="journal_settings"),
     path("settings/lock/", views_settings.lock_settings, name="journal_settings_lock"),
 ]

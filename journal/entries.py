@@ -11,7 +11,7 @@ from django.http import Http404
 from django.utils import timezone
 
 from . import tags as tag_service
-from .models import Entry, EntryVersion
+from .models import Entry, EntryVersion, LibraryItem
 
 #: Typing within this long of the last saved version changes that version instead of making a new one (one version per sitting).
 VERSION_GAP = timedelta(minutes=5)
@@ -96,6 +96,11 @@ def save(user, data, entry=None, day=None, new=False, now=None):
     return entry, created
 
 
+def _link(obj):
+    """The EntryVersion field that points at ``obj``: an Entry or a Library item (both keep versions the same way)."""
+    return {"item": obj} if isinstance(obj, LibraryItem) else {"entry": obj}
+
+
 def _record_version(entry, now):
     latest = entry.versions.order_by("-saved_at", "-id").first()
     if latest is not None and latest.title == entry.title and latest.body == entry.body:
@@ -104,7 +109,7 @@ def _record_version(entry, now):
         latest.title, latest.body, latest.saved_at = entry.title, entry.body, now
         latest.save(update_fields=["title", "body", "saved_at"])
         return latest
-    version = EntryVersion.objects.create(entry=entry, saved_at=now, title=entry.title, body=entry.body)
+    version = EntryVersion.objects.create(saved_at=now, title=entry.title, body=entry.body, **_link(entry))
     old = list(entry.versions.order_by("-saved_at", "-id").values_list("pk", flat=True)[MAX_VERSIONS:])
     if old:
         EntryVersion.objects.filter(pk__in=old).delete()
@@ -117,13 +122,13 @@ def versions(entry):
 
 @transaction.atomic
 def restore_version(entry, version, now=None):
-    """Put an old version's title and body back as a NEW version. Later versions are kept."""
-    if version.entry_id != entry.pk:
+    """Put an old version's title and body back as a NEW version. Later versions are kept. Works for entries and Library items."""
+    if (version.item_id if isinstance(entry, LibraryItem) else version.entry_id) != entry.pk:
         raise Http404("No such version")
     now = now or timezone.now()
     entry.title, entry.body, entry.changed_at = version.title, version.body, now
     entry.save()
-    new = EntryVersion.objects.create(entry=entry, saved_at=now, title=version.title, body=version.body, frozen=True)
+    new = EntryVersion.objects.create(saved_at=now, title=version.title, body=version.body, frozen=True, **_link(entry))
     old = list(entry.versions.order_by("-saved_at", "-id").values_list("pk", flat=True)[MAX_VERSIONS:])
     if old:
         EntryVersion.objects.filter(pk__in=old).delete()
@@ -152,7 +157,7 @@ def days_left(entry, now=None):
 
 
 def purge_bin(now=None, user=None):
-    """Delete entries that have been in the Bin for 30 days or more. Returns the number removed. ``user`` limits it to one owner."""
+    """Delete entries and Library items that have been in the Bin for 30 days or more. Returns the number removed. ``user`` limits it to one owner."""
     now = now or timezone.now()
     qs = Entry.objects.filter(in_bin=True, binned_at__lte=now - timedelta(days=BIN_DAYS))
     if user is not None:
@@ -161,7 +166,13 @@ def purge_bin(now=None, user=None):
     if ids:
         # Delete by id with the text columns left unloaded, so the job needs no key to remove rows it never reads.
         Entry.objects.filter(pk__in=ids).defer("title", "body", "location").delete()
-    return len(ids)
+    items = LibraryItem.objects.filter(in_bin=True, binned_at__lte=now - timedelta(days=BIN_DAYS))
+    if user is not None:
+        items = items.filter(owner=user)
+    item_ids = list(items.values_list("pk", flat=True))
+    if item_ids:
+        LibraryItem.objects.filter(pk__in=item_ids).defer("title", "body", "location").delete()
+    return len(ids) + len(item_ids)
 
 
 def on_this_day(user, day):

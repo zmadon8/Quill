@@ -67,3 +67,21 @@ def journal_required(view=None, *, api=False, quiet=False):
         return wrapper
 
     return decorate(view) if view is not None else decorate
+
+
+def library_required(view=None, *, api=False):
+    """Like ``journal_required`` and, when the Library is switched off in the journal settings, a 404 (nothing is deleted).
+
+    There is no second passcode: the Library uses the journal's unlock.
+    """
+
+    def decorate(func):
+        @wraps(func)
+        def inner(request, *args, **kwargs):
+            if not request.journal.library_enabled:
+                raise Http404("The Library is switched off")
+            return func(request, *args, **kwargs)
+
+        return journal_required(api=api)(inner)
+
+    return decorate(view) if view is not None else decorate

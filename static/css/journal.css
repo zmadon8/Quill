@@ -176,3 +176,9 @@ body.j-focus .site-header, body.j-focus .j-side, body.j-focus .j-meta, body.j-fo
 body.j-focus .j-cols { grid-template-columns: minmax(0, 1fr); }
 body.j-focus .j-sheet { max-width: 44rem; margin: 0 auto; border-color: transparent; box-shadow: none; background: transparent; }
 body.j-focus .j-toolbar { border: 0; background: transparent; justify-content: flex-end; }
+
+/* Library: small inline forms (new folder, rename, move) in the folder pane, and the pane's disclosure buttons. */
+.j-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+.j-form label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); flex: 1 1 8rem; }
+.j-card summary { cursor: pointer; list-style: none; display: inline-flex; }
+.j-card summary::-webkit-details-marker { display: none; }
