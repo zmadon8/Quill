@@ -23,7 +23,7 @@ You asked that an Admin cannot read anyone's journal. This is a restriction on t
 **What it does**
 
 * **Screens.** Every `/journal/` page needs the owner's own login and the owner's own journal passcode, and every query is limited to the signed-in owner. An Admin, an Editor, a Reader and a signed-out visitor get a login or lock redirect, or a 404, for every journal URL. Even an Admin with their own journal gets a 404 for another person's entry, tag, Library item or folder.
-* **Passcode.** The Users screen has no journal field. An Admin cannot see, set or reset another person's passcode, and resetting a user's account password does not change it. A lost passcode cannot be recovered by anyone (the text stays unreadable to the app without it being asked for; keep your own record).
+* **Passcode.** The Users screen has no journal field. An Admin cannot see, set or reset another person's passcode, and resetting a user's account password does not change it. No Admin tool can recover a lost passcode.
 * **Audited generic tools, each checked and tested** (`journal/tests/test_isolation.py`):
   * Backups page, backup files, downloads, emailed backups and restore: the backup registry never lists a journal model, and a startup check (`journal.E001`, run by `manage.py check`) fails if one is added. A backup file holds no journal table and no journal text.
   * Restore: it used to delete every user and reload them. A user who owns a journal is now kept (the journal link is PROTECT), so a restore neither fails nor deletes a journal. The restore of a user who is in the file overwrites that row.
