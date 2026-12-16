@@ -19,7 +19,8 @@ SCOPE_LIBRARY = "library"
 OPEN_TODAY = "today"
 OPEN_TIMELINE = "timeline"
 OPEN_CALENDAR = "calendar"
-OPENING_CHOICES = [(OPEN_TODAY, "Today"), (OPEN_TIMELINE, "Timeline"), (OPEN_CALENDAR, "Calendar")]
+OPEN_LIBRARY = "library"
+OPENING_CHOICES = [(OPEN_TODAY, "Today"), (OPEN_TIMELINE, "Timeline"), (OPEN_CALENDAR, "Calendar"), (OPEN_LIBRARY, "Library")]
 TIMEOUT_CHOICES = [(1, "1 minute"), (5, "5 minutes"), (10, "10 minutes"), (15, "15 minutes"), (30, "30 minutes"), (60, "1 hour")]
 
 

@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from . import lock
 from .decorators import journal_required
-from .models import OPENING_CHOICES, TIMEOUT_CHOICES
+from .models import OPEN_LIBRARY, OPENING_CHOICES, TIMEOUT_CHOICES
 from .views_common import shell
 
 
@@ -15,17 +15,22 @@ def _settings_nav(active):
     return [{"name": name, "url": reverse(url), "on": key == active} for key, name, url in items]
 
 
+def _opening_choices(row):
+    """Library is offered as the opening screen only while the Library is switched on."""
+    return [(value, label) for value, label in OPENING_CHOICES if value != OPEN_LIBRARY or row.library_enabled]
+
+
 @journal_required
 def settings_page(request):
     row = request.journal
     if request.method == "POST":
         choice = request.POST.get("opening_screen", "")
-        if choice in dict(OPENING_CHOICES):
+        if choice in dict(_opening_choices(row)):
             row.opening_screen = choice
             row.save(update_fields=["opening_screen"])
             messages.success(request, "Saved.")
         return redirect("journal_settings")
-    return render(request, "journal/settings.html", shell(request, "", "Journal settings", jn_sub=_settings_nav("journal"), choices=OPENING_CHOICES, current=row.opening_screen))
+    return render(request, "journal/settings.html", shell(request, "", "Journal settings", jn_sub=_settings_nav("journal"), choices=_opening_choices(row), current=row.opening_screen))
 
 
 @journal_required

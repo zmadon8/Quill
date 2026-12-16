@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from . import lock
 from .decorators import gate, journal_required
-from .models import OPEN_CALENDAR, OPEN_TIMELINE
+from .models import OPEN_CALENDAR, OPEN_LIBRARY, OPEN_TIMELINE
 
 
 def _next_url(request):
@@ -27,7 +27,10 @@ def _page(request, row, setting_up, error="", wait=0, status=200):
 
 @journal_required
 def landing(request):
-    target = {OPEN_TIMELINE: "journal_timeline", OPEN_CALENDAR: "journal_calendar"}.get(request.journal.opening_screen, "journal_today")
+    row = request.journal
+    target = {OPEN_TIMELINE: "journal_timeline", OPEN_CALENDAR: "journal_calendar"}.get(row.opening_screen, "journal_today")
+    if row.opening_screen == OPEN_LIBRARY and row.library_enabled:  # a switched-off Library opens Today instead
+        target = "journal_library"
     return redirect(target)
 
 
