@@ -523,7 +523,12 @@ def restore_backup(document, user):
                     objects.extend(serializers.deserialize("json", json.dumps(chunk), ignorenonexistent=True))
                 batches.append((model, objects))
             for model, _objects in reversed(batches):
-                model._default_manager.all().delete()
+                doomed = model._default_manager.all()
+                if model._meta.label == "accounts.User":
+                    # A user who owns a Journal is never deleted by a restore (the Journal's owner link is PROTECT, and a backup file
+                    # never holds journal data). The row is kept and, if the file has the same user, overwritten below.
+                    doomed = doomed.filter(journal_settings__isnull=True)
+                doomed.delete()
             for _model, objects in batches:
                 for obj in objects:
                     obj.save()
