@@ -14,7 +14,7 @@ from . import library, markdown, search
 from . import tags as tag_service
 from .decorators import journal_required, library_required
 from .textutil import fold, plain, word_count
-from .views_common import shell
+from .views_common import conflict_response, parse_base, shell
 from .views_settings import _settings_nav
 from .views_entries import _json
 
@@ -154,6 +154,9 @@ def autosave(request):
     if data is None:
         return JsonResponse({"error": "Bad request"}, status=400)
     item = library.get_item(request.user, data["id"]) if data.get("id") else None
+    base, base_ok = parse_base(data)
+    if not base_ok:
+        return JsonResponse({"error": "Bad request"}, status=400)
     names = data.get("tags")
     if names is not None and not (isinstance(names, list) and all(isinstance(n, str) for n in names)):
         return JsonResponse({"error": "Bad tags"}, status=400)
@@ -162,10 +165,13 @@ def autosave(request):
         payload["folder"] = str(data.get("folder") or "")
     if "pinned" in data:
         payload["pinned"] = bool(data.get("pinned"))
-    saved, created = library.save_item(request.user, payload, item=item, scope=_scope(request))
+    try:
+        saved, created = library.save_item(request.user, payload, item=item, scope=_scope(request), base_ms=base)
+    except entry_svc.Conflict as conflict:
+        return conflict_response(conflict.entry)
     return JsonResponse({
         "id": saved.pk, "created": created, "url": reverse("journal_library_item", args=[saved.pk]),
-        "saved_at": timezone.localtime(saved.changed_at).strftime("%-I:%M %p").lower(), "changed_ms": int(saved.changed_at.timestamp() * 1000),
+        "saved_at": timezone.localtime(saved.changed_at).strftime("%-I:%M %p").lower(), "changed_ms": entry_svc.changed_ms(saved),
     })
 
 

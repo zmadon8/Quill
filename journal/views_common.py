@@ -1,8 +1,11 @@
 """Pieces shared by the Journal views: the page shell context and small parsers."""
 import datetime
 
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.urls import reverse
+from django.utils import timezone
+
+from . import entries as entry_svc
 
 
 def nav(active, library=False):
@@ -38,3 +41,26 @@ def parse_date(text, default=None):
 def require_post(request):
     if request.method != "POST":
         raise Http404("POST only")
+
+
+def parse_base(data):
+    """The revision (ms) an autosave says it was based on: ``(value, True)``, ``(None, True)`` when absent, ``(None, False)`` when not a number."""
+    raw = data.get("base")
+    if raw is None:
+        return None, True
+    if isinstance(raw, bool) or not isinstance(raw, (int, str)):
+        return None, False
+    try:
+        return int(raw), True
+    except ValueError:
+        return None, False
+
+
+def conflict_response(obj):
+    """409 for a save based on an old copy. The stored text was not changed and the refused text was kept as a frozen version."""
+    return JsonResponse({
+        "conflict": True,
+        "error": "Changed on another device. Your text was kept in Version history.",
+        "changed_ms": entry_svc.changed_ms(obj),
+        "saved_at": timezone.localtime(obj.changed_at).strftime("%-I:%M %p").lower(),
+    }, status=409)

@@ -188,22 +188,30 @@ def delete_folder(folder, now=None):
 # ---- Items
 
 def get_item(user, pk, include_bin=False):
-    qs = LibraryItem.objects.filter(owner=user, pk=pk)
-    if not include_bin:
-        qs = qs.filter(in_bin=False)
     try:
+        qs = LibraryItem.objects.filter(owner=user, pk=int(pk))  # a non-numeric or list id is a 404, not a 500
+        if not include_bin:
+            qs = qs.filter(in_bin=False)
         return qs.get()
     except (LibraryItem.DoesNotExist, ValueError, TypeError):
         raise Http404("No such item") from None
 
 
-def save_item(user, data, item=None, scope=SCOPE_LIBRARY, now=None):
+def save_item(user, data, item=None, scope=SCOPE_LIBRARY, now=None, base_ms=None):
     """Create or update a Library item from autosave data (``title``, ``body``, ``location``, ``folder`` id or "", ``pinned``, ``tags``).
 
     Returns ``(item, created)``. Like entries, the row is created by the first save. A folder id that is not the owner's is a 404.
+    A stale save (``base_ms`` older than the stored item, see ``entries.check_base``) changes nothing: the sender's text is kept as a frozen
+    version and ``entries.Conflict`` is raised.
     """
     now = now or timezone.now()
     fields = entry_svc.clean(data)
+    if item is not None:
+        try:
+            entry_svc.check_base(item, base_ms)
+        except entry_svc.Conflict:
+            entry_svc.keep_copy(item, fields, now)
+            raise
     folder = None
     if data.get("folder"):
         folder = get_folder(user, data["folder"])

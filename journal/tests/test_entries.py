@@ -37,6 +37,35 @@ class Autosave(JTestCase):
         self.assertEqual(Entry.objects.count(), 1)
         self.assertEqual(Entry.objects.get().body, "two")
 
+    def test_stale_save_is_refused_and_its_text_kept_as_a_version(self):
+        day = svc.today().isoformat()
+        first = self.post({"date": day, "body": "from the phone", "base": 0}).json()
+        # A laptop tab that opened the same entry earlier (base older than the stored row) is refused.
+        stale = self.post({"id": first["id"], "date": day, "body": "from a stale laptop tab", "base": first["changed_ms"] - 1000})
+        self.assertEqual(stale.status_code, 409)
+        self.assertTrue(stale.json()["conflict"])
+        entry = Entry.objects.get()
+        self.assertEqual(entry.body, "from the phone")
+        bodies = [v.body for v in entry.versions.all()]
+        self.assertIn("from the phone", bodies)
+        self.assertIn("from a stale laptop tab", bodies)
+        self.assertTrue(entry.versions.get(body="from a stale laptop tab").frozen)
+        # With the current revision the save goes through.
+        ok = self.post({"id": first["id"], "date": day, "body": "edited", "base": first["changed_ms"]})
+        self.assertEqual(ok.status_code, 200)
+
+    def test_page_opened_empty_does_not_overwrite_the_days_entry(self):
+        day = svc.today().isoformat()
+        self.post({"date": day, "body": "written on the phone"})
+        resp = self.post({"date": day, "body": "laptop", "base": 0})
+        self.assertEqual(resp.status_code, 409)
+        self.assertEqual(Entry.objects.get().body, "written on the phone")
+
+    def test_bad_base_is_a_400(self):
+        day = svc.today().isoformat()
+        self.assertEqual(self.post({"date": day, "body": "x", "base": "soon"}).status_code, 400)
+        self.assertEqual(self.post({"date": day, "body": "x", "base": [1]}).status_code, 400)
+
     def test_bad_date_and_bad_json(self):
         self.assertEqual(self.post({"date": "2026-02-30", "body": "x"}).status_code, 400)
         resp = self.client.post(reverse("journal_autosave"), "nope", content_type="application/json")

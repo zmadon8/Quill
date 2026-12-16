@@ -211,6 +211,18 @@ class Items(LibraryCase):
         other_item.refresh_from_db()
         self.assertEqual(other_item.title, "o")
 
+    def test_stale_library_save_is_refused_and_kept_as_a_version(self):
+        reply = self.autosave({"id": None, "title": "T", "body": "phone text", "tags": [], "base": 0}).json()
+        stale = self.autosave({"id": reply["id"], "title": "T", "body": "stale text", "tags": [], "base": reply["changed_ms"] - 1000})
+        self.assertEqual(stale.status_code, 409)
+        item = LibraryItem.objects.get()
+        self.assertEqual(item.body, "phone text")
+        self.assertTrue(item.versions.filter(body="stale text", frozen=True).exists())
+
+    def test_non_numeric_item_id_is_a_404_not_a_500(self):
+        for bad in ("abc", [1], {"a": 1}):
+            self.assertEqual(self.autosave({"id": bad, "title": "x", "body": "y", "tags": []}).status_code, 404)
+
     def test_pin_toggle_view(self):
         item = self.item("p")
         self.client.post(reverse("journal_library_pin", args=[item.pk]))

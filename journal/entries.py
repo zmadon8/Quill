@@ -23,6 +23,45 @@ MAX_BODY = 200_000
 MAX_LOCATION = 200
 
 
+class Conflict(Exception):
+    """A save was based on an older copy than the one stored (another device or tab saved since). Nothing was overwritten.
+
+    ``entry`` is the stored row (an Entry or a Library item). The sender's text was kept as a frozen version of it, so it is not lost.
+    """
+
+    def __init__(self, entry):
+        super().__init__("stale save")
+        self.entry = entry
+
+
+def changed_ms(obj):
+    """The row's last-changed time in milliseconds: the revision a save is based on."""
+    return int(obj.changed_at.timestamp() * 1000)
+
+
+def keep_copy(obj, fields, now):
+    """Keep the text of a refused stale save as a frozen version (never merged into another version), unless the row already has exactly it."""
+    latest = obj.versions.order_by("-saved_at", "-id").first()
+    same_as_row = fields["title"] == obj.title and fields["body"] == obj.body
+    same_as_latest = latest is not None and latest.title == fields["title"] and latest.body == fields["body"]
+    if same_as_row or same_as_latest or not (fields["title"] or fields["body"]):
+        return
+    EntryVersion.objects.create(saved_at=now, title=fields["title"], body=fields["body"], frozen=True, **_link(obj))
+    old = list(obj.versions.order_by("-saved_at", "-id").values_list("pk", flat=True)[MAX_VERSIONS:])
+    if old:
+        EntryVersion.objects.filter(pk__in=old).delete()
+
+
+def check_base(obj, base_ms):
+    """Refuse a save whose ``base_ms`` (the revision the sender last saw, 0 for a page that opened empty) is older than the stored row.
+
+    ``base_ms`` None means the sender did not say (scripts and old pages): the save goes ahead as before.
+    The caller keeps the sender's text with ``keep_copy`` AFTER the failed transaction (a rollback would undo it).
+    """
+    if base_ms is not None and changed_ms(obj) > base_ms:
+        raise Conflict(obj)
+
+
 def today():
     return timezone.localdate()
 
@@ -55,12 +94,22 @@ def clean(data):
     }
 
 
+def save(user, data, entry=None, day=None, new=False, now=None, base_ms=None):
+    """``_save`` plus conflict handling: a stale save keeps the sender's text as a frozen version and raises ``Conflict``."""
+    try:
+        return _save(user, data, entry, day, new, now, base_ms)
+    except Conflict as conflict:
+        keep_copy(conflict.entry, clean(data), now or timezone.now())
+        raise
+
+
 @transaction.atomic
-def save(user, data, entry=None, day=None, new=False, now=None):
+def _save(user, data, entry=None, day=None, new=False, now=None, base_ms=None):
     """Create or update an entry from autosave data (``title``, ``body``, ``location``, ``tags`` list or None). Returns ``(entry, created)``.
 
     No entry and no ``new``: the day's existing entry is used (one entry per day by default); only when there is none is a row created.
     ``new=True`` always adds a further entry for ``day`` (the second entry of the day). A changed ``day`` on an existing entry moves it.
+    ``base_ms`` is the revision the editor last saw (see ``check_base``). A stored row newer than that raises ``Conflict`` and is not changed.
     """
     now = now or timezone.now()
     fields = clean(data)
@@ -76,6 +125,7 @@ def save(user, data, entry=None, day=None, new=False, now=None):
             created = True
             _record_version(entry, now)
     if not created:
+        check_base(entry, base_ms)
         changed = False
         if day and day != entry.entry_date:
             entry.entry_date = day

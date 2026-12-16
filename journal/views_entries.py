@@ -11,7 +11,7 @@ from . import entries as svc
 from . import markdown, search, tags
 from .decorators import journal_required
 from .textutil import first_line, fold, word_count
-from .views_common import parse_date, shell
+from .views_common import conflict_response, parse_base, parse_date, shell
 
 
 def _editor(request, entry, day, new=False):
@@ -109,11 +109,17 @@ def autosave(request):
     if names is not None and not (isinstance(names, list) and all(isinstance(n, str) for n in names)):
         return JsonResponse({"error": "Bad tags"}, status=400)
     payload = {"title": str(data.get("title") or ""), "body": str(data.get("body") or ""), "location": str(data.get("location") or ""), "tags": names}
-    saved, created = svc.save(request.user, payload, entry=entry, day=day, new=bool(data.get("new")) and entry is None)
+    base, base_ok = parse_base(data)
+    if not base_ok:
+        return JsonResponse({"error": "Bad request"}, status=400)
+    try:
+        saved, created = svc.save(request.user, payload, entry=entry, day=day, new=bool(data.get("new")) and entry is None, base_ms=base)
+    except svc.Conflict as conflict:
+        return conflict_response(conflict.entry)
     return JsonResponse({
         "id": saved.pk, "created": created, "url": reverse("journal_entry", args=[saved.pk]),
         "date": saved.entry_date.isoformat(), "saved_at": timezone.localtime(saved.changed_at).strftime("%-I:%M %p").lower(),
-        "changed_ms": int(saved.changed_at.timestamp() * 1000),
+        "changed_ms": svc.changed_ms(saved),
     })
 
 

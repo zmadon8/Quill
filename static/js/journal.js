@@ -150,12 +150,15 @@
     var isNew = root.dataset.new === "1";
     var draftKey = "journal.draft." + root.dataset.draftKey;
     var rev = 0, savedRev = 0, inflight = false, timer = null, retry = null;
+    // base: the server revision (ms) this page last saw. Every save sends it; the server refuses a save when its copy is newer (another device or tab).
+    var base = parseInt(root.dataset.changed, 10) || 0;
+    var conflict = false;
 
     function tagList() {
       return Array.prototype.map.call(chips.querySelectorAll("[data-tag]"), function (el) { return el.getAttribute("data-tag"); });
     }
     function payload() {
-      var p = { id: id || null, date: dateEl ? dateEl.value : "", new: isNew && !id, title: titleEl.value, body: bodyEl.value, location: locEl.value, tags: tagList() };
+      var p = { id: id || null, base: base, date: dateEl ? dateEl.value : "", new: isNew && !id, title: titleEl.value, body: bodyEl.value, location: locEl.value, tags: tagList() };
       if (folderEl) { p.folder = folderEl.value; }
       if (pinEl) { p.pinned = pinEl.checked; }
       return p;
@@ -181,15 +184,16 @@
 
     function flush() {
       clearTimeout(retry);
-      if (inflight || rev === savedRev) { return; }
+      if (inflight || conflict || rev === savedRev) { return; }
       var sent = rev, p = payload();
       if (!id && blank(p)) { savedRev = sent; store(draftKey, null); setState("new", "Not saved yet"); return; }
       inflight = true;
       post(root.dataset.autosave, p).then(function (r) {
         if (r.status === 401) { throw { locked: true }; }
-        return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+        return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; });
       }).then(function (res) {
         inflight = false;
+        if (res.status === 409) { onConflict(); return; }
         if (!res.ok) { setState("offline", "Not saved: " + ((res.j && res.j.error) || "try again")); return; }
         var oldKey = draftKey;
         var created = !id;
@@ -197,6 +201,7 @@
         isNew = false;
         root.dataset.entryId = id;
         savedRev = sent;
+        if (res.j.changed_ms) { base = res.j.changed_ms; }
         draftKey = "journal.draft." + (folderEl ? "item" : "entry") + ":" + id;
         if (created) {
           store(oldKey, null);
@@ -222,9 +227,23 @@
         retry = setTimeout(flush, 15000);
       });
     }
+    // Another device or tab saved a newer copy. The server changed nothing and kept this text in Version history, so stop saving from this page
+    // (it would only be refused again) and offer a reload to see the latest text.
+    function onConflict() {
+      conflict = true;
+      clearTimeout(timer);
+      clearTimeout(retry);
+      store(draftKey, null);
+      setState("offline", "Changed on another device. Your text was kept in Version history. ");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Reload the latest";
+      btn.addEventListener("click", function () { window.location.reload(); });
+      stateEl.appendChild(btn);
+    }
     window.addEventListener("online", flush);
     setInterval(function () { if (rev !== savedRev && !inflight) { flush(); } }, 20000);
-    window.addEventListener("pagehide", function () { if (rev !== savedRev && !inflight && (id || !blank(payload()))) { try { post(root.dataset.autosave, payload(), true); } catch (e) { /* the draft is on the device */ } } });
+    window.addEventListener("pagehide", function () { if (rev !== savedRev && !inflight && !conflict && (id || !blank(payload()))) { try { post(root.dataset.autosave, payload(), true); } catch (e) { /* the draft is on the device */ } } });
 
     // A draft kept on this device that is newer than the saved entry is put back and sent.
     var draft = load(draftKey);
