@@ -2,7 +2,7 @@
 
 Blocks: paragraphs, headings (``#`` to ``###``; deeper levels render as ``###``), bullet lists (``-``), numbered lists (``1.``), block quotes (``>``),
 dividers (``---``). Inline: ``**bold**``, ``*italic*``, ``<u>underline</u>`` (the one HTML-like mark, matched literally) and ``[text](address)``.
-Links are kept only for http, https and mailto; they open in a new tab with ``rel="noopener noreferrer"``. No images, no raw HTML, nothing fetched.
+Links are kept only for http, https and mailto (any other address is dropped and only the link's words are shown); they open in a new tab with ``rel="noopener noreferrer"``. No images, no raw HTML, nothing fetched.
 Every piece of text is HTML-escaped before any mark is turned into a tag, so a script or an attribute in the text can never become markup.
 
 ``highlight`` (a list of words) wraps matches in ``<mark>``, ignoring case and accents, in text only (never inside a tag or an address).
@@ -19,7 +19,7 @@ _BULLET = re.compile(r"^\s{0,3}[-*+]\s+(.*)$")
 _NUMBER = re.compile(r"^\s{0,3}\d+[.)]\s+(.*)$")
 _QUOTE = re.compile(r"^\s{0,3}>\s?(.*)$")
 _RULE = re.compile(r"^\s{0,3}-{3,}\s*$")
-_TOKEN = re.compile(r"\[([^\]\n]*)\]\(([^)\s]*)\)|\*\*(.+?)\*\*|\*(.+?)\*|&lt;u&gt;(.+?)&lt;/u&gt;", re.S)
+_TOKEN = re.compile(r"\[([^\]\n]*)\]\(((?:[^()\s]|\([^()\s]*\))*)\)|\*\*(.+?)\*\*|\*(.+?)\*|&lt;u&gt;(.+?)&lt;/u&gt;", re.S)
 
 
 def safe_url(url):
@@ -83,7 +83,7 @@ def _inline(raw, words):
             if good:
                 out.append('<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (html.escape(good, quote=True), _mark(label, words)))
             else:
-                out.append(_mark(m.group(0), words))
+                out.append(_mark(label, words))  # an unsafe address is dropped: only the words are shown, never a link or the address
         elif m.group(3) is not None:
             out.append("<strong>%s</strong>" % _mark(m.group(3), words))
         elif m.group(4) is not None:
