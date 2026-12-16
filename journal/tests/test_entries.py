@@ -61,6 +61,34 @@ class Autosave(JTestCase):
         self.assertEqual(resp.status_code, 409)
         self.assertEqual(Entry.objects.get().body, "written on the phone")
 
+    def test_retry_after_a_lost_reply_is_not_a_conflict(self):
+        day = svc.today().isoformat()
+        self.post({"date": day, "body": "same text", "base": 0})  # committed, reply lost
+        retry = self.post({"date": day, "body": "same text", "base": 0})  # first save again: no id, old base
+        self.assertEqual(retry.status_code, 200)
+        self.assertEqual(Entry.objects.count(), 1)
+        saved = self.post({"id": retry.json()["id"], "date": day, "body": "same text", "base": 0})  # an update retried with the old base
+        self.assertEqual(saved.status_code, 200)
+        self.assertGreater(saved.json()["changed_ms"], 0)
+
+    def test_a_draft_written_on_an_old_revision_is_refused_after_a_newer_save(self):
+        day = svc.today().isoformat()
+        first = self.post({"date": day, "body": "v1", "base": 0}).json()
+        self.post({"id": first["id"], "date": day, "body": "phone v2", "base": first["changed_ms"]})
+        # A draft restored with its own (old) base is refused and keeps its text; the phone text stays.
+        draft = self.post({"id": first["id"], "date": day, "body": "laptop draft", "base": first["changed_ms"] - 1000})
+        self.assertEqual(draft.status_code, 409)
+        self.assertEqual(Entry.objects.get().body, "phone v2")
+        self.assertTrue(Entry.objects.get().versions.filter(body="laptop draft", frozen=True).exists())
+
+    def test_a_second_stale_save_after_the_first_is_refused_too(self):
+        day = svc.today().isoformat()
+        first = self.post({"date": day, "body": "phone", "base": 0}).json()
+        stale = first["changed_ms"] - 1000
+        self.assertEqual(self.post({"id": first["id"], "date": day, "body": "laptop one", "base": stale}).status_code, 409)
+        self.assertEqual(self.post({"id": first["id"], "date": day, "body": "laptop two", "base": stale}).status_code, 409)
+        self.assertEqual(Entry.objects.get().body, "phone")
+
     def test_bad_base_is_a_400(self):
         day = svc.today().isoformat()
         self.assertEqual(self.post({"date": day, "body": "x", "base": "soon"}).status_code, 400)

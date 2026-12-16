@@ -219,6 +219,14 @@ class Items(LibraryCase):
         self.assertEqual(item.body, "phone text")
         self.assertTrue(item.versions.filter(body="stale text", frozen=True).exists())
 
+    def test_library_retry_after_a_lost_reply_is_not_a_conflict(self):
+        first = self.autosave({"id": None, "title": "T", "body": "same text", "tags": [], "base": 0}).json()
+        retry = self.autosave({"id": first["id"], "title": "T", "body": "same text", "tags": [], "base": 0})  # the reply was lost, so base is old
+        self.assertEqual(retry.status_code, 200)
+        self.assertEqual(LibraryItem.objects.count(), 1)
+        other = self.autosave({"id": first["id"], "title": "T", "body": "different", "tags": [], "base": 0})
+        self.assertEqual(other.status_code, 409)
+
     def test_non_numeric_item_id_is_a_404_not_a_500(self):
         for bad in ("abc", [1], {"a": 1}):
             self.assertEqual(self.autosave({"id": bad, "title": "x", "body": "y", "tags": []}).status_code, 404)
