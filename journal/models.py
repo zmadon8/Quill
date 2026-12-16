@@ -1,4 +1,4 @@
-"""Journal tables. Every row carries ``owner`` and every query in the app filters on it (journal/access.py).
+"""Journal tables. Every row carries ``owner`` and every query in the app filters on it (see journal/entries.py, library.py, tags.py and search.py).
 
 Privacy choices (docs/DESIGN.md D264):
 * Text the owner writes (title, body, location, tag names, version text) is stored encrypted (``EncryptedTextField``).

@@ -170,6 +170,14 @@ class NightlyTests(BackupBase):
             out = self.run_command()
         self.assertIn("NOT SENT", out)
 
+    def test_command_does_nothing_while_the_journal_is_switched_off(self):
+        from django.test import override_settings
+
+        with override_settings(JOURNAL_ENABLED=False):
+            out = self.run_command()
+        self.assertIn("switched off", out)
+        self.deliver.assert_not_called()
+
     def test_command_with_email_off(self):
         with mock.patch("journal.backup.mail_services.is_configured", return_value=False), \
                 mock.patch("journal.management.commands.send_journal_backups.mail_services.is_configured", return_value=False):

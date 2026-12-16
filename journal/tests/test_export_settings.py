@@ -108,6 +108,19 @@ class RangeExportTests(JTestCase):
         self.assertNotIn("June text", xml)
         self.assertNotIn("OTHERS-TEXT", xml)
 
+    def test_docx_defines_its_heading_style_and_drops_control_characters(self):
+        from xml.dom import minidom
+
+        from journal import export
+
+        entry = self.make_entry(day=date(2026, 5, 20), title="Ti\x0btle", body="bell\x07 and nul\x00 stay out")
+        archive = zipfile.ZipFile(io.BytesIO(export.build_docx([entry])))
+        self.assertTrue({"word/styles.xml", "word/_rels/document.xml.rels"} <= set(archive.namelist()))
+        for name in archive.namelist():
+            minidom.parseString(archive.read(name))  # every part is well-formed XML
+        self.assertIn('w:styleId="Heading1"', archive.read("word/styles.xml").decode("utf-8"))
+        self.assertIn("Title", archive.read("word/document.xml").decode("utf-8"))
+
     def test_print_page_has_range_text_and_escapes(self):
         r = self.client.post(reverse("journal_export_range"), {"start": "", "end": "", "format": "print"})
         self.assertContains(r, "June text")

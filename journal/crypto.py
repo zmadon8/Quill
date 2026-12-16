@@ -2,7 +2,7 @@
 
 The key comes from the environment (``JOURNAL_ENCRYPTION_KEY``), never from the passcode, so a forgotten passcode cannot lose the journal.
 ``JOURNAL_ENCRYPTION_KEY_OLD`` (comma separated) lists earlier keys: new text is written with the first key and any listed key can read,
-which is how a key is rotated (``journal_reencrypt`` is not needed to keep reading; rewriting rows with the new key happens as entries are saved).
+which is how a key is rotated (nothing needs to be re-encrypted to keep reading; rows are rewritten with the new key as they are saved).
 
 With no key set: developer mode and tests (``settings.JOURNAL_ALLOW_DEV_KEY``) use a key derived from DJANGO_SECRET_KEY and the journal
 shows a warning (``DEV_KEY_WARNING``); production raises ``JournalKeyMissing``, which the views turn into a plain-language page.

@@ -4,7 +4,9 @@ State lives in two places:
 * the database (``JournalSettings``): the passcode hash, the wrong-attempt counter and ``locked_until`` (the five-minute wait), so the wait
   cannot be skipped by clearing cookies or signing in again;
 * the Django session: when the journal was unlocked and when it was last used. The lock timeout is enforced on every journal request here
-  (server side); journal.js also locks the page at once when the timeout passes and when the tab was closed (see static/js/journal.js).
+  (server side); journal.js also locks the page at once when the timeout passes, and locks the session when a journal page loads in a tab that has no
+  unlock flag (a new tab, or after a tab was closed). That second rule is browser-side only: the server does not learn that a tab closed, so
+  until the timeout passes or a page loads and runs the script, a request to the server is still answered.
 
 Nobody can read or reset the passcode from the app, an Admin included. It is a Django password hash (``make_password``).
 """

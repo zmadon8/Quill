@@ -13,5 +13,5 @@
     <button type="submit" class="primary"{% if wait_seconds %} disabled{% endif %}>{% if setting_up %}Set passcode and open{% else %}Open journal{% endif %}</button>
   </form>
   {% if error %}<div class="form-errors" role="alert" style="text-align:left;padding-left:16px;margin-top:16px">{{ error }}{% if wait_seconds %} Try again in {{ wait_min }} min {{ wait_sec }} s.{% endif %}</div>{% endif %}
-  <p class="muted" style="font-size:13px;margin:16px 0 0">{% if setting_up %}At least {{ min_length }} characters. {% endif %}Locks again after {{ timeout }} minute{{ timeout|pluralize }} of no use, and when this tab closes.</p>
+  <p class="muted" style="font-size:13px;margin:16px 0 0">{% if setting_up %}At least {{ min_length }} characters. {% endif %}Locks again after {{ timeout }} minute{{ timeout|pluralize }} of no use. Opening a journal page in a new tab or after a tab was closed locks it again.</p>
 </div></div>{% endblock %}

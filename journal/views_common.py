@@ -23,7 +23,7 @@ def shell(request, active, title, **extra):
         "jn_nav": nav(active, bool(row and row.library_enabled)),
         "page_title_text": title,
         "jn_timeout": (row.lock_timeout_minutes if row else 10),
-        "jn_lock_label": "Locks again after %d minute%s of no use, and when this tab closes." % (
+        "jn_lock_label": "Locks again after %d minute%s of no use. Opening a journal page in a new tab or after a tab was closed locks it again." % (
             row.lock_timeout_minutes if row else 10, "" if (row and row.lock_timeout_minutes == 1) else "s"),
     }
     context.update(extra)
