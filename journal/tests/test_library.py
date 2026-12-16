@@ -11,7 +11,7 @@ from journal import entries as svc
 from journal import library, tags
 from journal.models import SCOPE_JOURNAL, SCOPE_LIBRARY, EntryVersion, ItemTag, LibraryFolder, LibraryItem, Tag
 
-from .base import JTestCase, make_user
+from .base import PASSCODE, JTestCase, make_user
 
 
 class LibraryCase(JTestCase):
@@ -274,7 +274,7 @@ class Items(LibraryCase):
 
 class Versions(LibraryCase):
     def test_versions_kept_and_restored_as_a_new_version(self):
-        base = timezone.now()
+        base = timezone.now() - timedelta(days=2)  # in the past, so the restore (made now) is the newest version
         item = self.item("v", body="v0", now=base)
         for n in range(1, 35):
             library.save_item(self.user, {"title": "v", "body": f"v{n}", "location": "", "folder": str(item.folder_id or ""), "tags": None},
@@ -514,8 +514,11 @@ class Privacy(LibraryCase):
         self.assertNotContains(self.client.get(reverse("journal_bin")), "their private")
 
     def test_admin_gets_no_access(self):
+        from journal import lock
+
         admin = make_user("boss", admin=True)
-        client = self.client_for(admin)
+        lock.set_passcode(admin, PASSCODE)
+        client = self.client_for(admin)  # unlocked with their own passcode
         self.assertEqual(client.get(reverse("journal_library_item", args=[self.theirs.pk])).status_code, 404)
         self.assertNotContains(client.get(reverse("journal_library")), "their private")
 

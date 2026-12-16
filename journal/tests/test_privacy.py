@@ -54,12 +54,22 @@ class Isolation(JTestCase):
         self.assertEqual(self.client.get(reverse("journal_suggest_tags") + "?q=their").json()["tags"], [])
 
     def test_admin_gets_no_access_to_a_users_journal(self):
+        from journal import lock
+
         admin = make_user("boss", admin=True)
         client = self.client_for_admin(admin)
+        # An Admin still needs their own passcode: they cannot open the lock with someone else's. Until then every page is the lock page.
+        self.assertContains(client.post("/journal/lock/", {"passcode": "anything"}), "Choose a passcode")
+        self.assertEqual(client.get(reverse("journal_entry", args=[self.theirs.pk])).status_code, 302)
+        # With their own passcode and unlocked, someone else's entry is a 404, and their lists hold nothing of it.
+        lock.set_passcode(admin, "boss passcode")
+        client.post("/journal/lock/", {"passcode": "boss passcode"})
         self.assertEqual(client.get(reverse("journal_entry", args=[self.theirs.pk])).status_code, 404)
         self.assertNotContains(client.get(reverse("journal_timeline")), "their private words")
-        # An Admin still needs their own passcode: they cannot open the lock with someone else's.
-        self.assertContains(client.post("/journal/lock/", {"passcode": "anything"}), "Choose a passcode")
+        # An Admin who has not been granted the Journal gets 404 on every page.
+        type(admin).objects.filter(pk=admin.pk).update(journal_enabled=False)
+        self.assertEqual(client.get(reverse("journal_entry", args=[self.theirs.pk])).status_code, 404)
+        self.assertEqual(client.get(reverse("journal_timeline")).status_code, 404)
 
     def client_for_admin(self, admin):
         from django.test import Client

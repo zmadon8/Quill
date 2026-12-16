@@ -140,7 +140,13 @@ class NightlyTests(BackupBase):
         call_command("send_journal_backups", stdout=out)
         return out.getvalue()
 
+    def only_owner(self):
+        """``other`` also has Journal access, a passcode and an email, so would be sent a backup; these tests are about ``owner`` alone."""
+        self.other.email = ""
+        self.other.save()
+
     def test_sends_when_never_sent_then_waits_seven_days(self):
+        self.only_owner()
         now = timezone.now()
         self.assertEqual(len(backup.run_due(now)), 1)
         self.assertEqual(self.deliver.call_count, 1)
@@ -150,6 +156,7 @@ class NightlyTests(BackupBase):
         self.assertEqual(self.deliver.call_count, 2)
 
     def test_still_sent_weekly_when_nothing_changed(self):
+        self.only_owner()
         now = timezone.now()
         backup.run_due(now)
         backup.run_due(now + timedelta(days=8))
@@ -172,6 +179,7 @@ class NightlyTests(BackupBase):
         self.assertEqual(backup.MAX_BYTES, 15 * 1024 * 1024)
 
     def test_user_without_email_is_skipped(self):
+        self.only_owner()
         self.user.email = ""
         self.user.save()
         self.assertEqual(backup.run_due(), [])

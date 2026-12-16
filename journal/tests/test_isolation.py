@@ -186,7 +186,14 @@ class SecretsNeverLeave(IsolationBase):
         urls += ["/find/?q=journal", "/settings/find/?q=journal"]
         for url in urls:
             resp = client.get(url, follow=True)
-            self.assert_no_secret(body_of(resp), url)
+            body = body_of(resp)
+            if "?q=" in url:
+                # A search page repeats what was typed (in the search box and in "0 results for ..."). That is the query, not a result, so
+                # only those two echoes are removed. A secret anywhere else on the page, a result row included, still fails the check.
+                query = url.split("?q=", 1)[1].encode()
+                for echo in (b'value="' + query + b'"', b"&ldquo;" + query + b"&rdquo;"):
+                    body = body.replace(echo, b"")
+            self.assert_no_secret(body, url)
 
     def test_home_and_search_show_no_entry_count_or_text(self):
         body = body_of(self.client.get("/", follow=True)).decode()

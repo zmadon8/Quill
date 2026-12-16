@@ -63,6 +63,9 @@ class Migration0005(JTestCase):
         entry = self.make_entry(day=date(2026, 3, 1), title="x", body="y")
         Entry.objects.filter(pk=entry.pk).update(title=self.tokens("Old title", key), body=self.tokens("Old body", key),
                                                  location=self.tokens("", key))
+        # svc.save also wrote a plain first version; the old encrypted field encrypted every row, so give the version a token too
+        for version in EntryVersion.objects.filter(entry=entry):
+            EntryVersion.objects.filter(pk=version.pk).update(title=self.tokens("Old title", key), body=self.tokens("Old body", key))
         with mock.patch.dict(os.environ, {"JOURNAL_ENCRYPTION_KEY": key}):
             migration.decrypt_rows(django_apps, None)
         entry.refresh_from_db()
