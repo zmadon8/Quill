@@ -1,0 +1,264 @@
+"""Weekly emailed journal backup and Back Up Now. The mailer is mocked (``journal.backup.deliver``); nothing is really sent."""
+import json
+import os
+import tempfile
+from datetime import timedelta
+from io import StringIO
+from unittest import mock
+
+from cryptography.fernet import Fernet, InvalidToken
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.urls import reverse
+from django.utils import timezone
+
+from journal import backup, library
+from journal.models import Entry, JournalSettings, LibraryItem
+
+from .base import JTestCase
+
+SECRET = "zebra-secret-sentence-9431"
+LIB_SECRET = "clause-secret-text-7712"
+
+
+class BackupBase(JTestCase):
+    def setUp(self):
+        super().setUp()
+        self.user.email = "owner@example.com"
+        self.user.save()
+        self.row = JournalSettings.objects.get(owner=self.user)
+        self.other.email = "other@example.com"
+        self.other.save()
+        self.make_entry(title="Title " + SECRET, body="Body " + SECRET, tags=["work"])
+        library.save_item(self.user, {"title": "Clause", "body": LIB_SECRET, "tags": ["std"]})
+        patcher = mock.patch("journal.backup.deliver")
+        self.deliver = patcher.start()
+        self.addCleanup(patcher.stop)
+        conf = mock.patch("journal.backup.mail_services.is_configured", return_value=True)
+        conf.start()
+        self.addCleanup(conf.stop)
+
+    def refresh(self):
+        self.row.refresh_from_db()
+        return self.row
+
+
+class FileTests(BackupBase):
+    def test_file_is_encrypted_and_opens_with_the_key(self):
+        raw, number = backup.build_file(self.user)
+        self.assertNotIn(SECRET.encode(), raw)
+        self.assertNotIn(LIB_SECRET.encode(), raw)
+        data = backup.read_file(raw)
+        self.assertEqual(number["entries"], 1)
+        self.assertEqual(number["items"], 1)
+        self.assertIn(SECRET, data["entries"][0]["body"])
+        self.assertEqual(data["items"][0]["body"], LIB_SECRET)
+
+    def test_a_different_key_cannot_open_it(self):
+        raw, _ = backup.build_file(self.user)
+        with self.settings(JOURNAL_ENCRYPTION_KEY=Fernet.generate_key().decode()):
+            with self.assertRaises(InvalidToken):
+                backup.read_file(raw)
+
+    def test_other_users_data_is_never_in_the_file(self):
+        self.make_entry(user=self.other, body="OTHERPRIVATE-5521", tags=["theirs"])
+        raw, number = backup.build_file(self.user)
+        text = json.dumps(backup.read_file(raw))
+        self.assertNotIn("OTHERPRIVATE-5521", text)
+        self.assertNotIn("theirs", text)
+        self.assertEqual(number["entries"], 1)
+
+    def test_file_name(self):
+        self.assertRegex(backup.file_name(), r"^journal-backup-\d{4}-\d{2}-\d{2}\.bin$")
+
+
+class SendTests(BackupBase):
+    def test_send_attaches_file_and_body_has_no_text(self):
+        ok, message = backup.send_backup(self.row)
+        self.assertTrue(ok, message)
+        to, subject, body = self.deliver.call_args.args[:3]
+        name, raw = self.deliver.call_args.args[3]
+        self.assertEqual(to, "owner@example.com")
+        self.assertTrue(name.endswith(".bin"))
+        self.assertNotIn(SECRET, body + subject)
+        self.assertNotIn(LIB_SECRET, body + subject)
+        self.assertNotIn(SECRET.encode(), raw)
+        self.assertEqual(backup.read_file(raw)["entries"][0]["body"], "Body " + SECRET)
+        self.assertIsNotNone(self.refresh().last_backup_at)
+        self.assertEqual(self.row.last_backup_error, "")
+
+    def test_failure_is_recorded_and_not_raised(self):
+        self.deliver.side_effect = OSError("smtp down")
+        ok, message = backup.send_backup(self.row)
+        self.assertFalse(ok)
+        self.assertIn("could not be sent", message)
+        self.assertIsNone(self.refresh().last_backup_at)
+        self.assertIn("smtp down", self.row.last_backup_error)
+        self.assertTrue(backup.is_due(self.row))
+
+    def test_too_large_sends_plain_notice(self):
+        with mock.patch("journal.backup.MAX_BYTES", 10):
+            ok, message = backup.send_backup(self.row)
+        self.assertFalse(ok)
+        self.assertIn("too big", message)
+        self.assertEqual(len(self.deliver.call_args.args), 3)  # no attachment
+        self.assertIn("Export everything", self.deliver.call_args.args[2])
+        self.assertIsNone(self.refresh().last_backup_at)
+        self.assertIsNotNone(self.row.last_backup_notice_at)
+        self.assertIn("too big", self.row.last_backup_error)
+        self.assertFalse(backup.is_due(self.row))  # the notice counts as this week's send
+
+    def test_no_email_address(self):
+        self.user.email = ""
+        self.user.save()
+        ok, message = backup.send_backup(JournalSettings.objects.select_related("owner").get(owner=self.user))
+        self.assertFalse(ok)
+        self.assertIn("no email address", message)
+        self.deliver.assert_not_called()
+
+    def test_email_not_set_up(self):
+        with mock.patch("journal.backup.mail_services.is_configured", return_value=False):
+            ok, message = backup.send_backup(self.row)
+        self.assertFalse(ok)
+        self.assertIn("EMAIL_HOST", message)
+        self.deliver.assert_not_called()
+
+
+class NightlyTests(BackupBase):
+    def run_command(self):
+        out = StringIO()
+        call_command("send_journal_backups", stdout=out)
+        return out.getvalue()
+
+    def test_sends_when_never_sent_then_waits_seven_days(self):
+        now = timezone.now()
+        self.assertEqual(len(backup.run_due(now)), 1)
+        self.assertEqual(self.deliver.call_count, 1)
+        self.assertEqual(backup.run_due(now + timedelta(days=6, hours=23)), [])
+        self.assertEqual(self.deliver.call_count, 1)
+        self.assertEqual(len(backup.run_due(now + timedelta(days=7, minutes=1))), 1)
+        self.assertEqual(self.deliver.call_count, 2)
+
+    def test_still_sent_weekly_when_nothing_changed(self):
+        now = timezone.now()
+        backup.run_due(now)
+        backup.run_due(now + timedelta(days=8))
+        self.assertEqual(self.deliver.call_count, 2)
+
+    def test_failure_is_retried_next_night(self):
+        now = timezone.now()
+        self.deliver.side_effect = OSError("down")
+        results = backup.run_due(now)
+        self.assertFalse(results[0][1])
+        self.deliver.side_effect = None
+        results = backup.run_due(now + timedelta(days=1))
+        self.assertTrue(results[0][1])
+
+    def test_user_without_email_is_skipped(self):
+        self.user.email = ""
+        self.user.save()
+        self.assertEqual(backup.run_due(), [])
+        self.deliver.assert_not_called()
+
+    def test_command_exit_status_zero_on_failure(self):
+        self.deliver.side_effect = OSError("down")
+        out = self.run_command()  # call_command raises on a non-zero exit through CommandError; it must not
+        self.assertIn("NOT SENT", out)
+
+    def test_command_survives_unexpected_error(self):
+        with mock.patch("journal.backup.send_backup", side_effect=RuntimeError("boom")):
+            out = self.run_command()
+        self.assertIn("NOT SENT", out)
+
+    def test_command_with_email_off(self):
+        with mock.patch("journal.backup.mail_services.is_configured", return_value=False), \
+                mock.patch("journal.management.commands.send_journal_backups.mail_services.is_configured", return_value=False):
+            out = self.run_command()
+        self.assertIn("not set up", out)
+        self.deliver.assert_not_called()
+
+    def test_each_owner_only_gets_their_own_journal(self):
+        self.make_entry(user=self.other, body="OTHERPRIVATE-5521")
+        backup.run_due()
+        self.assertEqual(self.deliver.call_count, 2)
+        for call in self.deliver.call_args_list:
+            to, raw = call.args[0], call.args[3][1]
+            text = json.dumps(backup.read_file(raw))
+            self.assertEqual("OTHERPRIVATE-5521" in text, to == "other@example.com")
+            self.assertEqual(SECRET in text, to == "owner@example.com")
+
+
+class BackUpNowTests(BackupBase):
+    def test_button_sends_to_owner_and_shows_result(self):
+        r = self.client.post(reverse("journal_backup_now"), follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.deliver.call_args.args[0], "owner@example.com")
+        self.assertContains(r, "Backup sent to owner@example.com")
+        self.assertIsNotNone(self.refresh().last_backup_at)
+
+    def test_get_not_allowed(self):
+        self.assertEqual(self.client.get(reverse("journal_backup_now")).status_code, 405)
+
+    def test_no_email_shows_plain_message(self):
+        self.user.email = ""
+        self.user.save()
+        r = self.client.post(reverse("journal_backup_now"), follow=True)
+        self.assertContains(r, "no email address")
+        self.deliver.assert_not_called()
+
+    def test_locked_or_anonymous_cannot_use_it(self):
+        from django.test import Client
+
+        self.assertEqual(Client().post(reverse("journal_backup_now")).status_code, 302)
+        locked = Client()
+        locked.force_login(self.user)
+        r = locked.post(reverse("journal_backup_now"))
+        self.assertEqual(r.status_code, 302)
+        self.deliver.assert_not_called()
+
+    def test_backup_goes_to_the_signed_in_owner_only(self):
+        client = self.client_for(self.other)
+        client.post(reverse("journal_backup_now"))
+        self.assertEqual(self.deliver.call_args.args[0], "other@example.com")
+
+    def test_card_shows_last_time_and_error(self):
+        self.row.last_backup_error = "Failed: SMTPAuthenticationError"
+        self.row.save()
+        r = self.client.get(reverse("journal_settings_export"))
+        self.assertContains(r, "Back Up Now")
+        self.assertContains(r, "SMTPAuthenticationError")
+        self.assertContains(r, "never")
+
+
+class RestoreCommandTests(BackupBase):
+    def write(self):
+        raw, _ = backup.build_file(self.user)
+        handle, path = tempfile.mkstemp(suffix=".bin")
+        os.write(handle, raw)
+        os.close(handle)
+        self.addCleanup(os.remove, path)
+        return path
+
+    def test_list(self):
+        out = StringIO()
+        call_command("journal_restore_backup", self.write(), "--list", stdout=out)
+        self.assertIn("1 entries", out.getvalue())
+
+    def test_restore_into_empty_journal_only(self):
+        path = self.write()
+        with self.assertRaises(CommandError):
+            call_command("journal_restore_backup", path, "--restore", "--user", "owner", stdout=StringIO())
+        call_command("journal_restore_backup", path, "--restore", "--user", "other", stdout=StringIO())
+        entry = Entry.objects.get(owner=self.other)
+        self.assertIn(SECRET, entry.body)
+        self.assertEqual(LibraryItem.objects.get(owner=self.other).body, LIB_SECRET)
+        self.assertEqual(sorted(t.name for t in entry.tags.all()), ["work"])
+
+    def test_wrong_file(self):
+        handle, path = tempfile.mkstemp()
+        os.write(handle, b"not a backup")
+        os.close(handle)
+        self.addCleanup(os.remove, path)
+        with self.assertRaises(CommandError):
+            call_command("journal_restore_backup", path, stdout=StringIO())
+

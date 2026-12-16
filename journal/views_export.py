@@ -4,7 +4,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import export, markdown
+from . import backup, export, markdown
 from .decorators import journal_required
 from .textutil import word_count
 from .views_common import parse_date, shell
@@ -18,7 +18,9 @@ def _private(response):
 
 @journal_required
 def export_page(request):
-    return render(request, "journal/settings_export.html", shell(request, "", "Journal settings", jn_sub=_settings_nav("export"), row=request.journal, errors=[]))
+    return render(request, "journal/settings_export.html", shell(
+        request, "", "Journal settings", jn_sub=_settings_nav("export"), row=request.journal, errors=[], backup=backup.status(request.user),
+        backup_message=request.session.pop("journal_backup_message", ""), backup_ok=request.session.pop("journal_backup_ok", False)))
 
 
 @journal_required
@@ -37,7 +39,7 @@ def export_range(request):
     kind = request.POST.get("format", "docx")
     if (request.POST.get("start") and not start) or (request.POST.get("end") and not end) or (start and end and start > end) or kind not in ("docx", "print"):
         return render(request, "journal/settings_export.html", shell(
-            request, "", "Journal settings", jn_sub=_settings_nav("export"), row=request.journal,
+            request, "", "Journal settings", jn_sub=_settings_nav("export"), row=request.journal, backup=backup.status(request.user),
             errors=["Enter the dates as YYYY-MM-DD, with the first date not after the last."]), status=400)
     rows = export.range_entries(request.user, start, end)
     if kind == "docx":

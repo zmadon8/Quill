@@ -35,6 +35,10 @@ class JournalSettings(models.Model):
     passcode_hash = models.CharField(max_length=255, blank=True, default="")
     failed_attempts = models.PositiveSmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
+    #: Emailed backup (journal/backup.py): last successful send, the last problem (plain words, no journal text), and the last "too large" notice.
+    last_backup_at = models.DateTimeField(null=True, blank=True)
+    last_backup_error = models.CharField(max_length=300, blank=True, default="")
+    last_backup_notice_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
