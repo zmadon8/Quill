@@ -205,18 +205,23 @@ def save_item(user, data, item=None, scope=SCOPE_LIBRARY, now=None, base_ms=None
     version and ``entries.Conflict`` is raised.
     """
     now = now or timezone.now()
+    try:
+        return _save_item(user, data, item, scope, now, base_ms)
+    except entry_svc.Conflict as conflict:
+        entry_svc.keep_copy(conflict.entry, entry_svc.clean(data), now)  # after the rolled-back transaction, so it is not undone
+        raise
+
+
+def _save_item(user, data, item, scope, now, base_ms):
     fields = entry_svc.clean(data)
-    if item is not None:
-        try:
-            entry_svc.check_base(item, base_ms)
-        except entry_svc.Conflict:
-            entry_svc.keep_copy(item, fields, now)
-            raise
     folder = None
     if data.get("folder"):
         folder = get_folder(user, data["folder"])
     created = item is None
     with transaction.atomic():
+        if not created:
+            item = entry_svc.lock_row(item)
+            entry_svc.check_base(item, base_ms, fields)
         if created:
             item = LibraryItem(owner=user, folder=folder, had_folder=folder is not None, created_at=now, changed_at=now,
                                pinned=bool(data.get("pinned")), **fields)

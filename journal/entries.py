@@ -52,14 +52,24 @@ def keep_copy(obj, fields, now):
         EntryVersion.objects.filter(pk__in=old).delete()
 
 
-def check_base(obj, base_ms):
+def check_base(obj, base_ms, fields=None):
     """Refuse a save whose ``base_ms`` (the revision the sender last saw, 0 for a page that opened empty) is older than the stored row.
 
     ``base_ms`` None means the sender did not say (scripts and old pages): the save goes ahead as before.
+    ``fields`` (the cleaned title, body and location being sent): when they equal the stored ones nothing can be overwritten, so the save is
+    not a conflict. That is the retry of a save that committed while its reply was lost: it carries the old revision but the same text.
     The caller keeps the sender's text with ``keep_copy`` AFTER the failed transaction (a rollback would undo it).
     """
-    if base_ms is not None and changed_ms(obj) > base_ms:
-        raise Conflict(obj)
+    if base_ms is None or changed_ms(obj) <= base_ms:
+        return
+    if fields is not None and all(getattr(obj, name) == fields[name] for name in ("title", "body", "location")):
+        return
+    raise Conflict(obj)
+
+
+def lock_row(obj):
+    """The row read again under a lock (inside a transaction), so two saves on the same revision cannot both pass ``check_base``."""
+    return type(obj).objects.select_for_update().get(pk=obj.pk)
 
 
 def today():
@@ -125,7 +135,8 @@ def _save(user, data, entry=None, day=None, new=False, now=None, base_ms=None):
             created = True
             _record_version(entry, now)
     if not created:
-        check_base(entry, base_ms)
+        entry = lock_row(entry)
+        check_base(entry, base_ms, fields)
         changed = False
         if day and day != entry.entry_date:
             entry.entry_date = day
