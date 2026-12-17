@@ -37,10 +37,14 @@ def settings_page(request):
             row.open_older_read_only = request.POST.get("open_older_read_only") == "1"
             row.save(update_fields=["open_older_read_only"])
             messages.success(request, "Saved.")
+        if request.POST.get("thin_versions") in ("0", "1"):
+            row.thin_versions = request.POST.get("thin_versions") == "1"
+            row.save(update_fields=["thin_versions"])
+            messages.success(request, "Saved.")
         return redirect("journal_settings")
     return render(request, "journal/settings.html", shell(
         request, "", "Journal settings", jn_sub=_settings_nav("journal"), choices=_opening_choices(row), current=row.opening_screen,
-        show_on_this_day=row.show_on_this_day, open_older_read_only=row.open_older_read_only))
+        show_on_this_day=row.show_on_this_day, open_older_read_only=row.open_older_read_only, thin_versions=row.thin_versions))
 
 
 @journal_required

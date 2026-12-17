@@ -18,6 +18,11 @@ from .models import Entry, EntryVersion, LibraryItem
 VERSION_GAP = timedelta(minutes=5)
 #: The most versions kept for one entry (the spec asks for at least 30; older ones beyond this are pruned).
 MAX_VERSIONS = 100
+#: Thinning tiers (``plan_thinning``): everything from the last KEEP_ALL_DAYS days is kept; up to DAILY_UNTIL_DAYS days one version per day;
+#: up to WEEKLY_UNTIL_DAYS days one per week; older than that one per month. The last version of each day, week or month is the one kept.
+KEEP_ALL_DAYS = 7
+DAILY_UNTIL_DAYS = 30
+WEEKLY_UNTIL_DAYS = 365
 BIN_DAYS = 30
 MAX_TITLE = 300
 MAX_BODY = 200_000
@@ -48,9 +53,7 @@ def keep_copy(obj, fields, now):
     if same_as_row or same_as_latest or not (fields["title"] or fields["body"]):
         return
     EntryVersion.objects.create(saved_at=now, title=fields["title"], body=fields["body"], frozen=True, **_link(obj))
-    old = list(obj.versions.order_by("-saved_at", "-id").values_list("pk", flat=True)[MAX_VERSIONS:])
-    if old:
-        EntryVersion.objects.filter(pk__in=old).delete()
+    prune_versions(obj, now)
 
 
 def check_base(obj, base_ms, fields=None):
@@ -172,14 +175,135 @@ def _record_version(entry, now):
         latest.save(update_fields=["title", "body", "saved_at"])
         return latest
     version = EntryVersion.objects.create(saved_at=now, title=entry.title, body=entry.body, **_link(entry))
-    old = list(entry.versions.order_by("-saved_at", "-id").values_list("pk", flat=True)[MAX_VERSIONS:])
-    if old:
-        EntryVersion.objects.filter(pk__in=old).delete()
+    prune_versions(entry, now)
     return version
 
 
 def versions(entry):
     return list(entry.versions.order_by("-saved_at", "-id"))
+
+
+def plan_thinning(rows, now):
+    """Which versions the thinning rule drops. ``rows`` is ``(pk, saved_at, frozen)`` for one entry or item; returns the list of pks to delete.
+
+    Tiers by age (see KEEP_ALL_DAYS and the two constants after it): all kept; one per day; one per week; one per month. In each day, week or
+    month the LAST version is kept. Frozen versions (a restore, or a refused stale save) and the newest version are always kept. A kept frozen
+    version does not stand in for a day, week or month, so the last ordinary version there is kept as well.
+    """
+    ordered = sorted(rows, key=lambda r: (r[1], r[0]), reverse=True)
+    seen = set()
+    drop = []
+    for index, (pk, saved_at, frozen) in enumerate(ordered):
+        age = now - saved_at
+        if index == 0 or frozen or age < timedelta(days=KEEP_ALL_DAYS):
+            continue
+        local = timezone.localtime(saved_at) if timezone.is_aware(saved_at) else saved_at
+        if age < timedelta(days=DAILY_UNTIL_DAYS):
+            key = ("d", local.date())
+        elif age < timedelta(days=WEEKLY_UNTIL_DAYS):
+            iso = local.isocalendar()
+            key = ("w", iso[0], iso[1])
+        else:
+            key = ("m", local.year, local.month)
+        if key in seen:
+            drop.append(pk)
+        else:
+            seen.add(key)
+    return drop
+
+
+def thinning_on(owner_id):
+    """The owner's setting 'Thin out old versions automatically' (on when they have no settings row yet)."""
+    from .models import JournalSettings
+
+    flag = JournalSettings.objects.filter(owner_id=owner_id).values_list("thin_versions", flat=True).first()
+    return True if flag is None else flag
+
+
+def thin_versions(obj, now=None):
+    """Apply the thinning rule to one entry or Library item. Returns the number of versions removed."""
+    now = now or timezone.now()
+    drop = plan_thinning(list(obj.versions.values_list("pk", "saved_at", "frozen")), now)
+    if drop:
+        EntryVersion.objects.filter(pk__in=drop).delete()
+    return len(drop)
+
+
+def prune_versions(obj, now=None):
+    """After a new version: thin (when the owner has it on), then enforce the MAX_VERSIONS cap."""
+    if thinning_on(obj.owner_id):
+        thin_versions(obj, now)
+    old = list(obj.versions.order_by("-saved_at", "-id").values_list("pk", flat=True)[MAX_VERSIONS:])
+    if old:
+        EntryVersion.objects.filter(pk__in=old).delete()
+
+
+def thin_all(now=None):
+    """Thin every entry and Library item whose owner has thinning on (the nightly job). Reads no text. Returns the number of versions removed."""
+    from .models import JournalSettings
+
+    now = now or timezone.now()
+    off = set(JournalSettings.objects.filter(thin_versions=False).values_list("owner_id", flat=True))
+    removed = 0
+    for model in (Entry, LibraryItem):
+        field = "item_id" if model is LibraryItem else "entry_id"
+        owners = dict(model.objects.values_list("pk", "owner_id"))
+        by_obj = {}
+        for vpk, obj_id, saved_at, frozen in EntryVersion.objects.filter(**{field + "__isnull": False}).values_list("pk", field, "saved_at", "frozen"):
+            if owners.get(obj_id) in off:
+                continue
+            by_obj.setdefault(obj_id, []).append((vpk, saved_at, frozen))
+        drop = []
+        for rows in by_obj.values():
+            drop.extend(plan_thinning(rows, now))
+        for i in range(0, len(drop), 500):
+            EntryVersion.objects.filter(pk__in=drop[i:i + 500]).delete()
+        removed += len(drop)
+    return removed
+
+
+#: The choices on the "delete older versions" page: key, days (None = all but the current), label.
+OLDER_CHOICES = {"30": (30, "older than 30 days"), "90": (90, "older than 90 days"), "365": (365, "older than 1 year"), "all": (None, "all but the current text")}
+
+
+def older_versions(obj, choice, now=None):
+    """The versions ``delete_older`` would remove for ``choice``, as a queryset. The newest version (the current text) is never in it.
+
+    "30", "90", "365": versions saved more than that many days ago, frozen ones excepted. "all": every version except the newest, frozen or not.
+    """
+    if choice not in OLDER_CHOICES:
+        raise Http404("No such choice")
+    days = OLDER_CHOICES[choice][0]
+    latest = obj.versions.order_by("-saved_at", "-id").values_list("pk", flat=True).first()
+    qs = obj.versions.exclude(pk=latest)
+    if days is not None:
+        qs = qs.filter(saved_at__lt=(now or timezone.now()) - timedelta(days=days), frozen=False)
+    return qs
+
+
+def delete_older(obj, choice, now=None):
+    qs = older_versions(obj, choice, now)
+    count = qs.count()
+    EntryVersion.objects.filter(pk__in=list(qs.values_list("pk", flat=True))).delete()
+    return count
+
+
+def delete_version(obj, version):
+    """Delete one version of ``obj``. The newest (the current text) is refused with a 404. A frozen version can be deleted this way."""
+    latest = obj.versions.order_by("-saved_at", "-id").values_list("pk", flat=True).first()
+    if version.pk == latest or (version.item_id if isinstance(obj, LibraryItem) else version.entry_id) != obj.pk:
+        raise Http404("No such version")
+    version.delete()
+
+
+def storage_figures(user):
+    """``(number of versions, characters of title and body in them)`` for the owner's entries and Library items."""
+    from django.db.models import Q, Sum
+    from django.db.models.functions import Length
+
+    qs = EntryVersion.objects.filter(Q(entry__owner=user) | Q(item__owner=user))
+    row = qs.aggregate(n=Count("id"), t=Sum(Length("title")), b=Sum(Length("body")))
+    return row["n"] or 0, (row["t"] or 0) + (row["b"] or 0)
 
 
 @transaction.atomic
@@ -191,9 +315,7 @@ def restore_version(entry, version, now=None):
     entry.title, entry.body, entry.changed_at = version.title, version.body, now
     entry.save()
     new = EntryVersion.objects.create(saved_at=now, title=version.title, body=version.body, frozen=True, **_link(entry))
-    old = list(entry.versions.order_by("-saved_at", "-id").values_list("pk", flat=True)[MAX_VERSIONS:])
-    if old:
-        EntryVersion.objects.filter(pk__in=old).delete()
+    prune_versions(entry, now)
     return new
 
 
