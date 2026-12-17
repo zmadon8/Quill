@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 
 from . import lock
 from .decorators import gate, journal_required
+from .home import name as journal_name
 from .models import OPEN_CALENDAR, OPEN_LIBRARY, OPEN_TIMELINE
 
 
@@ -93,7 +94,7 @@ def lock_reset(request):
     result, row = lock.reset_with_login_password(request.user, request.POST.get("login_password", ""), code)
     if result == lock.OK:
         lock.unlock(request)
-        messages.success(request, "Your journal passcode was changed. Every entry was kept.")
+        messages.success(request, "Your %s passcode was changed. Every entry was kept." % journal_name())
         return redirect("journal_landing")
     if result == lock.WAITING:
         context["error"] = "Too many wrong attempts."
