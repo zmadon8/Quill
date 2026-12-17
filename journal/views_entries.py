@@ -1,8 +1,10 @@
 """Today, an entry by date or id, a new or second entry, autosave, version history, Bin confirmation and the suggestion lists."""
 import json
 
+from django.contrib import messages
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import date as date_filter
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -150,6 +152,42 @@ def version_restore(request, pk, version_pk):
     version = get_object_or_404(entry.versions, pk=version_pk)
     svc.restore_version(entry, version)
     return redirect("journal_entry", pk=entry.pk)
+
+
+def _versions_confirm(request, obj, back, heading, text, count, label, action, hidden=None):
+    return render(request, "journal/versions_confirm.html", shell(
+        request, "", heading, back=back, heading=heading, text=text, count=count, label=label, action=action, hidden=hidden or {}))
+
+
+@journal_required
+def version_delete(request, pk, version_pk):
+    """Delete one old version (never the current text). GET asks first; POST deletes."""
+    entry = svc.get_entry(request.user, pk)
+    version = get_object_or_404(entry.versions, pk=version_pk)
+    back = reverse("journal_versions", args=[entry.pk])
+    if request.method == "POST":
+        svc.delete_version(entry, version)
+        messages.success(request, "Version deleted.")
+        return redirect(back)
+    if version.pk == svc.versions(entry)[0].pk:
+        raise Http404("No such version")
+    return _versions_confirm(request, entry, back, "Delete this version?", "Saved %s. The current text is not touched." % date_filter(timezone.localtime(version.saved_at), "j M Y, g:i a"),
+                             1, "Delete version", reverse("journal_version_delete", args=[entry.pk, version.pk]))
+
+
+@journal_required
+def versions_delete_older(request, pk):
+    """Delete the versions older than 30 days, 90 days or a year, or all but the current one. GET shows the count; POST deletes."""
+    entry = svc.get_entry(request.user, pk)
+    choice = request.POST.get("older") or request.GET.get("older", "")
+    qs = svc.older_versions(entry, choice)  # a bad choice is a 404
+    back = reverse("journal_versions", args=[entry.pk])
+    if request.method == "POST":
+        count = svc.delete_older(entry, choice)
+        messages.success(request, "%d version%s deleted." % (count, "" if count == 1 else "s"))
+        return redirect(back)
+    return _versions_confirm(request, entry, back, "Delete old versions?", svc.older_text(choice), qs.count(), "Delete versions",
+                             reverse("journal_versions_delete_older", args=[entry.pk]), {"older": choice})
 
 
 @journal_required

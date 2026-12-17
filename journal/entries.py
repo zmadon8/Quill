@@ -281,6 +281,13 @@ def older_versions(obj, choice, now=None):
     return qs
 
 
+def older_text(choice):
+    """The sentence the confirmation page shows for ``choice`` (the frozen-version rule is stated there)."""
+    if choice == "all":
+        return "All versions except the current text will be deleted, including versions made by Restore."
+    return "Versions %s will be deleted. The current text and versions made by Restore are kept." % OLDER_CHOICES[choice][1]
+
+
 def delete_older(obj, choice, now=None):
     qs = older_versions(obj, choice, now)
     count = qs.count()

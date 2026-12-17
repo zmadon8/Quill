@@ -1,0 +1,5 @@
+{% extends "journal/base_journal.html" %}
+{% block journal_main %}<div class="j-lock"><div class="j-card" style="text-align:left"><h1 style="font-size:1.3rem">{{ heading }}</h1>
+<p style="margin:8px 0 0">{{ text }}</p>
+<p style="margin:8px 0 0"><b>{{ count }}</b> version{{ count|pluralize }} will be removed for good. They cannot be restored.</p>
+<form method="post" action="{{ action }}" style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">{% csrf_token %}{% for k, v in hidden.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<a class="btn q" href="{{ back }}">Cancel</a>{% if count %}<button type="submit" class="btn dng">{{ label }}</button>{% endif %}</form></div></div>{% endblock %}

@@ -5,6 +5,7 @@ Everything is behind ``library_required`` (journal unlock, then Library switched
 from django.contrib import messages
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import date as date_filter
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -230,6 +231,40 @@ def item_version_restore(request, pk, version_pk):
     version = get_object_or_404(item.versions, pk=version_pk)
     entry_svc.restore_version(item, version)
     return redirect("journal_library_item", pk=item.pk)
+
+
+@library_required
+def item_version_delete(request, pk, version_pk):
+    """Delete one old version of a Library item (never the current text). GET asks first; POST deletes."""
+    item = library.get_item(request.user, pk)
+    version = get_object_or_404(item.versions, pk=version_pk)
+    back = reverse("journal_library_versions", args=[item.pk])
+    if request.method == "POST":
+        entry_svc.delete_version(item, version)
+        messages.success(request, "Version deleted.")
+        return redirect(back)
+    if version.pk == entry_svc.versions(item)[0].pk:
+        raise Http404("No such version")
+    return render(request, "journal/versions_confirm.html", shell(
+        request, "library", "Delete this version?", back=back, heading="Delete this version?", count=1, label="Delete version", hidden={},
+        text="Saved %s. The current text is not touched." % date_filter(timezone.localtime(version.saved_at), "j M Y, g:i a"),
+        action=reverse("journal_library_version_delete", args=[item.pk, version.pk])))
+
+
+@library_required
+def item_versions_delete_older(request, pk):
+    """Delete the versions older than 30 days, 90 days or a year, or all but the current one. GET shows the count; POST deletes."""
+    item = library.get_item(request.user, pk)
+    choice = request.POST.get("older") or request.GET.get("older", "")
+    qs = entry_svc.older_versions(item, choice)  # a bad choice is a 404
+    back = reverse("journal_library_versions", args=[item.pk])
+    if request.method == "POST":
+        count = entry_svc.delete_older(item, choice)
+        messages.success(request, "%d version%s deleted." % (count, "" if count == 1 else "s"))
+        return redirect(back)
+    return render(request, "journal/versions_confirm.html", shell(
+        request, "library", "Delete old versions?", back=back, heading="Delete old versions?", text=entry_svc.older_text(choice), count=qs.count(),
+        label="Delete versions", hidden={"older": choice}, action=reverse("journal_library_versions_delete_older", args=[item.pk])))
 
 
 @library_required(api=True)
