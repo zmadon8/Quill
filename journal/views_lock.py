@@ -20,7 +20,7 @@ def _next_url(request):
 
 def _page(request, row, setting_up, error="", wait=0, status=200):
     context = {
-        "page_title_text": "Journal", "setting_up": setting_up, "error": error, "wait_seconds": wait, "wait_min": wait // 60, "wait_sec": wait % 60, "next": _next_url(request),
+        "page_title_text": "", "setting_up": setting_up, "error": error, "wait_seconds": wait, "wait_min": wait // 60, "wait_sec": wait % 60, "next": _next_url(request),
         "timeout": (row.lock_timeout_minutes if row else 10), "min_length": lock.MIN_LENGTH, "on_lock_page": True,
     }
     return render(request, "journal/lock.html", context, status=status)
@@ -79,7 +79,7 @@ def lock_reset(request):
     row = lock.get_settings(request.user)
     if not lock.has_passcode(row):  # no journal started yet: nothing to reset, same 404 as an unstarted journal elsewhere
         raise Http404("No journal passcode to reset")
-    context = {"page_title_text": "Journal", "on_lock_page": True, "min_length": lock.MIN_LENGTH, "error": "", "wait_seconds": lock.wait_remaining(row)}
+    context = {"page_title_text": "", "on_lock_page": True, "min_length": lock.MIN_LENGTH, "error": "", "wait_seconds": lock.wait_remaining(row)}
     context["wait_min"], context["wait_sec"] = divmod(context["wait_seconds"], 60)
     if request.method != "POST":
         if context["wait_seconds"]:

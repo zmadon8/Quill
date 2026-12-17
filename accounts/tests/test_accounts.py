@@ -269,7 +269,7 @@ class SuiteSettingsTests(BaseCase):
         # T1.3: the Fee Register default joins the suite. Home and the diary are unchanged.
         self.assertEqual(
             suite.get_names(),
-            {"home": "Home", "diary": "Case Law Diary", "fees": "Fee Register", "investments": "Investments"},
+            {"home": "Home", "diary": "Case Law Diary", "fees": "Fee Register", "investments": "Investments", "journal": "Journal"},
         )
         self.client.force_login(self.admin)
         resp = self.client.get(reverse("home"))
@@ -309,7 +309,7 @@ class SuiteSettingsTests(BaseCase):
         self.assertRedirects(resp, reverse("settings"))
         self.assertEqual(
             suite.get_names(),
-            {"home": "Start Page", "diary": "Judgments", "fees": "Fee Register", "investments": "Investments"},
+            {"home": "Start Page", "diary": "Judgments", "fees": "Fee Register", "investments": "Investments", "journal": "Journal"},
         )
         home = self.client.get(reverse("home"))
         self.assertContains(home, ">Start Page</a>")
@@ -354,7 +354,7 @@ class SuiteSettingsTests(BaseCase):
         # The Site name comes first, then one name per program.
         self.assertEqual(
             list(form.fields),
-            ["site_name", "home_name", "diary_name", "fees_name", "investments_name"],
+            ["site_name", "home_name", "diary_name", "fees_name", "investments_name", "journal_name"],
         )
         self.assertEqual(form.fields["fees_name"].initial, "Fee Register")
         self.assertEqual(form.fields["fees_name"].label, "Fee Register name")

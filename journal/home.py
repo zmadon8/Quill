@@ -3,9 +3,19 @@ an entry, and it reads no entry: Home must reveal nothing about what is in the j
 from django.conf import settings
 from django.urls import reverse
 
+from accounts import suite
+
 from . import lock
 
-NAME = "Journal"
+NAME = suite.DEFAULT_NAMES[suite.KEY_JOURNAL]
+
+
+def name():
+    """The Journal's display name (Settings > Names), \"Journal\" unless an Admin renamed it. Never raises."""
+    try:
+        return suite.get_names()[suite.KEY_JOURNAL]
+    except Exception:
+        return NAME
 
 
 def card(request):
@@ -13,4 +23,4 @@ def card(request):
         return None
     if not request.user.journal_enabled:
         return None
-    return {"name": NAME, "url": reverse("journal_landing"), "state": lock.state_label(request, request.user)}
+    return {"name": name(), "url": reverse("journal_landing"), "state": lock.state_label(request, request.user)}

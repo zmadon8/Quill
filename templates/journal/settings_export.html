@@ -1,5 +1,5 @@
 {% extends "journal/base_journal.html" %}
-{% block journal_content %}<h1 class="visually-hidden">Journal settings</h1>
+{% block journal_content %}<h1 class="visually-hidden">{{ journal_name }} settings</h1>
 {% if errors %}<div class="form-errors" role="alert">{% for e in errors %}<p style="margin:0">{{ e }}</p>{% endfor %}</div>{% endif %}
 {% include "journal/_backup_card.html" %}
 <section class="card settings-card"><h2>Export everything</h2>

@@ -1,5 +1,5 @@
 {% extends "journal/base_journal.html" %}
-{% block journal_content %}<h1 class="visually-hidden">Journal settings</h1>
+{% block journal_content %}<h1 class="visually-hidden">{{ journal_name }} settings</h1>
 <form method="post" class="card settings-card">{% csrf_token %}<h2>Library</h2>
 <div class="setting-row"><label><input type="checkbox" name="library_enabled" value="1"{% if row.library_enabled %} checked{% endif %}> Use the Library</label><span class="who-tag">Only you</span><span class="setting-help">Off: the Library screen, its menu entry and its results in Search are hidden. Nothing is deleted. Backup and Export still include it. The Library uses the journal passcode and lock.</span></div>
 <h3 class="small-caps">Tags</h3>
