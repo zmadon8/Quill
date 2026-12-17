@@ -63,11 +63,11 @@ class ResetWithLoginPassword(JTestCase):
         self.assertEqual((row.failed_attempts, row.locked_until), (0, None))
         self.assertEqual(lock.check_passcode(self.user, PASSCODE)[0], lock.WRONG)
         self.assertEqual(lock.check_passcode(self.user, NEW)[0], lock.OK)
+        follow = client.get("/journal/today/")
+        self.assertContains(follow, "passcode was changed")  # the confirmation shows once, on the first page after the reset
         page = client.get(f"/journal/entry/{entry.pk}/")
         self.assertEqual(page.status_code, 200)  # unlocked, entry still readable
         self.assertContains(page, "still here")
-        follow = client.get("/journal/today/", follow=True)
-        self.assertContains(follow, "passcode was changed")
 
     def test_other_user_cannot_reset_someone_elses(self):
         # The form always acts on request.user, so another user's password does nothing to the owner's passcode.
