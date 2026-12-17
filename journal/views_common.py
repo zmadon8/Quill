@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from . import entries as entry_svc
 from .home import name as journal_name
+from .models import FOCUS_NARROW
 
 
 def nav(active, library=False):
@@ -23,6 +24,7 @@ def shell(request, active, title, **extra):
     context = {
         "jn_nav": nav(active, bool(row and row.library_enabled)),
         "page_title_text": title.replace("Journal", journal_name(), 1) if title.startswith("Journal") else title,
+        "jn_focus_narrow": bool(row and row.focus_width == FOCUS_NARROW),
         "jn_timeout": (row.lock_timeout_minutes if row else 10),
         "jn_lock_label": "Locks again after %d minute%s of no use. Opening a journal page in a new tab or after a tab was closed locks it again." % (
             row.lock_timeout_minutes if row else 10, "" if (row and row.lock_timeout_minutes == 1) else "s"),

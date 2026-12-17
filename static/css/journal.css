@@ -211,6 +211,7 @@ body.j-focus .j-sheet[data-j-editor] > .j-alert { order: 0; }
 body.j-focus .j-sheet[data-j-editor] > .j-sheet-head { flex: 0 0 auto; order: 1; max-width: calc(100% - 6rem); }
 body.j-focus .j-sheet[data-j-editor] > .j-toolbar { flex: 0 0 auto; order: 1; margin: 0; padding: 0; border: 0; background: transparent; }
 body.j-focus .j-sheet[data-j-editor] > .j-wys { min-height: calc(var(--j-vh, 100dvh) - 9rem); }
+body.j-focus.j-focus-narrow .j-sheet { max-width: 48rem; width: 100%; margin: 0 auto; }
 body.j-focus .j-title, body.j-focus main input.j-title, body.j-focus.ledger main input.j-title { display: none; }
 
 /* Library: small inline forms (new folder, rename, move) in the folder pane, and the pane's disclosure buttons. */
