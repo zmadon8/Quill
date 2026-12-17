@@ -172,7 +172,7 @@ button.j-tb:hover { background: var(--paper-2); }
 input.j-field, select.j-field { font-family: inherit; }
 body.ledger main input.j-title { display: block; width: 100%; max-width: 100%; min-height: 0; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; padding: 4px 0; font: 500 1.35rem/1.3 var(--font-serif); }
 body.ledger main input.j-title:focus { outline: none; box-shadow: none; border-bottom-color: var(--accent-soft); }
-body.ledger main textarea.j-text { display: block; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 18rem; border: 0; background: transparent; resize: none; overflow: hidden; padding: 0; flex: 1 1 auto; box-shadow: none; }
+body.ledger main textarea.j-text { display: block; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 18rem; border: 0; background: transparent; resize: none; overflow: auto; padding: 0; flex: 1 1 auto; box-shadow: none; }
 body.ledger main textarea.j-text:focus { outline: none; border: 0; box-shadow: none; }
 .j-read { cursor: text; }
 .j-pop[hidden], .j-pop.link[hidden] { display: none; }

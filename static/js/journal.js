@@ -272,6 +272,7 @@
     // The body has no inner scrollbar: it grows with its text (CSS makes it at least as tall as the window).
     function grow() {
       if (bodyEl.hidden) { return; }
+      bodyEl.style.overflow = "hidden";
       bodyEl.style.height = "auto";
       bodyEl.style.height = bodyEl.scrollHeight + "px";
     }
