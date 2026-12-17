@@ -188,8 +188,10 @@ class Versions(JTestCase):
         self.assertEqual(bodies[0], "first")
 
     def test_restore_through_the_page(self):
-        entry = self.make_entry(body="first", now=at(2026, 1, 1, 9))
-        svc.save(self.user, {"title": "", "body": "second", "location": ""}, entry=entry, day=entry.entry_date, now=at(2026, 1, 1, 12))
+        # The page restores at the real current time, so the two versions are recent: the thinning rule keeps every version of the last 7 days.
+        start = timezone.now() - timedelta(hours=5)
+        entry = self.make_entry(body="first", now=start)
+        svc.save(self.user, {"title": "", "body": "second", "location": ""}, entry=entry, day=entry.entry_date, now=start + timedelta(hours=2))
         resp = self.client.post(reverse("journal_version_restore", args=[entry.pk, svc.versions(entry)[-1].pk]))
         self.assertEqual(resp["Location"], reverse("journal_entry", args=[entry.pk]))
         entry.refresh_from_db()
