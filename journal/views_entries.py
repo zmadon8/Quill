@@ -26,11 +26,13 @@ def _editor(request, entry, day, new=False):
     else:
         position = total = 1
     query = (request.GET.get("q") or "").strip()
+    # Older entries open for reading (Edit switches in place) when the owner's setting is on; today's, new and blank days open ready to type.
+    read_only = bool(entry is not None and day != svc.today() and request.journal.open_older_read_only)
     context = shell(
         request, "today" if day == svc.today() else "", f"{day:%A}, {day.day} {day:%B %Y}",
         entry=entry, day=day, is_new=new, same_day=same_day, position=position, total=total,
         tag_names=tags.names_for(entry) if entry else [], on_this_day=svc.on_this_day(user, day) if request.journal.show_on_this_day else [],
-        read_html=markdown.render(entry.body, search.words(query)) if (entry and query) else "", query=query,
+        read_html=markdown.render(entry.body, search.words(query)) if (entry and (query or read_only)) else "", query=query, read_only=read_only,
         body_html=markdown.render(entry.body) if entry else "",
         words=word_count(entry.body) if entry else 0, is_today=(day == svc.today()),
         changed_ms=int(entry.changed_at.timestamp() * 1000) if entry else 0,

@@ -148,6 +148,9 @@
     var folderEl = $("[data-j-folder]"), pinEl = $("[data-j-pinned]");  // Library items only (no date)
     var chips = $("[data-j-chips]"), tagInput = $("[data-j-tag-input]"), tagPop = $("[data-j-tag-pop]");
     var stateEl = $("[data-j-state]"), readEl = $("[data-j-read]"), readNote = $("[data-j-read-note]");
+    var detailsBtn = $("[data-j-details]"), detailsPanel = $("[data-j-details-panel]"), attnEl = $("[data-j-attn]"), alertEl = $("[data-j-alert]");
+    var editBtn = $("[data-j-edit]"), fmtGroup = $("[data-j-fmt-group]"), toolbar = $(".j-toolbar");
+    var readOnly = root.dataset.readonly === "1";  // older entries and Library items open for reading until Edit is pressed
     var id = root.dataset.entryId || "";
     var isNew = root.dataset.new === "1";
     var draftKey = "journal.draft." + root.dataset.draftKey;
@@ -166,9 +169,25 @@
       return p;
     }
     function blank(p) { return !p.title.trim() && !p.body.trim() && !p.location.trim() && !p.tags.length; }  // a folder or pin alone does not create a row
-    function setState(kind, text) {
+    // The save state only lives in the Details panel. A problem (offline kind: failed, or kept on this device only) puts a dot on the Details
+    // button; a hard failure (hard) also shows the red band above the toolbar, with a Reload button when the page is out of date.
+    function setState(kind, text, hard, reload) {
       stateEl.className = "j-state" + (kind ? " " + kind : "");
       stateEl.textContent = text;
+      var attn = kind === "offline";
+      detailsBtn.classList.toggle("attn", attn);
+      attnEl.hidden = !attn;
+      alertEl.textContent = "";
+      alertEl.hidden = !hard;
+      if (hard) {
+        alertEl.appendChild(document.createTextNode(text + " "));
+        if (reload) {
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.className = "btn q sm"; btn.textContent = "Reload the latest";
+          btn.addEventListener("click", function () { window.location.reload(); });
+          alertEl.appendChild(btn);
+        }
+      }
     }
     function store(key, value) { try { if (value === null) { localStorage.removeItem(key); } else { localStorage.setItem(key, JSON.stringify(value)); } } catch (e) { /* storage full or blocked */ } }
     function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
@@ -197,7 +216,7 @@
       }).then(function (res) {
         inflight = false;
         if (res.status === 409) { onConflict(); return; }
-        if (!res.ok) { setState("offline", "Not saved: " + ((res.j && res.j.error) || "try again")); return; }
+        if (!res.ok) { setState("offline", "Not saved: " + ((res.j && res.j.error) || "try again"), true); return; }
         var oldKey = draftKey;
         var created = !id;
         id = String(res.j.id);
@@ -222,7 +241,7 @@
       }).catch(function (err) {
         inflight = false;
         if (err && err.locked) {
-          setState("offline", "Locked. Your text is kept on this device");
+          setState("offline", "Locked. Your text is kept on this device", true);
           setTimeout(goLock, 1200);
           return;
         }
@@ -240,12 +259,7 @@
       [titleEl, locEl, tagInput].forEach(function (el) { el.readOnly = true; });
       bodyEl.contentEditable = "false";
       [dateEl, folderEl, pinEl].forEach(function (el) { if (el) { el.disabled = true; } });
-      setState("offline", "Changed on another device. Your text was kept in Version history. ");
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = "Reload the latest";
-      btn.addEventListener("click", function () { window.location.reload(); });
-      stateEl.appendChild(btn);
+      setState("offline", "Changed on another device. Your text was kept in Version history.", true, true);
     }
     window.addEventListener("online", flush);
     setInterval(function () { if (rev !== savedRev && !inflight) { flush(); } }, 20000);
@@ -285,7 +299,7 @@
         if (pinEl && d.pinned !== undefined) { pinEl.checked = !!d.pinned; }
         chips.textContent = "";
         (d.tags || []).forEach(addChip);
-        if (readEl) { readEl.hidden = true; if (readNote) { readNote.hidden = true; } bodyEl.hidden = false; }
+        if (readEl) { enterEdit(false); }
         schedule();
         setState("offline", "Saved on this device, will sync");
       }
@@ -307,13 +321,47 @@
     if (folderEl) { folderEl.addEventListener("change", schedule); }
     if (pinEl) { pinEl.addEventListener("change", schedule); }
 
+    // Reading view (older entries, Library items, search hits) switches to the editor in place: no reload, same revision for conflict checks.
+    function setLocked(on) {
+      [titleEl, locEl, tagInput].forEach(function (el) { el.readOnly = on; });
+      [dateEl, folderEl, pinEl].forEach(function (el) { if (el) { el.disabled = on; } });
+      root.classList.toggle("j-ro", on);
+    }
+    function enterEdit(focus) {
+      readOnly = false;
+      delete root.dataset.readonly;
+      setLocked(false);
+      if (readEl) { readEl.hidden = true; }
+      if (readNote) { readNote.hidden = true; }
+      bodyEl.hidden = false;
+      if (fmtGroup) { fmtGroup.hidden = false; }
+      if (editBtn) { editBtn.hidden = true; }
+      if (toolbar) { toolbar.classList.remove("j-ro"); }
+      if (focus) { focusEnd(); }
+    }
+    if (readOnly) { setLocked(true); }
     if (readEl) {
-      var edit = function () { readEl.hidden = true; if (readNote) { readNote.hidden = true; } bodyEl.hidden = false; focusEnd(); };
-      readEl.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("a")) { edit(); } });
-      readEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { edit(); } });
+      if (!readOnly) {  // a search hit: click the text to edit
+        readEl.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("a")) { enterEdit(true); } });
+        readEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { enterEdit(true); } });
+      }
     } else {
       focusEnd();
     }
+    if (editBtn) { editBtn.addEventListener("click", function () { enterEdit(true); }); }
+
+    // ---- Details menu: an overlay under the toolbar (nothing on the page moves). Closes on an outside click or Escape.
+    function setDetails(open, back) {
+      detailsPanel.hidden = !open;
+      detailsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (!open && back) { detailsBtn.focus(); }
+    }
+    detailsBtn.addEventListener("click", function () { setDetails(detailsPanel.hidden); });
+    document.addEventListener("click", function (e) {
+      if (detailsPanel.hidden || detailsPanel.contains(e.target) || detailsBtn.contains(e.target)) { return; }
+      setDetails(false);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !detailsPanel.hidden) { setDetails(false, true); } });
     // The caret goes to the end of the last block (never outside a paragraph or list item).
     function focusEnd() {
       bodyEl.focus();

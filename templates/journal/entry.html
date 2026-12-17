@@ -1,8 +1,8 @@
 {% extends "journal/base_journal.html" %}
 {% block journal_main %}<div class="j-cols{% if not on_this_day %} j-solo{% endif %}"><article class="j-sheet" aria-label="Entry for {{ page_title_text }}" data-j-editor
-  data-entry-id="{{ entry.pk|default:'' }}" data-day="{{ day|date:'Y-m-d' }}" data-new="{% if is_new %}1{% endif %}" data-draft-key="{{ draft_key }}" data-changed="{{ changed_ms }}"
+  data-entry-id="{{ entry.pk|default:'' }}" data-day="{{ day|date:'Y-m-d' }}" data-new="{% if is_new %}1{% endif %}"{% if read_only %} data-readonly="1"{% endif %} data-draft-key="{{ draft_key }}" data-changed="{{ changed_ms }}"
   data-autosave="{% url 'journal_autosave' %}" data-tags-url="{% url 'journal_suggest_tags' %}" data-locations-url="{% url 'journal_suggest_locations' %}">
-  <div class="j-sheet-head"><h1 class="j-date">{{ day|date:"l, j F Y" }}</h1><span class="j-state{% if not entry %} new{% endif %}" data-j-state role="status" aria-live="polite">{% if entry %}Saved{% else %}Not saved yet{% endif %}</span></div>
+  <div class="j-sheet-head"><h1 class="j-date">{{ day|date:"l, j F Y" }}</h1></div>
   <div class="j-meta">
     <label>Date <input type="date" class="j-field" data-j-date value="{{ day|date:'Y-m-d' }}"></label>
     <label>Location <input type="text" class="j-field grow" data-j-location list="j-locations" maxlength="200" autocomplete="off" value="{{ entry.location }}" placeholder="Optional"><datalist id="j-locations"></datalist></label>
@@ -12,17 +12,15 @@
   {% if same_day|length > 1 %}<nav class="j-entry-tabs" aria-label="Entries on this day">{% for e in same_day %}<a href="{% url 'journal_entry' e.pk %}"{% if e.pk == entry.pk %} class="on" aria-current="page"{% endif %}>Entry {{ forloop.counter }} &middot; {{ e.created_at|time:"g:i a" }}</a>{% endfor %}</nav>{% endif %}
   <div class="j-meta" style="margin-top:-12px;border-top:0;padding-top:0"><label style="flex:1 1 auto">Tags <span data-j-chips>{% for name in tag_names %}<span class="j-tag" data-tag="{{ name }}">{{ name }} <button type="button" class="j-x" aria-label="Remove tag {{ name }}">&times;</button></span> {% endfor %}</span><span class="j-rel"><input type="text" class="j-field" data-j-tag-input placeholder="add tag&hellip;" autocomplete="off" maxlength="40" style="border-style:dashed"><span class="j-pop" data-j-tag-pop hidden></span></span></label></div>
   <input type="text" class="j-title" data-j-title maxlength="300" placeholder="Title (optional)" aria-label="Title" value="{{ entry.title }}">
-  {% include "journal/_toolbar.html" %}
-  {% if read_html %}<div class="j-body j-read" data-j-read tabindex="0" title="Click to edit">{{ read_html|safe }}</div><p class="muted" style="font-size:13px" data-j-read-note>Words you searched for ({{ query }}) are highlighted. Click the text to edit.</p>{% endif %}
+  {% include "journal/_toolbar.html" with kind="entry" %}
+  {% if read_html %}<div class="j-body j-read" data-j-read{% if not read_only %} tabindex="0" title="Click to edit"{% endif %}>{{ read_html|safe }}</div>{% if query %}<p class="muted" style="font-size:13px" data-j-read-note>Words you searched for ({{ query }}) are highlighted.{% if not read_only %} Click the text to edit.{% endif %}</p>{% endif %}{% endif %}
 {% comment %}EDITOR HOOKS (static/js/journal.js initEditor; keep these names, other features build on them):
    data-j-body   the WYSIWYG text box (contenteditable div, set by JS). Holds the formatted text the user sees and edits.
    data-j-md     hidden textarea holding the stored value: the Markdown for the text. JS rewrites it from data-j-body on every edit; autosave, drafts, Copy and word counts read it.
-   data-j-state  the Saving / Saved indicator.   data-j-read  read-only rendering used for search hits (hidden once editing starts).
+   data-j-state  the Saving / Saved text, inside the Details panel (_toolbar.html).   data-j-read  read-only rendering for older entries and search hits (hidden once editing starts; data-readonly on the article means Edit is needed first).
    data-changed  server revision (ms) on the article, data-draft-key  localStorage draft key, data-entry-id  the saved row (empty until the first save).{% endcomment %}
   <div class="j-body j-wys" data-j-body role="textbox" aria-multiline="true" aria-label="Entry text" data-placeholder="Start writing&hellip;"{% if read_html %} hidden{% endif %}>{{ body_html|safe }}</div>
   <textarea data-j-md aria-hidden="true" tabindex="-1" hidden>{{ entry.body }}</textarea>
   <noscript><p class="muted" style="font-size:13px">Editing needs JavaScript. The text above is shown read only.</p></noscript>
-  <div class="j-foot"><span>{% if entry %}Started {{ entry.created_at|date:"j M Y, g:i a" }} &middot; last changed <span data-j-changed>{{ entry.changed_at|date:"j M Y, g:i a" }}</span> &middot; <span data-j-words>{{ words }}</span> word{{ words|pluralize }}{% else %}Nothing is saved until you type.{% endif %}</span>
-    <span style="display:inline-flex;gap:8px">{% if entry %}<a class="btn q sm" href="{% url 'journal_versions' entry.pk %}">Version history{% if version_count > 1 %} ({{ version_count }}){% endif %}</a><a class="btn q sm" href="{% url 'journal_entry_bin' entry.pk %}">Move to Bin</a>{% endif %}</span></div>
 </article>{% if on_this_day %}<aside class="j-side"><div class="j-card"><h2>On this day</h2>
 <ul class="j-otd">{% for o in on_this_day %}<li><a href="{% url 'journal_entry' o.pk %}"><b>{{ o.entry_date|date:"j M Y" }}</b></a><span>{{ o.first }}</span>{% for name in o.tag_names %}<span class="j-tag" style="margin-top:6px">{{ name }}</span>{% endfor %}</li>{% endfor %}</ul></div></aside>{% endif %}</div>{% endblock %}

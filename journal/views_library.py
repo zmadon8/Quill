@@ -125,8 +125,9 @@ def folder_delete(request, pk):
 def _editor(request, item, folder=None):
     user = request.user
     scope = _scope(request)
+    read_only = bool(item is not None and request.journal.open_older_read_only)
     context = shell(
-        request, "library", "Library item", item=item,
+        request, "library", "Library item", item=item, read_only=read_only, read_html=markdown.render(item.body) if read_only else "",
         folders=library.flat_folders(user), folder_id=(item.folder_id if item else (folder.pk if folder else None)),
         crumb=library.folder_path(item.folder if item and item.folder_id else folder),
         tag_names=tag_service.names_for_item(item, scope) if item else [], words=word_count(item.body) if item else 0,

@@ -1,9 +1,9 @@
 {% extends "journal/base_journal.html" %}
 {% block journal_main %}<div class="page-head"><h1 class="visually-hidden">Library item</h1><span class="breadcrumb"><a href="{% url 'journal_library' %}{% if folder_id %}?folder={{ folder_id }}{% endif %}">&larr; Library</a></span></div>
 <div class="j-cols"><article class="j-sheet" aria-label="Library item" data-j-editor
-  data-entry-id="{{ item.pk|default:'' }}" data-draft-key="{{ draft_key }}" data-changed="{{ changed_ms }}"
+  data-entry-id="{{ item.pk|default:'' }}" data-draft-key="{{ draft_key }}"{% if read_only %} data-readonly="1"{% endif %} data-changed="{{ changed_ms }}"
   data-autosave="{% url 'journal_library_autosave' %}" data-tags-url="{% url 'journal_library_suggest_tags' %}" data-locations-url="{% url 'journal_suggest_locations' %}" data-render-url="{% url 'journal_library_render' %}">
-  <div class="j-sheet-head"><div class="j-crumbs">Library{% if crumb %} / {{ crumb }}{% endif %}</div><span class="j-state{% if not item %} new{% endif %}" data-j-state role="status" aria-live="polite">{% if item %}Saved{% else %}Not saved yet{% endif %}</span></div>
+  <div class="j-sheet-head"><div class="j-crumbs">Library{% if crumb %} / {{ crumb }}{% endif %}</div></div>
   <input type="text" class="j-title" data-j-title maxlength="300" placeholder="Title" aria-label="Title" value="{{ item.title }}">
   <div class="j-meta">
     <label>Folder <select class="j-field" data-j-folder><option value="">No folder</option>{% for f, label in folders %}<option value="{{ f.pk }}"{% if f.pk == folder_id %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
@@ -11,17 +11,16 @@
     <label class="j-switch"><input type="checkbox" data-j-pinned{% if item.pinned %} checked{% endif %}> Pinned</label>
   </div>
   <div class="j-meta" style="margin-top:-12px;border-top:0;padding-top:0"><label style="flex:1 1 auto">Tags <span data-j-chips>{% for name in tag_names %}<span class="j-tag" data-tag="{{ name }}">{{ name }} <button type="button" class="j-x" aria-label="Remove tag {{ name }}">&times;</button></span> {% endfor %}</span><span class="j-rel"><input type="text" class="j-field" data-j-tag-input placeholder="add tag&hellip;" autocomplete="off" maxlength="40" style="border-style:dashed"><span class="j-pop" data-j-tag-pop hidden></span></span></label></div>
-  {% include "journal/_toolbar.html" %}
+  {% include "journal/_toolbar.html" with kind="item" %}
 {% comment %}EDITOR HOOKS (static/js/journal.js initEditor; keep these names, other features build on them):
    data-j-body   the WYSIWYG text box (contenteditable div, set by JS). Holds the formatted text the user sees and edits.
    data-j-md     hidden textarea holding the stored value: the Markdown for the text. JS rewrites it from data-j-body on every edit; autosave, drafts, Copy and word counts read it.
-   data-j-state  the Saving / Saved indicator.   data-j-read  read-only rendering used for search hits (hidden once editing starts).
+   data-j-state  the Saving / Saved text, inside the Details panel (_toolbar.html).   data-j-read  read-only rendering for existing items (hidden once editing starts; data-readonly on the article means Edit is needed first).
    data-changed  server revision (ms) on the article, data-draft-key  localStorage draft key, data-entry-id  the saved row (empty until the first save).{% endcomment %}
-  <div class="j-body j-wys" data-j-body role="textbox" aria-multiline="true" aria-label="Item text" data-placeholder="Start writing&hellip;">{{ body_html|safe }}</div>
+  {% if read_html %}<div class="j-body j-read" data-j-read>{{ read_html|safe }}</div>{% endif %}
+  <div class="j-body j-wys" data-j-body role="textbox" aria-multiline="true" aria-label="Item text" data-placeholder="Start writing&hellip;"{% if read_html %} hidden{% endif %}>{{ body_html|safe }}</div>
   <textarea data-j-md aria-hidden="true" tabindex="-1" hidden>{{ item.body }}</textarea>
   <noscript><p class="muted" style="font-size:13px">Editing needs JavaScript. The text above is shown read only.</p></noscript>
-  <div class="j-foot"><span>{% if item %}<span data-j-words>{{ words }}</span> word{{ words|pluralize }}{% else %}Nothing is saved until you type.{% endif %}</span>
-    <span style="display:inline-flex;gap:8px"><button type="button" class="btn primary sm" data-j-copy data-copy-render>Copy</button>{% if item %}<a class="btn q sm" href="{% url 'journal_library_versions' item.pk %}">Version history{% if version_count > 1 %} ({{ version_count }}){% endif %}</a><a class="btn q sm" href="{% url 'journal_library_bin' item.pk %}">Move to Bin</a>{% endif %}</span></div>
 </article>
 <aside class="j-side"><div class="j-card"><h2>Copy</h2><p class="muted" style="margin:0 0 8px;font-size:.95rem">One tap copies the text with its formatting, ready to paste into Word or an email.</p><p class="j-copied" data-j-copied hidden>&#10003; Copied to the clipboard</p></div>
 <div class="j-note">The Library is separate from the daily journal: this item has no date and never shows in the Timeline, Calendar or On this day.</div></aside></div>{% endblock %}
