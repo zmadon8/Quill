@@ -267,7 +267,9 @@ body.ledger .search-pop form { position: relative; }
 
 /* Feebook row actions: the Edit button. */
 body.ledger td.row-actions { white-space: nowrap; }
-body.ledger td.row-actions > * { display: inline-block; vertical-align: middle; }
+body.ledger td.row-actions > :not(a, button, .button, .btn) { display: inline-block; vertical-align: middle; }
+body.ledger td.row-actions > :is(a, button, .button, .btn) { vertical-align: middle; }
+body.ledger td.row-actions > form > :is(button, .button, .btn) { vertical-align: middle; }
 
 /* ---- Dashboard Customise panel: grouped tick boxes on the left, the box order on the right ---- */
 /* A page title already shown by the header or the underlined sub-tab is kept for screen readers only (docs/DESIGN.md). */

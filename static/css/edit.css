@@ -35,7 +35,8 @@ body.edit-on .crumb-row { background: var(--bg); }
 /* ---- Rows in Edit mode ---- */
 .erow { align-items: flex-start; }
 .erow .grip { flex: 0 0 22px; display: inline-flex; justify-content: center; align-items: center; height: 1.9rem; color: var(--muted); cursor: grab; }
-.row-actions { display: flex; flex: 0 0 auto; gap: .35rem; align-self: flex-start; }
+/* Diary Edit-mode rows only: the Fee Register has its own .row-actions (ledger.css) and must not inherit this. */
+.row-actions[data-row-actions] { display: flex; flex: 0 0 auto; gap: .35rem; align-self: flex-start; }
 .ra { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 .6rem; gap: .3rem; border: 1px solid var(--muted); border-radius: 2px; color: var(--ink); text-decoration: none; cursor: pointer; font-family: var(--font-sans); font-size: .9rem; line-height: 1.2; white-space: nowrap; background: var(--panel); }
 .subject-index li.erow { display: flex; align-items: center; gap: .75rem; }
 .subject-index li.erow > a:first-child { flex: 1 1 auto; min-width: 0; }
