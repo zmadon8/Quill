@@ -1,5 +1,7 @@
 // Journal: lock timer, tab lock, shortcuts and the entry editor (autosave, formatting toolbar, tags, locations, focus mode).
 // Plain JavaScript, no build step. Text from the server is only ever put in the page with textContent / value, never innerHTML.
+// The editor is WYSIWYG: [data-j-body] is a contenteditable box that shows the real bold, italic, headings and so on, and the stored value is
+// Markdown in the hidden textarea [data-j-md] (converted by journal-md.js, which must be loaded first). The editor's own HTML is never stored or sent.
 (function () {
   "use strict";
   var script = document.currentScript;
@@ -132,7 +134,7 @@
     }
     var root = btn.closest("[data-j-editor]");
     if (!root) { return; }
-    post(root.dataset.renderUrl, { title: root.querySelector("[data-j-title]").value, body: root.querySelector("[data-j-body]").value })
+    post(root.dataset.renderUrl, { title: root.querySelector("[data-j-title]").value, body: root.querySelector("[data-j-md]").value })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
       .then(function (j) { return copyRich(j.html, j.text); }).then(done, function () { done(false); });
   });
@@ -142,7 +144,7 @@
 
   function initEditor(root) {
     var $ = function (sel) { return root.querySelector(sel); };
-    var titleEl = $("[data-j-title]"), bodyEl = $("[data-j-body]"), locEl = $("[data-j-location]"), dateEl = $("[data-j-date]");
+    var titleEl = $("[data-j-title]"), bodyEl = $("[data-j-body]"), mdEl = $("[data-j-md]"), locEl = $("[data-j-location]"), dateEl = $("[data-j-date]");
     var folderEl = $("[data-j-folder]"), pinEl = $("[data-j-pinned]");  // Library items only (no date)
     var chips = $("[data-j-chips]"), tagInput = $("[data-j-tag-input]"), tagPop = $("[data-j-tag-pop]");
     var stateEl = $("[data-j-state]"), readEl = $("[data-j-read]"), readNote = $("[data-j-read-note]");
@@ -158,7 +160,7 @@
       return Array.prototype.map.call(chips.querySelectorAll("[data-tag]"), function (el) { return el.getAttribute("data-tag"); });
     }
     function payload() {
-      var p = { id: id || null, base: base, date: dateEl ? dateEl.value : "", new: isNew && !id, title: titleEl.value, body: bodyEl.value, location: locEl.value, tags: tagList() };
+      var p = { id: id || null, base: base, date: dateEl ? dateEl.value : "", new: isNew && !id, title: titleEl.value, body: mdEl.value, location: locEl.value, tags: tagList() };
       if (folderEl) { p.folder = folderEl.value; }
       if (pinEl) { p.pinned = pinEl.checked; }
       return p;
@@ -178,7 +180,7 @@
       setState("saving", "Saving\u2026");
       clearTimeout(timer);
       timer = setTimeout(flush, 1000);
-      var words = bodyEl.value.trim() ? bodyEl.value.trim().split(/\s+/).length : 0;
+      var words = mdEl.value.trim() ? mdEl.value.trim().split(/\s+/).length : 0;
       var w = $("[data-j-words]");
       if (w) { w.textContent = String(words); }
     }
@@ -235,7 +237,8 @@
       clearTimeout(timer);
       clearTimeout(retry);
       store(draftKey, null);  // the text is in Version history; keeping the draft would be restored and refused again on every reload
-      [titleEl, bodyEl, locEl, tagInput].forEach(function (el) { el.readOnly = true; });
+      [titleEl, locEl, tagInput].forEach(function (el) { el.readOnly = true; });
+      bodyEl.contentEditable = "false";
       [dateEl, folderEl, pinEl].forEach(function (el) { if (el) { el.disabled = true; } });
       setState("offline", "Changed on another device. Your text was kept in Version history. ");
       var btn = document.createElement("button");
@@ -248,6 +251,27 @@
     setInterval(function () { if (rev !== savedRev && !inflight) { flush(); } }, 20000);
     window.addEventListener("pagehide", function () { if (rev !== savedRev && !inflight && !conflict && (id || !blank(payload()))) { try { post(root.dataset.autosave, payload(), true); } catch (e) { /* the draft is on the device */ } } });
 
+    // ---- The rich text body. syncMd() writes the Markdown for what is on screen into the hidden textarea; setBody() does the reverse.
+    function ensureBlock() {
+      var last = bodyEl.lastElementChild;
+      if (!last || last.nodeName === "HR") { var p = document.createElement("p"); p.appendChild(document.createElement("br")); bodyEl.appendChild(p); }
+    }
+    function syncMd() {
+      mdEl.value = JournalMd.domToMarkdown(bodyEl);
+      if (mdEl.value.trim()) { bodyEl.removeAttribute("data-empty"); } else { bodyEl.setAttribute("data-empty", "1"); }
+    }
+    function setBody(md) {
+      while (bodyEl.firstChild) { bodyEl.removeChild(bodyEl.firstChild); }
+      bodyEl.appendChild(JournalMd.markdownToFragment(md));
+      ensureBlock();
+      mdEl.value = md;
+      if (md.trim()) { bodyEl.removeAttribute("data-empty"); } else { bodyEl.setAttribute("data-empty", "1"); }
+    }
+    bodyEl.contentEditable = "true";
+    try { document.execCommand("defaultParagraphSeparator", false, "p"); document.execCommand("styleWithCSS", false, false); } catch (e) { /* older browsers */ }
+    ensureBlock();
+    if (mdEl.value.trim()) { bodyEl.removeAttribute("data-empty"); } else { bodyEl.setAttribute("data-empty", "1"); }
+
     // A draft kept on this device that is newer than the saved entry is put back and sent.
     var draft = load(draftKey);
     // It is sent with the revision it was written against (its own base, not the page's), so a draft older than the saved row is refused and kept
@@ -256,7 +280,7 @@
       var p0 = payload(), d = draft.p;
       if (d.title !== p0.title || d.body !== p0.body || d.location !== p0.location || d.date !== p0.date || d.folder !== p0.folder || d.pinned !== p0.pinned || JSON.stringify(d.tags) !== JSON.stringify(p0.tags)) {
         if (typeof d.base === "number") { base = d.base; }
-        titleEl.value = d.title; bodyEl.value = d.body; locEl.value = d.location; if (d.date && dateEl) { dateEl.value = d.date; }
+        titleEl.value = d.title; setBody(d.body); locEl.value = d.location; if (d.date && dateEl) { dateEl.value = d.date; }
         if (folderEl && d.folder !== undefined) { folderEl.value = d.folder; }
         if (pinEl && d.pinned !== undefined) { pinEl.checked = !!d.pinned; }
         chips.textContent = "";
@@ -267,24 +291,15 @@
       }
     }
 
-    [titleEl, bodyEl, locEl].forEach(function (el) { el.addEventListener("input", schedule); });
+    [titleEl, locEl].forEach(function (el) { el.addEventListener("input", schedule); });
+    bodyEl.addEventListener("input", function () { syncMd(); schedule(); });
+    function changed() { syncMd(); schedule(); }
 
     // The body has no inner scrollbar: it grows with its text (CSS makes it at least as tall as the window).
-    function grow() {
-      if (bodyEl.hidden) { return; }
-      bodyEl.style.overflow = "hidden";
-      bodyEl.style.height = "auto";
-      bodyEl.style.height = bodyEl.scrollHeight + "px";
-    }
-    bodyEl.addEventListener("input", grow);
-    window.addEventListener("resize", grow);
-    window.addEventListener("load", grow);
-    document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-j-focus]")) { setTimeout(grow, 0); } });
-    grow();
     // Phone: size to the part of the screen that is visible while the on-screen keyboard is open.
     var vv = window.visualViewport;
     if (vv) {
-      var fit = function () { document.documentElement.style.setProperty("--j-vh", vv.height + "px"); grow(); };
+      var fit = function () { document.documentElement.style.setProperty("--j-vh", vv.height + "px"); };
       vv.addEventListener("resize", fit);
       fit();
     }
@@ -293,68 +308,103 @@
     if (pinEl) { pinEl.addEventListener("change", schedule); }
 
     if (readEl) {
-      var edit = function () { readEl.hidden = true; if (readNote) { readNote.hidden = true; } bodyEl.hidden = false; grow(); bodyEl.focus(); };
+      var edit = function () { readEl.hidden = true; if (readNote) { readNote.hidden = true; } bodyEl.hidden = false; focusEnd(); };
       readEl.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("a")) { edit(); } });
       readEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { edit(); } });
     } else {
+      focusEnd();
+    }
+    // The caret goes to the end of the last block (never outside a paragraph or list item).
+    function focusEnd() {
       bodyEl.focus();
-      bodyEl.setSelectionRange(bodyEl.value.length, bodyEl.value.length);
+      var n = bodyEl;
+      while (n.lastChild && n.lastChild.nodeType === 1 && !/^(HR|BR)$/.test(n.lastChild.nodeName)) { n = n.lastChild; }
+      var r = document.createRange(), sel = window.getSelection();
+      r.selectNodeContents(n); r.collapse(false);
+      sel.removeAllRanges(); sel.addRange(r);
     }
 
-    // ---- Formatting (Markdown marks inserted around the selection)
-    function change(text, start, end, select) {
-      if (conflict) { return; }
-      bodyEl.setRangeText(text, start, end, select || "end");
-      bodyEl.dispatchEvent(new Event("input", { bubbles: true }));
-      bodyEl.focus();
+    // ---- Formatting: the browser's own editing commands, so the text looks formatted at once (no Markdown marks on screen).
+    // The toolbar buttons keep the selection (mousedown is cancelled) and show which formats the caret is in (aria-pressed).
+    function closest(re) {
+      var sel = window.getSelection(), n = sel.rangeCount ? sel.anchorNode : null;
+      while (n && n !== bodyEl) { if (n.nodeType === 1 && re.test(n.nodeName)) { return n; } n = n.parentNode; }
+      return null;
     }
-    function wrap(before, after, placeholder) {
-      var s = bodyEl.selectionStart, e = bodyEl.selectionEnd, sel = bodyEl.value.slice(s, e);
-      if (sel) {
-        if (sel.slice(0, before.length) === before && sel.slice(-after.length) === after && sel.length >= before.length + after.length) {
-          change(sel.slice(before.length, sel.length - after.length), s, e, "select");
-        } else {
-          change(before + sel + after, s, e, "select");
-        }
+    function exec(cmd, val) {
+      if (conflict) { return false; }
+      bodyEl.focus();
+      var ok = false;
+      try { ok = document.execCommand(cmd, false, val || null); } catch (e) { ok = false; }
+      changed();
+      return ok;
+    }
+    var linkPop = $("[data-j-link-pop]"), linkUrl = $("[data-j-link-url]"), linkRange = null;
+    var safeUrl = JournalMd.safeUrl;
+    function closeLink() { linkPop.hidden = true; linkUrl.value = ""; linkRange = null; bodyEl.focus(); }
+    function restoreRange() {
+      bodyEl.focus();
+      if (linkRange) { var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(linkRange); }
+    }
+    function applyLink(url) {
+      restoreRange();
+      var sel = window.getSelection();
+      if (sel.rangeCount && sel.isCollapsed && !closest(/^A$/)) {
+        var a = document.createElement("a");
+        a.setAttribute("href", url); a.textContent = url;
+        exec("insertHTML", a.outerHTML);  // built with setAttribute / textContent, so the address and text are escaped
       } else {
-        change(before + placeholder + after, s, e);
-        bodyEl.setSelectionRange(s + before.length, s + before.length + placeholder.length);
+        exec("createLink", url);
       }
     }
-    function lines(prefixFn, undoRe) {
-      var v = bodyEl.value, s = bodyEl.selectionStart, e = bodyEl.selectionEnd;
-      var a = v.lastIndexOf("\n", s - 1) + 1;
-      var b = v.indexOf("\n", e); if (b < 0) { b = v.length; }
-      var chunk = v.slice(a, b).split("\n");
-      var all = chunk.every(function (l) { return undoRe.test(l); });
-      var out = chunk.map(function (l, i) { return all ? l.replace(undoRe, "") : prefixFn(l, i); });
-      change(out.join("\n"), a, b, "select");
-    }
-    var linkPop = $("[data-j-link-pop]"), linkUrl = $("[data-j-link-url]"), linkSel = null;
-    function safeUrl(u) { return /^(https?:\/\/|mailto:)\S+$/i.test(u) ? u : ""; }
-    function closeLink() { linkPop.hidden = true; linkUrl.value = ""; bodyEl.focus(); }
-    function applyLink(url) {
-      var s = linkSel ? linkSel[0] : bodyEl.selectionStart, e = linkSel ? linkSel[1] : bodyEl.selectionEnd;
-      var text = bodyEl.value.slice(s, e) || url;
-      change("[" + text.replace(/[\[\]]/g, "") + "](" + url + ")", s, e);
-    }
     var actions = {
-      bold: function () { wrap("**", "**", "bold"); },
-      italic: function () { wrap("*", "*", "italic"); },
-      underline: function () { wrap("<u>", "</u>", "underlined"); },
-      heading: function () { lines(function (l) { return "## " + l; }, /^#{1,3}\s+/); },
-      bullet: function () { lines(function (l) { return "- " + l; }, /^[-*+]\s+/); },
-      number: function () { lines(function (l, i) { return (i + 1) + ". " + l; }, /^\d+[.)]\s+/); },
-      quote: function () { lines(function (l) { return "> " + l; }, /^>\s?/); },
-      rule: function () { var s = bodyEl.selectionStart; var v = bodyEl.value; var pre = s && v.charAt(s - 1) !== "\n" ? "\n\n" : ""; change(pre + "---\n\n", s, bodyEl.selectionEnd); },
-      link: function () { linkSel = [bodyEl.selectionStart, bodyEl.selectionEnd]; linkPop.hidden = false; linkUrl.focus(); }
+      bold: function () { exec("bold"); },
+      italic: function () { exec("italic"); },
+      underline: function () { exec("underline"); },
+      heading: function () { exec("formatBlock", closest(/^H[1-3]$/) ? "<p>" : "<h3>"); },
+      bullet: function () { exec("insertUnorderedList"); },
+      number: function () { exec("insertOrderedList"); },
+      quote: function () {
+        if (closest(/^BLOCKQUOTE$/)) { exec("formatBlock", "<p>"); if (closest(/^BLOCKQUOTE$/)) { exec("outdent"); } }
+        else { exec("formatBlock", "<blockquote>"); }
+      },
+      rule: function () { exec("insertHorizontalRule"); },
+      link: function () {
+        var sel = window.getSelection();
+        linkRange = sel.rangeCount && bodyEl.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+        var a = closest(/^A$/);
+        linkUrl.value = a ? (a.getAttribute("href") || "") : "";
+        linkPop.hidden = false; linkUrl.focus();
+      }
     };
+    var pressed = {
+      bold: function () { return document.queryCommandState("bold"); },
+      italic: function () { return document.queryCommandState("italic"); },
+      underline: function () { return document.queryCommandState("underline"); },
+      heading: function () { return !!closest(/^H[1-3]$/); },
+      bullet: function () { return !!closest(/^UL$/); },
+      number: function () { return !!closest(/^OL$/); },
+      quote: function () { return !!closest(/^BLOCKQUOTE$/); },
+      link: function () { return !!closest(/^A$/); }
+    };
+    var fmtButtons = root.querySelectorAll("[data-fmt]");
+    document.addEventListener("selectionchange", function () {
+      var sel = window.getSelection();
+      if (!sel.rangeCount || !bodyEl.contains(sel.anchorNode)) { return; }
+      Array.prototype.forEach.call(fmtButtons, function (b) {
+        var f = pressed[b.dataset.fmt];
+        if (f) { b.setAttribute("aria-pressed", f() ? "true" : "false"); }
+      });
+    });
+    root.addEventListener("mousedown", function (e) { if (e.target.closest && e.target.closest("[data-fmt]")) { e.preventDefault(); } });
     root.addEventListener("click", function (e) {
       var btn = e.target.closest && e.target.closest("[data-fmt]");
       if (btn && actions[btn.dataset.fmt]) { e.preventDefault(); actions[btn.dataset.fmt](); }
     });
     $("[data-j-link-ok]").addEventListener("click", function () {
-      var u = safeUrl(linkUrl.value.trim());
+      var raw = linkUrl.value.trim();
+      if (!raw) { restoreRange(); if (closest(/^A$/)) { exec("unlink"); } closeLink(); return; }
+      var u = safeUrl(raw);
       if (!u) { linkUrl.setCustomValidity("Use a web address that starts with http:// or https://"); linkUrl.reportValidity(); linkUrl.setCustomValidity(""); return; }
       applyLink(u); closeLink();
     });
@@ -365,9 +415,45 @@
       var name = { KeyB: "bold", KeyI: "italic", KeyU: "underline" }[e.code];
       if (name) { e.preventDefault(); actions[name](); }
     });
+
+    // ---- Paste and drop: whatever comes in is read as HTML or text, cleaned to the Markdown subset (journal-md.js: no images, fonts, colours,
+    // styles or scripts; links only http, https or mailto) and inserted as nodes built from that Markdown.
+    function insertMarkdown(md) {
+      if (!md.trim()) { return; }
+      var box = document.createElement("div");
+      box.appendChild(JournalMd.markdownToFragment(md));
+      var one = box.children.length === 1 && box.firstChild.nodeName === "P";
+      exec("insertHTML", one ? box.firstChild.innerHTML : box.innerHTML);  // serialised from nodes built above, never from the pasted markup
+    }
+    function markdownFrom(dt) {
+      var html = dt.getData("text/html") || "", text = dt.getData("text/plain") || "";
+      var md = html ? JournalMd.htmlToMarkdown(html) : "";
+      return md.trim() ? md : JournalMd.textToMarkdown(text);
+    }
     bodyEl.addEventListener("paste", function (e) {
-      var text = ((e.clipboardData || window.clipboardData).getData("text") || "").trim();
-      if (bodyEl.selectionStart !== bodyEl.selectionEnd && safeUrl(text)) { e.preventDefault(); linkSel = null; applyLink(text); }
+      var dt = e.clipboardData || window.clipboardData;
+      if (!dt) { return; }
+      e.preventDefault();
+      if (conflict) { return; }
+      var text = (dt.getData("text/plain") || "").trim(), sel = window.getSelection();
+      if (sel.rangeCount && !sel.isCollapsed && safeUrl(text)) { linkRange = null; exec("createLink", text); return; }  // a web address pasted over selected words makes a link
+      insertMarkdown(markdownFrom(dt));
+    });
+    var draggingInside = false;
+    bodyEl.addEventListener("dragstart", function () { draggingInside = true; });
+    bodyEl.addEventListener("dragend", function () { draggingInside = false; });
+    bodyEl.addEventListener("drop", function (e) {
+      if (draggingInside) { draggingInside = false; return; }  // moving text inside the box: the browser does it
+      e.preventDefault();
+      if (conflict || !e.dataTransfer) { return; }
+      var range = null;
+      if (document.caretRangeFromPoint) { range = document.caretRangeFromPoint(e.clientX, e.clientY); }
+      else if (document.caretPositionFromPoint) {
+        var pos = document.caretPositionFromPoint(e.clientX, e.clientY);
+        if (pos) { range = document.createRange(); range.setStart(pos.offsetNode, pos.offset); range.collapse(true); }
+      }
+      if (range && bodyEl.contains(range.startContainer)) { var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); }
+      insertMarkdown(markdownFrom(e.dataTransfer));
     });
 
     // ---- Focus mode

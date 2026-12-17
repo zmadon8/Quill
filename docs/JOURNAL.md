@@ -71,7 +71,7 @@ Each entry (and each Library item) keeps earlier versions of its title and body.
 
 ## Test coverage
 
-`journal/tests/`: `test_access` (the Admin's tick, blocked URLs, revoke keeps data), `test_plain_text` (plain columns, the 0005 migration step), `test_lock` (passcode, five-try wait, timeout, `journal_set_passcode`), `test_entries` (autosave, versions, Bin, days), `test_search_tags` (search, tags), `test_markdown` (the renderer escapes everything), `test_library` (folders, items, switches, Library search), `test_export_settings` (zip, range book, settings), `test_backup` (weekly email, restore command), `test_privacy` (no text on Home, in logs or in the clear columns) and `test_isolation` (Admin and other users, generic Admin tools).
+`journal/tests/`: `test_access` (the Admin's tick, blocked URLs, revoke keeps data), `test_plain_text` (plain columns, the 0005 migration step), `test_lock` (passcode, five-try wait, timeout, `journal_set_passcode`), `test_entries` (autosave, versions, Bin, days), `test_search_tags` (search, tags), `test_markdown` (the renderer escapes everything), `test_wysiwyg` (the rich text editor: Markdown round trips and pasted HTML cleaned to the subset), `test_library` (folders, items, switches, Library search), `test_export_settings` (zip, range book, settings), `test_backup` (weekly email, restore command), `test_privacy` (no text on Home, in logs or in the clear columns) and `test_isolation` (Admin and other users, generic Admin tools).
 
 ## Known limits
 
@@ -84,3 +84,5 @@ Each entry (and each Library item) keeps earlier versions of its title and body.
 * Nothing in the journal is encrypted: text, dates, time stamps, counts and the Bin flag are all ordinary database columns.
 * The date range PDF is the browser's print page, not a generated PDF file.
 * Library tags have no rename or merge screen of their own.
+
+**Editor (WYSIWYG).** The text box shows real bold, italic, underline, headings, lists, quotes, dividers and links, but the stored value is still Markdown (`**bold**`, `*italic*`, `<u>underline</u>`), so exports, backups, Version history and search are unchanged. `static/js/journal-md.js` converts between the box and Markdown; `journal/mdhtml.py` is the Python reference for the same rules and `journal/markdown.py` renders the Markdown. Pasted or dropped content is cleaned to that subset (no images, fonts, colours, styles or scripts; links only http, https or mailto). A backslash before `\ * [ ] < # > + - . )` makes that character plain text; the editor writes these so typed asterisks and the like are never read as formatting. Page hooks: `data-j-body` (the editable box), `data-j-md` (hidden textarea with the Markdown, which autosave, drafts and Copy read), `data-j-state`, `data-j-read`, `data-changed`, `data-draft-key`.

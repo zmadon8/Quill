@@ -20,7 +20,7 @@
    --j-vh is set by journal.js from visualViewport, so the on-screen keyboard on a phone shrinks it (100dvh is the fallback). */
 .j-sheet[data-j-editor] { display: flex; flex-direction: column; min-height: calc(var(--j-vh, 100dvh) - 9rem); }
 .j-sheet[data-j-editor] > * { flex: 0 0 auto; }
-.j-sheet[data-j-editor] > textarea.j-text, .j-sheet[data-j-editor] > .j-read { flex: 1 1 auto; }
+.j-sheet[data-j-editor] > .j-wys, .j-sheet[data-j-editor] > .j-read { flex: 1 1 auto; }
 .j-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .j-date { font: 500 1.6rem/1.25 var(--font-serif); margin: 0; }
 .j-date small { font: 400 .95rem var(--font-sans); color: var(--muted); margin-left: 8px; }
@@ -39,6 +39,8 @@
 .j-tb.sep { width: 1px; min-width: 1px; padding: 0; margin: 4px 4px; background: var(--line-strong); height: 24px; }
 .j-body { font: 1.15rem/1.65 var(--font-serif); color: var(--ink); min-height: 14rem; }
 .j-body p { margin: 0 0 .9rem; }
+.j-body h1 { font-size: 1.5rem; margin: 1.2rem 0 .4rem; }
+.j-body h2 { font-size: 1.35rem; margin: 1.2rem 0 .4rem; }
 .j-body h3 { font-size: 1.2rem; margin: 1.2rem 0 .4rem; }
 .j-body blockquote { margin: 0 0 .9rem; padding: 2px 0 2px 16px; border-left: 3px solid var(--accent-soft); color: var(--ink-3); }
 .j-body ul, .j-body ol { margin: 0 0 .9rem; padding-left: 1.5rem; }
@@ -172,8 +174,10 @@ button.j-tb:hover { background: var(--paper-2); }
 input.j-field, select.j-field { font-family: inherit; }
 body.ledger main input.j-title { display: block; width: 100%; max-width: 100%; min-height: 0; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; padding: 4px 0; font: 500 1.35rem/1.3 var(--font-serif); }
 body.ledger main input.j-title:focus { outline: none; box-shadow: none; border-bottom-color: var(--accent-soft); }
-body.ledger main textarea.j-text { display: block; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 18rem; border: 0; background: transparent; resize: none; overflow: auto; padding: 0; flex: 1 1 auto; box-shadow: none; }
-body.ledger main textarea.j-text:focus { outline: none; border: 0; box-shadow: none; }
+/* The rich text editor box (data-j-body): a contenteditable div that grows with its text. Its look comes from the .j-body rules above. */
+body.ledger main .j-wys { display: block; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 18rem; border: 0; background: transparent; padding: 0; flex: 1 1 auto; box-shadow: none; overflow-wrap: anywhere; cursor: text; outline: none; }
+body.ledger main .j-wys[hidden] { display: none; }
+.j-wys[data-empty]::before { content: attr(data-placeholder); color: var(--faint); float: left; height: 0; pointer-events: none; }
 .j-read { cursor: text; }
 .j-pop[hidden], .j-pop.link[hidden] { display: none; }
 .j-pop .opt { cursor: pointer; width: 100%; box-sizing: border-box; background: transparent; border: 0; text-align: left; }

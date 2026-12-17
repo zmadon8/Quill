@@ -130,6 +130,7 @@ def _editor(request, item, folder=None):
         folders=library.flat_folders(user), folder_id=(item.folder_id if item else (folder.pk if folder else None)),
         crumb=library.folder_path(item.folder if item and item.folder_id else folder),
         tag_names=tag_service.names_for_item(item, scope) if item else [], words=word_count(item.body) if item else 0,
+        body_html=markdown.render(item.body) if item else "",
         changed_ms=int(item.changed_at.timestamp() * 1000) if item else 0, version_count=item.versions.count() if item else 0,
         draft_key=("item:%s" % item.pk) if item else ("newitem:%s" % (folder.pk if folder else "top")),
     )

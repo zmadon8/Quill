@@ -14,7 +14,14 @@
   <input type="text" class="j-title" data-j-title maxlength="300" placeholder="Title (optional)" aria-label="Title" value="{{ entry.title }}">
   {% include "journal/_toolbar.html" %}
   {% if read_html %}<div class="j-body j-read" data-j-read tabindex="0" title="Click to edit">{{ read_html|safe }}</div><p class="muted" style="font-size:13px" data-j-read-note>Words you searched for ({{ query }}) are highlighted. Click the text to edit.</p>{% endif %}
-  <textarea class="j-body j-text" data-j-body aria-label="Entry text" placeholder="Start writing&hellip;"{% if read_html %} hidden{% endif %}>{{ entry.body }}</textarea>
+{% comment %}EDITOR HOOKS (static/js/journal.js initEditor; keep these names, other features build on them):
+   data-j-body   the WYSIWYG text box (contenteditable div, set by JS). Holds the formatted text the user sees and edits.
+   data-j-md     hidden textarea holding the stored value: the Markdown for the text. JS rewrites it from data-j-body on every edit; autosave, drafts, Copy and word counts read it.
+   data-j-state  the Saving / Saved indicator.   data-j-read  read-only rendering used for search hits (hidden once editing starts).
+   data-changed  server revision (ms) on the article, data-draft-key  localStorage draft key, data-entry-id  the saved row (empty until the first save).{% endcomment %}
+  <div class="j-body j-wys" data-j-body role="textbox" aria-multiline="true" aria-label="Entry text" data-placeholder="Start writing&hellip;"{% if read_html %} hidden{% endif %}>{{ body_html|safe }}</div>
+  <textarea data-j-md aria-hidden="true" tabindex="-1" hidden>{{ entry.body }}</textarea>
+  <noscript><p class="muted" style="font-size:13px">Editing needs JavaScript. The text above is shown read only.</p></noscript>
   <div class="j-foot"><span>{% if entry %}Started {{ entry.created_at|date:"j M Y, g:i a" }} &middot; last changed <span data-j-changed>{{ entry.changed_at|date:"j M Y, g:i a" }}</span> &middot; <span data-j-words>{{ words }}</span> word{{ words|pluralize }}{% else %}Nothing is saved until you type.{% endif %}</span>
     <span style="display:inline-flex;gap:8px">{% if entry %}<a class="btn q sm" href="{% url 'journal_versions' entry.pk %}">Version history{% if version_count > 1 %} ({{ version_count }}){% endif %}</a><a class="btn q sm" href="{% url 'journal_entry_bin' entry.pk %}">Move to Bin</a>{% endif %}</span></div>
 </article>{% if on_this_day %}<aside class="j-side"><div class="j-card"><h2>On this day</h2>

@@ -3,6 +3,7 @@
 Blocks: paragraphs, headings (``#`` to ``###``; deeper levels render as ``###``), bullet lists (``-``), numbered lists (``1.``), block quotes (``>``),
 dividers (``---``). Inline: ``**bold**``, ``*italic*``, ``<u>underline</u>`` (the one HTML-like mark, matched literally) and ``[text](address)``.
 Links are kept only for http, https and mailto (any other address is dropped and only the link's words are shown); they open in a new tab with ``rel="noopener noreferrer"``. No images, no raw HTML, nothing fetched.
+A backslash before ``\\ * [ ] < # > + - . )`` makes that character plain text (the editor writes these so typed text is never read as a mark).
 Every piece of text is HTML-escaped before any mark is turned into a tag, so a script or an attribute in the text can never become markup.
 
 ``highlight`` (a list of words) wraps matches in ``<mark>``, ignoring case and accents, in text only (never inside a tag or an address).
@@ -11,7 +12,7 @@ import html
 import re
 from urllib.parse import urlsplit
 
-from .textutil import fold
+from .textutil import fold, protect_escapes, restore_escapes
 
 _SAFE_SCHEMES = ("http", "https", "mailto")
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -19,7 +20,9 @@ _BULLET = re.compile(r"^\s{0,3}[-*+]\s+(.*)$")
 _NUMBER = re.compile(r"^\s{0,3}\d+[.)]\s+(.*)$")
 _QUOTE = re.compile(r"^\s{0,3}>\s?(.*)$")
 _RULE = re.compile(r"^\s{0,3}-{3,}\s*$")
-_TOKEN = re.compile(r"\[([^\]\n]*)\]\(((?:[^()\s]|\([^()\s]*\))*)\)|\*\*(.+?)\*\*|\*(.+?)\*|&lt;u&gt;(.+?)&lt;/u&gt;", re.S)
+# Bold, italic and underline may nest (the content is read again). A closing ``*`` run is not ended early by a following ``*``,
+# so ``***x***`` is bold around italic and ``**a *b***`` is bold with italic at its end.
+_TOKEN = re.compile(r"\[([^\]\n]*)\]\(((?:[^()\s]|\([^()\s]*\))*)\)|\*\*(.+?)\*\*(?!\*)|\*(.+?)\*(?!\*)|&lt;u&gt;(.+?)&lt;/u&gt;", re.S)
 
 
 def safe_url(url):
@@ -71,27 +74,36 @@ def _mark(text, words):
     return "".join(out)
 
 
-def _inline(raw, words):
-    text = html.escape(raw, quote=True)
+def _leaf(text, words):
+    """Plain text between marks: backslash escapes are turned back into their characters, then search words are marked."""
+    return _mark(restore_escapes(text, html.escape), words)
+
+
+def _inline_escaped(text, words):
+    """``text`` is HTML-escaped and has its backslash escapes swapped for stand-ins."""
     out, pos = [], 0
     for m in _TOKEN.finditer(text):
-        out.append(_mark(text[pos:m.start()], words))
+        out.append(_leaf(text[pos:m.start()], words))
         pos = m.end()
         if m.group(2) is not None:
-            label, url = m.group(1), html.unescape(m.group(2))
+            label, url = m.group(1), restore_escapes(html.unescape(m.group(2)))
             good = safe_url(url)
             if good:
-                out.append('<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (html.escape(good, quote=True), _mark(label, words)))
+                out.append('<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (html.escape(good, quote=True), _inline_escaped(label, words)))
             else:
-                out.append(_mark(label, words))  # an unsafe address is dropped: only the words are shown, never a link or the address
+                out.append(_inline_escaped(label, words))  # an unsafe address is dropped: only the words are shown, never a link or the address
         elif m.group(3) is not None:
-            out.append("<strong>%s</strong>" % _mark(m.group(3), words))
+            out.append("<strong>%s</strong>" % _inline_escaped(m.group(3), words))
         elif m.group(4) is not None:
-            out.append("<em>%s</em>" % _mark(m.group(4), words))
+            out.append("<em>%s</em>" % _inline_escaped(m.group(4), words))
         else:
-            out.append("<u>%s</u>" % _mark(m.group(5), words))
-    out.append(_mark(text[pos:], words))
+            out.append("<u>%s</u>" % _inline_escaped(m.group(5), words))
+    out.append(_leaf(text[pos:], words))
     return "".join(out)
+
+
+def _inline(raw, words):
+    return _inline_escaped(html.escape(protect_escapes(raw), quote=True), words)
 
 
 def render(markdown, highlight=None):
