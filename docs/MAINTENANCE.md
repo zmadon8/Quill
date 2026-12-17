@@ -52,7 +52,7 @@ Keep one page in a password manager (not in GitHub, not in email) with these ent
 | `MS_GRAPH_CLIENT_ID`, `MS_GRAPH_CLIENT_SECRET`, `MS_GRAPH_TOKEN_KEY`, `MS_GRAPH_TENANT`, `MS_GRAPH_SECRET_EXPIRES`, `MS_GRAPH_REDIRECT_URI` | **both** web and cron (the redirect address on web only) | The **secret's expiry date**; the Microsoft account used; the exact redirect address. |
 | `OFFSITE_BACKUP_*` | **both** web and cron | Provider, bucket name, key ID and secret. |
 | `DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | web | Only with your own domain. |
-| `FEES_ENABLED`, `INVESTMENTS_ENABLED`, `JOURNAL_ENABLED` | web (and `INVESTMENTS_ENABLED` also on cron) | `1` on, `0` off. |
+| `FEES_ENABLED`, `INVESTMENTS_ENABLED`, `JOURNAL_ENABLED` | web (and `INVESTMENTS_ENABLED` and `JOURNAL_ENABLED` also on cron) | `1` on, `0` off. |
 | Domain registrar login and the DNS records | Domain | |
 | Microsoft account (hotmail) login | OneDrive and Entra | |
 
@@ -417,7 +417,7 @@ Set up or redo `docs/HOSTING_AND_DEPLOY.md` section 6a: a private Backblaze B2 o
   ```
 
   If any number is above 0, stop and ask for help before deploying.
-- **Switching on.** `JOURNAL_ENABLED=1` on the web service. `render.yaml` sets `0` until you decide.
+- **Switching on.** `render.yaml` sets `JOURNAL_ENABLED` to `1` on the web and cron services. Change it there, not in the Render dashboard: a blueprint sync overwrites dashboard values with the file (this switched the Journal off once). Set `0` to switch it off.
 - **Passcode.** Stored only as a hash. The web app cannot show it, and an Admin cannot reset it. The owner can reset their own from the lock screen (**Forgot passcode?**) by typing their Quill login password; entries are kept, and wrong passwords share the five-tries, five-minute-wait limit. The passcode only guards the screens, so a forgotten passcode does not destroy the journal. If the owner cannot do that, to set a new one open a Render shell on the **web** service and run `python manage.py journal_set_passcode USERNAME`. It asks twice for the new passcode (nothing shows as you type), keeps every entry, and clears any five-minute wait. It works only for a user who has already started a journal. Anyone with shell access can run it, and anyone with shell or database access can also read the text.
 - **Turning a user off.** Unticking **Can use the Journal** hides the Journal for that user and makes every `/journal/` address say not found. Nothing is deleted; ticking it again brings everything back. The Admin never sees any content.
 - **Reading an emailed backup.** It is an ordinary zip. `python manage.py journal_restore_backup FILE --list` (or `--output`, or `--restore --user NAME` into an empty journal). No key is needed.
