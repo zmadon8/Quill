@@ -66,8 +66,8 @@
 {% if transfers %}<h3>Transfers</h3><div class="tw"><table data-table-id="inv-investment-6" class="led"><thead><tr><th>Date</th>{% if not inst.lump_sum %}<th class="r">Units</th>{% endif %}<th>From</th><th>To</th></tr></thead><tbody>
 {% for tr in transfers %}<tr><td>{{ tr.date|date:"j M Y" }}</td>{% if not inst.lump_sum %}<td class="r" data-sort="{{ tr.units }}">{{ tr.units|units }}</td>{% endif %}<td>{{ tr.from_broker.name }} / {{ tr.from_portfolio.name }}</td><td>{{ tr.to_broker.name }} / {{ tr.to_portfolio.name }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
 
-{# Owner round 2026-11: a shared investment's price history and shared details are on its Catalogue page only; an investment private to
-   this profile has no Catalogue page, so its own prices stay here (and its fields are on its Edit page). #}
+{% comment %}Owner round 2026-11: a shared investment's price history and shared details are on its Catalogue page only; an investment private to
+   this profile has no Catalogue page, so its own prices stay here (and its fields are on its Edit page).{% endcomment %}
 {% if inst.profile_id %}
 <div class="sec" id="prices"><h2>{% if inst.kind == "alternative" or inst.price_source == "manual" or inst.price_source == "upload" %}Manual Price History{% else %}Prices{% endif %}</h2></div>
 {% if inst.kind == "alternative" %}

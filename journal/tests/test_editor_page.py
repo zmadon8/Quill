@@ -45,6 +45,13 @@ class DetailsMenu(JTestCase):
         self.assertNotIn("j-foot", outside)
         self.assertNotIn("data-j-state", outside)
 
+    def test_no_template_comment_leaks_into_the_page(self):
+        item = make_item(self.user)
+        pages = [self.page, self.client.get(reverse("journal_library_item", args=[item.pk])).content.decode()]
+        for page in pages:
+            self.assertNotIn("{#", page)
+            self.assertNotIn("#}", page)
+
     def test_problem_hooks_exist(self):
         self.assertIn("data-j-attn", self.page)
         self.assertIn("data-j-alert", self.page)
