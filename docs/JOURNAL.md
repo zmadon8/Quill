@@ -87,4 +87,20 @@ Each entry (and each Library item) keeps earlier versions of its title and body.
 
 **Details menu.** A Details button at the right end of the toolbar opens an overlay panel (it does not move the page) with the Saving/Saved line, Started, last changed and word count, Version history and Move to Bin (a Library item keeps a visible Copy button). A dot on the button means the last save failed or the text is only kept on this device; hard failures also show a red band above the toolbar. Escape or a click outside closes it. The text box is about 20 lines tall and grows with its text (the page scrolls). Hooks: `data-j-details`, `data-j-details-panel`, `data-j-alert`, `data-j-edit`, `data-readonly` on the article.
 
+**Version history: space, thinning and deleting.** Every version is a full copy of the title and body as text, about 6 bytes per word, so a 500-word entry is about 3 KB per version. With the 5-minute rule (typing within 5 minutes of the last version changes that version) a typical entry ends a sitting with a handful of versions. Estimates, at 3 KB a version:
+
+| Case | Versions | Space |
+|---|---|---|
+| One entry a day for a year, about 4 versions each, no thinning | 365 x 4 = 1,460 | about 4.3 MB |
+| The same with thinning (an entry's versions older than a week collapse to the last one of its day; the last 7 days keep all 4) | 358 x 1 + 7 x 4 = 386 | about 1.1 MB |
+| One entry or Library item edited every day for a year, 4 versions a day, thinned | about 116 (28 for the last week, 23 daily, 48 weekly, 12 monthly) | about 350 KB |
+| Same, never thinned (capped at 100 versions) | 100 | about 300 KB |
+| Worst case at the cap: 100 versions of a maximum-size text (200,000 characters) | 100 | about 20 MB for that one entry |
+
+The cap of 100 versions per entry (`MAX_VERSIONS`) always applies. Settings > Backup and export shows how many versions you hold and about how many KB of text they use.
+
+*Thinning rule* (constants `KEEP_ALL_DAYS`, `DAILY_UNTIL_DAYS`, `WEEKLY_UNTIL_DAYS` in `journal/entries.py`): every version from the last 7 days is kept; from 7 to 30 days old at most one per day (the last of that day); from 30 days to a year one per week (the last of the week); older than a year one per month. A version made by Restore, or kept from a refused stale save (frozen), and the newest version are never thinned. It runs after each new version and nightly (`journal_thin_versions`, for Entries and Library items). The setting **Thin out old versions automatically** (Journal settings, on by default, per owner) turns it off; the cap still applies.
+
+*Deleting.* On a Version history page, "Delete this version" removes the one shown (a frozen version can be deleted this way), and "Delete old versions" removes those older than 30 days, 90 days or 1 year (frozen versions are kept), or all but the current text (frozen versions included). Each asks first and shows how many will go. The current text is never deleted. It works the same for Library items. Only the owner can do it; another user gets a 404.
+
 **Editor (WYSIWYG).** The text box shows real bold, italic, underline, headings, lists, quotes, dividers and links, but the stored value is still Markdown (`**bold**`, `*italic*`, `<u>underline</u>`), so exports, backups, Version history and search are unchanged. `static/js/journal-md.js` converts between the box and Markdown; `journal/mdhtml.py` is the Python reference for the same rules and `journal/markdown.py` renders the Markdown. Pasted or dropped content is cleaned to that subset (no images, fonts, colours, styles or scripts; links only http, https or mailto). A backslash before `\ * [ ] < # > + - . )` makes that character plain text; the editor writes these so typed asterisks and the like are never read as formatting. Page hooks: `data-j-body` (the editable box), `data-j-md` (hidden textarea with the Markdown, which autosave, drafts and Copy read), `data-j-state`, `data-j-read`, `data-changed`, `data-draft-key`.
