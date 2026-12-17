@@ -1,5 +1,6 @@
 """The lock page (set a passcode on the first visit, then open the journal) and Lock now."""
-from django.http import JsonResponse
+from django.contrib import messages
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -70,3 +71,35 @@ def lock_now(request):
     if request.headers.get("x-requested-with") == "fetch" or request.content_type == "application/json":
         return JsonResponse({"locked": True})
     return redirect("journal_lock")
+
+
+@gate
+def lock_reset(request):
+    """Forgot passcode: the signed-in owner types their Quill login password and a new passcode twice. Never available to an Admin for someone else."""
+    row = lock.get_settings(request.user)
+    if not lock.has_passcode(row):  # no journal started yet: nothing to reset, same 404 as an unstarted journal elsewhere
+        raise Http404("No journal passcode to reset")
+    context = {"page_title_text": "Journal", "on_lock_page": True, "min_length": lock.MIN_LENGTH, "error": "", "wait_seconds": lock.wait_remaining(row)}
+    context["wait_min"], context["wait_sec"] = divmod(context["wait_seconds"], 60)
+    if request.method != "POST":
+        if context["wait_seconds"]:
+            context["error"] = "Too many wrong attempts."
+        return render(request, "journal/lock_reset.html", context)
+    code, again = request.POST.get("passcode", ""), request.POST.get("passcode_again", "")
+    problem = lock.validate_new_passcode(code, again)
+    if problem:
+        context["error"] = problem
+        return render(request, "journal/lock_reset.html", context)
+    result, row = lock.reset_with_login_password(request.user, request.POST.get("login_password", ""), code)
+    if result == lock.OK:
+        lock.unlock(request)
+        messages.success(request, "Your journal passcode was changed. Every entry was kept.")
+        return redirect("journal_landing")
+    if result == lock.WAITING:
+        context["error"] = "Too many wrong attempts."
+        context["wait_seconds"] = lock.wait_remaining(row)
+        context["wait_min"], context["wait_sec"] = divmod(context["wait_seconds"], 60)
+        return render(request, "journal/lock_reset.html", context)
+    left = lock.tries_left(row)
+    context["error"] = "That is not your Quill password. %d %s left before a five-minute wait." % (left, "try" if left == 1 else "tries")
+    return render(request, "journal/lock_reset.html", context)
