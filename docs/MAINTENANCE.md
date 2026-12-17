@@ -423,7 +423,7 @@ Set up or redo `docs/HOSTING_AND_DEPLOY.md` section 6a: a private Backblaze B2 o
 - **Reading an emailed backup.** It is an ordinary zip. `python manage.py journal_restore_backup FILE --list` (or `--output`, or `--restore --user NAME` into an empty journal). No key is needed.
 - **Backups.** The Admin Backups and the nightly backup file do **not** contain the journal. The database copy Render keeps does (as readable text). The journal has its own weekly backup, a plain zip with no password, emailed to the owner by the nightly cron (`send_journal_backups`, see docs/EMAIL.md 3b), and Settings > Backup and export has Back Up Now and Export everything (a zip of readable Markdown files: keep it somewhere private).
 - **Deleting a user who has a journal.** The nightly purge of deleted users leaves them in place. Their journal is never removed by an Admin screen.
-- **The nightly cron** runs `journal_purge_bin` (removes Bin entries older than 30 days) and `send_journal_backups` (sends the weekly backup when the last one is 7 days old).
+- **The nightly cron** runs `journal_purge_bin` (removes Bin entries older than 30 days) and `send_journal_backups` (sends the weekly backup when the last one is 7 days old). `journal_thin_versions` runs after `journal_purge_bin`: it thins old versions of entries and Library items (all kept for 7 days, then one a day to 30 days, one a week to a year, one a month after that; frozen and newest versions are kept; owners can switch it off in Journal settings). It reads no text and ignores `JOURNAL_ENABLED`. Space figures: docs/JOURNAL.md.
 
 ---
 

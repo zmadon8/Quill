@@ -20,7 +20,7 @@
    --j-vh is set by journal.js from visualViewport, so the on-screen keyboard on a phone shrinks it (100dvh is the fallback). */
 .j-sheet[data-j-editor] { display: flex; flex-direction: column; min-height: calc(var(--j-vh, 100dvh) - 9rem); }
 .j-sheet[data-j-editor] > * { flex: 0 0 auto; }
-.j-sheet[data-j-editor] > textarea.j-text, .j-sheet[data-j-editor] > .j-read { flex: 1 1 auto; }
+.j-sheet[data-j-editor] > .j-wys, .j-sheet[data-j-editor] > .j-read { flex: 1 1 auto; }
 .j-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .j-date { font: 500 1.6rem/1.25 var(--font-serif); margin: 0; }
 .j-date small { font: 400 .95rem var(--font-sans); color: var(--muted); margin-left: 8px; }
@@ -39,6 +39,8 @@
 .j-tb.sep { width: 1px; min-width: 1px; padding: 0; margin: 4px 4px; background: var(--line-strong); height: 24px; }
 .j-body { font: 1.15rem/1.65 var(--font-serif); color: var(--ink); min-height: 14rem; }
 .j-body p { margin: 0 0 .9rem; }
+.j-body h1 { font-size: 1.5rem; margin: 1.2rem 0 .4rem; }
+.j-body h2 { font-size: 1.35rem; margin: 1.2rem 0 .4rem; }
 .j-body h3 { font-size: 1.2rem; margin: 1.2rem 0 .4rem; }
 .j-body blockquote { margin: 0 0 .9rem; padding: 2px 0 2px 16px; border-left: 3px solid var(--accent-soft); color: var(--ink-3); }
 .j-body ul, .j-body ol { margin: 0 0 .9rem; padding-left: 1.5rem; }
@@ -46,7 +48,6 @@
 .j-body a { color: var(--accent-hover); text-decoration: underline; }
 .j-body mark, .j-hit { background: #FFF1B8; color: inherit; padding: 0 1px; border-radius: 2px; }
 .j-caret { display: inline-block; width: 2px; height: 1.1em; background: var(--accent); vertical-align: text-bottom; }
-.j-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
 /* Side cards */
 .j-side > * + * { margin-top: 16px; }
@@ -172,9 +173,26 @@ button.j-tb:hover { background: var(--paper-2); }
 input.j-field, select.j-field { font-family: inherit; }
 body.ledger main input.j-title { display: block; width: 100%; max-width: 100%; min-height: 0; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; padding: 4px 0; font: 500 1.35rem/1.3 var(--font-serif); }
 body.ledger main input.j-title:focus { outline: none; box-shadow: none; border-bottom-color: var(--accent-soft); }
-body.ledger main textarea.j-text { display: block; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 18rem; border: 0; background: transparent; resize: none; overflow: auto; padding: 0; flex: 1 1 auto; box-shadow: none; }
-body.ledger main textarea.j-text:focus { outline: none; border: 0; box-shadow: none; }
-.j-read { cursor: text; }
+/* The rich text editor box (data-j-body): a contenteditable div that grows with its text. Its look comes from the .j-body rules above. */
+body.ledger main .j-wys, body.ledger main .j-read { display: block; width: 100%; max-width: 100%; box-sizing: border-box; height: auto; min-height: max(36rem, 60vh); border: 0; background: transparent; padding: 0; flex: 1 1 auto; box-shadow: none; overflow: visible; overflow-wrap: anywhere; cursor: text; outline: none; }
+body.ledger main .j-wys[hidden], body.ledger main .j-read[hidden] { display: none; }
+body.ledger main .j-read { cursor: default; }
+/* About 20 lines tall on a laptop (1.15rem at 1.65 line height is about 1.9rem a line). The box has no height cap and no inner scrollbar: it grows with its text and the page scrolls.
+   Phone: sized to the visible window (above the on-screen keyboard) instead. */
+@media (max-width: 899px) { body.ledger main .j-wys, body.ledger main .j-read { min-height: max(16rem, calc(var(--j-vh, 100dvh) - 16rem)); } }
+/* Details menu: a button at the right end of the toolbar and an overlay panel under it (absolutely positioned, so nothing below moves). */
+.j-toolbar { position: relative; align-items: center; }
+.j-fmt { display: contents; }
+.j-fmt[hidden] { display: none; }
+.j-details { position: relative; gap: 4px; }
+.j-details.attn::after { content: ""; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); border: 2px solid var(--paper); box-sizing: content-box; }
+.j-details-panel { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; min-width: 17rem; max-width: calc(100vw - 2rem); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; background: var(--white); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-float); font-size: 13px; color: var(--muted); }
+.j-details-panel[hidden] { display: none; }
+.j-details-panel .btn { align-self: stretch; text-align: center; justify-content: center; }
+.j-alert { margin: 8px 0 0; padding: 10px 14px; border: 1px solid var(--danger); border-left-width: 4px; border-radius: var(--radius); background: var(--danger-tint); color: var(--ink); font-size: .95rem; }
+.j-alert[hidden] { display: none; }
+.j-sheet.j-ro .j-x { display: none; }
+.j-wys[data-empty]::before { content: attr(data-placeholder); color: var(--faint); float: left; height: 0; pointer-events: none; }
 .j-pop[hidden], .j-pop.link[hidden] { display: none; }
 .j-pop .opt { cursor: pointer; width: 100%; box-sizing: border-box; background: transparent; border: 0; text-align: left; }
 .j-pop .opt:hover { background: var(--accent-tint); }
@@ -182,7 +200,7 @@ body.ledger main textarea.j-text:focus { outline: none; border: 0; box-shadow: n
 .j-state.saving::before { background: var(--warn); }
 .j-lock .j-note { font-size: .9rem; }
 /* Focus mode: only the text is left; Escape leaves it. */
-body.j-focus .site-header, body.j-focus .j-side, body.j-focus .j-meta, body.j-focus .j-foot, body.j-focus .j-toolbar > :not([data-j-focus]), body.j-focus .j-entry-tabs, body.j-focus .skip-link { display: none; }
+body.j-focus .site-header, body.j-focus .j-side, body.j-focus .j-meta, body.j-focus .j-toolbar > :not([data-j-focus]), body.j-focus .j-entry-tabs, body.j-focus .skip-link { display: none; }
 body.j-focus .j-cols { grid-template-columns: minmax(0, 1fr); }
 body.j-focus .j-sheet { max-width: 48rem; width: 100%; margin: 0 auto; border-color: transparent; box-shadow: none; background: transparent; min-height: calc(var(--j-vh, 100dvh) - 6rem); }
 body.j-focus .j-toolbar { border: 0; background: transparent; justify-content: flex-end; }
