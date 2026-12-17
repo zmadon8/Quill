@@ -29,7 +29,7 @@ def _editor(request, entry, day, new=False):
     context = shell(
         request, "today" if day == svc.today() else "", f"{day:%A}, {day.day} {day:%B %Y}",
         entry=entry, day=day, is_new=new, same_day=same_day, position=position, total=total,
-        tag_names=tags.names_for(entry) if entry else [], on_this_day=svc.on_this_day(user, day),
+        tag_names=tags.names_for(entry) if entry else [], on_this_day=svc.on_this_day(user, day) if request.journal.show_on_this_day else [],
         read_html=markdown.render(entry.body, search.words(query)) if (entry and query) else "", query=query,
         words=word_count(entry.body) if entry else 0, is_today=(day == svc.today()),
         changed_ms=int(entry.changed_at.timestamp() * 1000) if entry else 0,
