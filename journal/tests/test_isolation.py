@@ -201,7 +201,7 @@ class SecretsNeverLeave(IsolationBase):
         self.assert_no_secret(body_of(self.client.get("/find/?q=ZEBRAQUILL", follow=True)), "owner suite search")
 
     def test_the_settings_catalogue_has_only_the_access_entry(self):
-        """The one Journal line in Find-a-setting is the Admin's access tick. No journal setting of the owner is listed."""
+        """Find-a-setting lists only the Admin's access tick and the Journal name (name only). No journal setting of the owner is listed."""
         from accounts import settings_catalogue
 
         with open(settings_catalogue.__file__, encoding="utf-8") as handle:
@@ -209,7 +209,9 @@ class SecretsNeverLeave(IsolationBase):
         self.assertTrue(lines)
         for line in lines:
             self.assertTrue("can use the journal" in line or "journal diary private access" in line or "hides the journal" in line
-                            or "private journal" in line, line)
+                            or "private journal" in line or "journal name" in line or "rename journal diary" in line, line)
+        for owner_setting in ("lock timeout", "opening screen", "library switch", "backup", "passcode"):
+            self.assertFalse([line for line in lines if owner_setting in line], owner_setting)
 
     def test_backup_file_has_no_journal_table_and_no_secret_word(self):
         backup = services.create_backup("manual", self.admin)

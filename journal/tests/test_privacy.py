@@ -107,8 +107,13 @@ class NotReachableFromAdminTools(SimpleTestCase):
     def test_no_journal_model_is_registered_with_a_django_admin(self):
         self.assertFalse(apps.is_installed("django.contrib.admin"))
 
-    def test_not_a_renameable_suite_name(self):
-        self.assertNotIn("journal", DEFAULT_NAMES)
+    def test_rename_exposes_only_the_display_name(self):
+        """The Journal is renameable like other modules, but the SuiteName row holds only a display string."""
+        from accounts.models import SuiteName
+
+        self.assertEqual(DEFAULT_NAMES["journal"], "Journal")
+        self.assertEqual({f.name for f in SuiteName._meta.get_fields()}, {"id", "key", "display_name"})
+        self.assertFalse([f.name for f in SuiteName._meta.get_fields() if f.is_relation])
 
     def test_models_have_no_profile_column(self):
         for model in apps.get_app_config("journal").get_models():
