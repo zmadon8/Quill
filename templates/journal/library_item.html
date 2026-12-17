@@ -12,7 +12,7 @@
   </div>
   <div class="j-meta" style="margin-top:-12px;border-top:0;padding-top:0"><label style="flex:1 1 auto">Tags <span data-j-chips>{% for name in tag_names %}<span class="j-tag" data-tag="{{ name }}">{{ name }} <button type="button" class="j-x" aria-label="Remove tag {{ name }}">&times;</button></span> {% endfor %}</span><span class="j-rel"><input type="text" class="j-field" data-j-tag-input placeholder="add tag&hellip;" autocomplete="off" maxlength="40" style="border-style:dashed"><span class="j-pop" data-j-tag-pop hidden></span></span></label></div>
   {% include "journal/_toolbar.html" %}
-  <textarea class="j-body j-text" data-j-body aria-label="Item text" placeholder="Start writing&hellip;" style="min-height:10rem">{{ item.body }}</textarea>
+  <textarea class="j-body j-text" data-j-body aria-label="Item text" placeholder="Start writing&hellip;">{{ item.body }}</textarea>
   <div class="j-foot"><span>{% if item %}<span data-j-words>{{ words }}</span> word{{ words|pluralize }}{% else %}Nothing is saved until you type.{% endif %}</span>
     <span style="display:inline-flex;gap:8px"><button type="button" class="btn primary sm" data-j-copy data-copy-render>Copy</button>{% if item %}<a class="btn q sm" href="{% url 'journal_library_versions' item.pk %}">Version history{% if version_count > 1 %} ({{ version_count }}){% endif %}</a><a class="btn q sm" href="{% url 'journal_library_bin' item.pk %}">Move to Bin</a>{% endif %}</span></div>
 </article>
