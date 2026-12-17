@@ -1,6 +1,6 @@
 {% extends "journal/base_journal.html" %}
 {% block journal_main %}<div class="j-print-bar"><button type="button" class="primary" data-j-print>Print or save as PDF</button> <a href="{% url 'journal_settings_export' %}">Back to Backup and export</a></div>
-<h1>Journal{% if start %} from {{ start|date:"j F Y" }}{% endif %}{% if end %} to {{ end|date:"j F Y" }}{% endif %}</h1>
+<h1>{{ journal_name }}{% if start %} from {{ start|date:"j F Y" }}{% endif %}{% if end %} to {{ end|date:"j F Y" }}{% endif %}</h1>
 <p class="setting-help">{{ entries|length }} entr{{ entries|length|pluralize:"y,ies" }}, {{ words }} words.</p>
 {% for e in entries %}<article class="j-print-entry"><h2>{{ e.entry.entry_date|date:"l j F Y" }}{% if e.entry.title %}: {{ e.entry.title }}{% endif %}</h2>
 {% if e.tags %}<p class="setting-help">Tags: {{ e.tags|join:", " }}</p>{% endif %}{% if e.entry.location %}<p class="setting-help">Location: {{ e.entry.location }}</p>{% endif %}

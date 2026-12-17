@@ -329,3 +329,42 @@ class Browse(JTestCase):
         self.make_entry(day=date(2026, 1, 2), body="y", location="Marine Drive")
         got = self.client.get(reverse("journal_suggest_locations") + "?q=court").json()["locations"]
         self.assertEqual(got, ["Bombay High Court, Court Room 12"])
+
+
+class OnThisDaySetting(JTestCase):
+    """The per-owner "Show On this day on Today" setting."""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse("journal_day", args=[date(2026, 12, 16)])
+        self.make_entry(day=date(2025, 12, 16), body="remembered from last year")
+
+    def set_option(self, client, on):
+        return client.post(reverse("journal_settings"), {"show_on_this_day": ["0", "1"] if on else "0"})
+
+    def test_default_is_on_and_shows_earlier_years(self):
+        self.assertTrue(self.user.journal_settings.show_on_this_day)
+        page = self.client.get(self.url)
+        self.assertContains(page, "On this day")
+        self.assertContains(page, "remembered from last year")
+        self.assertContains(self.client.get(reverse("journal_settings")), "Show On this day on Today")
+
+    def test_off_hides_it_and_the_card_uses_the_full_width_then_on_restores_it(self):
+        self.set_option(self.client, False)
+        self.user.journal_settings.refresh_from_db()
+        self.assertFalse(self.user.journal_settings.show_on_this_day)
+        page = self.client.get(self.url)
+        self.assertNotContains(page, "On this day")
+        self.assertNotContains(page, "remembered from last year")
+        self.assertContains(page, "j-solo")
+        self.set_option(self.client, True)
+        self.assertContains(self.client.get(self.url), "remembered from last year")
+
+    def test_a_post_without_the_field_leaves_it_alone(self):
+        self.set_option(self.client, False)
+        self.client.post(reverse("journal_settings"), {"opening_screen": "today"})
+        self.assertNotContains(self.client.get(self.url), "On this day")
+
+    def test_another_users_setting_does_not_affect_yours(self):
+        self.set_option(self.client_for(self.other), False)
+        self.assertContains(self.client.get(self.url), "remembered from last year")

@@ -86,6 +86,8 @@ SETTINGS = (
        "Settings > Display > Names", EVERYONE, "settings", vis=ADMIN, words="rename home"),
     _s("display", "Program names", "The names of the Case Law Diary, the Fee Register and Investments, everywhere they are shown.",
        "Settings > Display > Names", EVERYONE, "settings", vis=ADMIN, words="rename case law diary fee register investments"),
+    _s("display", "Journal name", "The Journal's name (Journal unless you change it), on its Home card, header, page titles, lock screens, settings and weekly backup email. Only the name is shown here.",
+       "Settings > Display > Names", EVERYONE, "settings", vis=ADMIN, words="rename journal diary"),
 
     # ---- Start Screens ------------------------------------------------------------------------------------------------
     _s("start", "Open after login", "The screen that opens when you sign in: Home, or one program.",

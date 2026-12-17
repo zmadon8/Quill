@@ -20,6 +20,7 @@ register_converter(IsoDateConverter, "isodate")
 urlpatterns = [
     path("", views_lock.landing, name="journal_landing"),
     path("lock/", views_lock.lock_page, name="journal_lock"),
+    path("lock/reset/", views_lock.lock_reset, name="journal_lock_reset"),
     path("lock/now/", views_lock.lock_now, name="journal_lock_now"),
     path("today/", views_entries.today_view, name="journal_today"),
     path("day/<isodate:day>/", views_entries.day_view, name="journal_day"),

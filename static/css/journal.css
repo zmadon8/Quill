@@ -11,8 +11,16 @@
 .j-cols.j-lib { grid-template-columns: 16rem minmax(0, 1fr) 24rem; }
 .j-cols.j-lib-2 { grid-template-columns: 16rem minmax(0, 1fr); }
 
+/* Only one column when there is no side column (nothing reserved on the right). */
+.j-cols.j-solo { grid-template-columns: minmax(0, 1fr); }
+
 /* The writing sheet: a white card with a serif body, like the reading pages of the Case Law Diary. */
 .j-sheet { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 20px 28px 24px; }
+/* The editing sheet is a column that fills the visible window below the header; the body grows into the spare height.
+   --j-vh is set by journal.js from visualViewport, so the on-screen keyboard on a phone shrinks it (100dvh is the fallback). */
+.j-sheet[data-j-editor] { display: flex; flex-direction: column; min-height: calc(var(--j-vh, 100dvh) - 9rem); }
+.j-sheet[data-j-editor] > * { flex: 0 0 auto; }
+.j-sheet[data-j-editor] > textarea.j-text, .j-sheet[data-j-editor] > .j-read { flex: 1 1 auto; }
 .j-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .j-date { font: 500 1.6rem/1.25 var(--font-serif); margin: 0; }
 .j-date small { font: 400 .95rem var(--font-sans); color: var(--muted); margin-left: 8px; }
@@ -121,6 +129,8 @@
 @media (max-width: 899px) {
   .j-cols, .j-cols.j-lib, .j-cols.j-lib-2 { grid-template-columns: minmax(0, 1fr); }
   .j-sheet { padding: 14px 16px 18px; }
+  .j-sheet[data-j-editor] { min-height: calc(var(--j-vh, 100dvh) - 7rem); }
+  body.j-focus .j-sheet { min-height: calc(var(--j-vh, 100dvh) - 4rem); }
   .j-row { grid-template-columns: minmax(0, 1fr); }
   .j-row .tags { justify-content: flex-start; }
   .j-day { min-height: 3.4rem; padding: 4px 6px; }
@@ -160,10 +170,10 @@ button.j-tb { cursor: pointer; }
 button.j-tb:hover { background: var(--paper-2); }
 .j-x { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0 2px; font-size: 1rem; line-height: 1; }
 input.j-field, select.j-field { font-family: inherit; }
-input.j-title { display: block; width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; background: transparent; padding: 4px 0; }
-input.j-title:focus { outline: none; border-bottom-color: var(--accent-soft); }
-textarea.j-text { display: block; width: 100%; box-sizing: border-box; min-height: 18rem; border: 0; background: transparent; resize: vertical; padding: 0; }
-textarea.j-text:focus { outline: none; }
+body.ledger main input.j-title { display: block; width: 100%; max-width: 100%; min-height: 0; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; padding: 4px 0; font: 500 1.35rem/1.3 var(--font-serif); }
+body.ledger main input.j-title:focus { outline: none; box-shadow: none; border-bottom-color: var(--accent-soft); }
+body.ledger main textarea.j-text { display: block; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 18rem; border: 0; background: transparent; resize: none; overflow: auto; padding: 0; flex: 1 1 auto; box-shadow: none; }
+body.ledger main textarea.j-text:focus { outline: none; border: 0; box-shadow: none; }
 .j-read { cursor: text; }
 .j-pop[hidden], .j-pop.link[hidden] { display: none; }
 .j-pop .opt { cursor: pointer; width: 100%; box-sizing: border-box; background: transparent; border: 0; text-align: left; }
@@ -174,7 +184,7 @@ textarea.j-text:focus { outline: none; }
 /* Focus mode: only the text is left; Escape leaves it. */
 body.j-focus .site-header, body.j-focus .j-side, body.j-focus .j-meta, body.j-focus .j-foot, body.j-focus .j-toolbar > :not([data-j-focus]), body.j-focus .j-entry-tabs, body.j-focus .skip-link { display: none; }
 body.j-focus .j-cols { grid-template-columns: minmax(0, 1fr); }
-body.j-focus .j-sheet { max-width: 44rem; margin: 0 auto; border-color: transparent; box-shadow: none; background: transparent; }
+body.j-focus .j-sheet { max-width: 48rem; width: 100%; margin: 0 auto; border-color: transparent; box-shadow: none; background: transparent; min-height: calc(var(--j-vh, 100dvh) - 6rem); }
 body.j-focus .j-toolbar { border: 0; background: transparent; justify-content: flex-end; }
 
 /* Library: small inline forms (new folder, rename, move) in the folder pane, and the pane's disclosure buttons. */

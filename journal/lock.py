@@ -8,7 +8,8 @@ State lives in two places:
   unlock flag (a new tab, or after a tab was closed). That second rule is browser-side only: the server does not learn that a tab closed, so
   until the timeout passes or a page loads and runs the script, a request to the server is still answered.
 
-Nobody can read or reset the passcode from the app, an Admin included. It is a Django password hash (``make_password``).
+Nobody can read the passcode, an Admin included, and an Admin cannot reset it. The owner can reset it from the lock page by typing their
+Quill login password (``reset_with_login_password``). It is a Django password hash (``make_password``).
 """
 from datetime import timedelta
 
@@ -83,6 +84,32 @@ def check_passcode(user, code):
                 row.failed_attempts = 0
                 row.locked_until = None
                 row.save(update_fields=["failed_attempts", "locked_until"])
+            return OK, row
+        row.failed_attempts += 1
+        if row.failed_attempts >= MAX_WRONG:
+            row.failed_attempts = 0
+            row.locked_until = now + WAIT
+        row.save(update_fields=["failed_attempts", "locked_until"])
+        return (WAITING if row.locked_until else WRONG), row
+
+
+def reset_with_login_password(user, password, code):
+    """Check ``user``'s Quill login password and, when right, set the new passcode (entries are untouched). Returns ``(result, row)``.
+
+    The wrong-attempt counter and the five-minute wait are the same ones the passcode uses: five wrong login passwords in a row start the
+    five-minute wait, and while it runs the password is not looked at. Sharing them means no second guessing route around the limit.
+    ``OK`` clears the counter and the wait and replaces the passcode hash.
+    """
+    now = timezone.now()
+    with transaction.atomic():
+        row = JournalSettings.objects.select_for_update().get(owner=user)
+        if wait_remaining(row, now):
+            return WAITING, row
+        if user.check_password(password or ""):
+            row.passcode_hash = make_password(code)
+            row.failed_attempts = 0
+            row.locked_until = None
+            row.save(update_fields=["passcode_hash", "failed_attempts", "locked_until"])
             return OK, row
         row.failed_attempts += 1
         if row.failed_attempts >= MAX_WRONG:

@@ -29,8 +29,12 @@ def settings_page(request):
             row.opening_screen = choice
             row.save(update_fields=["opening_screen"])
             messages.success(request, "Saved.")
+        if request.POST.get("show_on_this_day") in ("0", "1"):  # the form always sends 0, then 1 when ticked
+            row.show_on_this_day = request.POST.get("show_on_this_day") == "1"
+            row.save(update_fields=["show_on_this_day"])
+            messages.success(request, "Saved.")
         return redirect("journal_settings")
-    return render(request, "journal/settings.html", shell(request, "", "Journal settings", jn_sub=_settings_nav("journal"), choices=_opening_choices(row), current=row.opening_screen))
+    return render(request, "journal/settings.html", shell(request, "", "Journal settings", jn_sub=_settings_nav("journal"), choices=_opening_choices(row), current=row.opening_screen, show_on_this_day=row.show_on_this_day))
 
 
 @journal_required

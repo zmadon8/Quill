@@ -131,6 +131,7 @@ One row per key (`key`, `display_name`). Nothing is per user or per profile.
 | `home` | Name of the Home page | Settings > Display > Names | Suite-wide | Everyone |
 | `diary` | Name of the Case Law Diary | Settings > Display > Names | Suite-wide | Everyone |
 | `fees` | Name of the Fee Register (field offered only while the program is switched on) | Settings > Display > Names | Suite-wide | Everyone |
+| `journal` | Name of the Journal (default "Journal"; field offered only while the Journal is switched on, JOURNAL_ENABLED). Shown on its Home card, header, page titles, lock and passcode reset screens, Journal settings and the weekly backup email. Only the name is stored in this row; it says nothing about anyone's journal. Kept in the site backup like the other names (`SuiteName`) | Settings > Display > Names | Suite-wide | Everyone |
 
 ## 3. Case Law Diary (`diary` app)
 

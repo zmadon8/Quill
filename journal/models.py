@@ -30,6 +30,7 @@ class JournalSettings(models.Model):
     opening_screen = models.CharField(max_length=10, choices=OPENING_CHOICES, default=OPEN_TODAY)
     lock_timeout_minutes = models.PositiveSmallIntegerField(default=10)
     library_enabled = models.BooleanField(default=True)
+    show_on_this_day = models.BooleanField(default=True)
     library_tags_shared = models.BooleanField(default=False)
     passcode_hash = models.CharField(max_length=255, blank=True, default="")
     failed_attempts = models.PositiveSmallIntegerField(default=0)

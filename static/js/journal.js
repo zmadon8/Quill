@@ -268,12 +268,32 @@
     }
 
     [titleEl, bodyEl, locEl].forEach(function (el) { el.addEventListener("input", schedule); });
+
+    // The body has no inner scrollbar: it grows with its text (CSS makes it at least as tall as the window).
+    function grow() {
+      if (bodyEl.hidden) { return; }
+      bodyEl.style.overflow = "hidden";
+      bodyEl.style.height = "auto";
+      bodyEl.style.height = bodyEl.scrollHeight + "px";
+    }
+    bodyEl.addEventListener("input", grow);
+    window.addEventListener("resize", grow);
+    window.addEventListener("load", grow);
+    document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-j-focus]")) { setTimeout(grow, 0); } });
+    grow();
+    // Phone: size to the part of the screen that is visible while the on-screen keyboard is open.
+    var vv = window.visualViewport;
+    if (vv) {
+      var fit = function () { document.documentElement.style.setProperty("--j-vh", vv.height + "px"); grow(); };
+      vv.addEventListener("resize", fit);
+      fit();
+    }
     if (dateEl) { dateEl.addEventListener("change", schedule); }
     if (folderEl) { folderEl.addEventListener("change", schedule); }
     if (pinEl) { pinEl.addEventListener("change", schedule); }
 
     if (readEl) {
-      var edit = function () { readEl.hidden = true; if (readNote) { readNote.hidden = true; } bodyEl.hidden = false; bodyEl.focus(); };
+      var edit = function () { readEl.hidden = true; if (readNote) { readNote.hidden = true; } bodyEl.hidden = false; grow(); bodyEl.focus(); };
       readEl.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("a")) { edit(); } });
       readEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { edit(); } });
     } else {

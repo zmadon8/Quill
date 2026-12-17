@@ -15,6 +15,7 @@ from mailer import sender
 from mailer import services as mail_services
 from mailer.models import DEFAULT_MAX_MB
 
+from .home import name as journal_name
 from .models import Entry, EntryTag, EntryVersion, ItemTag, JournalSettings, LibraryFolder, LibraryItem, Tag
 
 FORMAT = "quill-journal-backup"
@@ -154,7 +155,7 @@ def send_backup(row, now=None):
     if not mail_services.is_configured():
         return False, "Email is not set up on this server (EMAIL_HOST is missing), so the backup cannot be sent."
     stamp = timezone.localtime(now).strftime("%Y-%m-%d")
-    subject = "%s journal backup %s" % (sender.site_name(), stamp)
+    subject = "%s %s backup %s" % (sender.site_name(), journal_name(), stamp)
     try:
         raw, number = build_file(row.owner)  # the 15 MB cap counts the zip
         if len(raw) > MAX_BYTES:

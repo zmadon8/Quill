@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import entries as entry_svc
+from .home import name as journal_name
 
 
 def nav(active, library=False):
@@ -21,7 +22,7 @@ def shell(request, active, title, **extra):
     row = getattr(request, "journal", None)
     context = {
         "jn_nav": nav(active, bool(row and row.library_enabled)),
-        "page_title_text": title,
+        "page_title_text": title.replace("Journal", journal_name(), 1) if title.startswith("Journal") else title,
         "jn_timeout": (row.lock_timeout_minutes if row else 10),
         "jn_lock_label": "Locks again after %d minute%s of no use. Opening a journal page in a new tab or after a tab was closed locks it again." % (
             row.lock_timeout_minutes if row else 10, "" if (row and row.lock_timeout_minutes == 1) else "s"),

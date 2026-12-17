@@ -17,6 +17,7 @@
     {% include "_setting_row.html" with f=form.diary_name help="The diary's name: top left on its pages (unless a profile has its own Home Page Name), in page titles, as its Settings tab, and at the start of exported file names (unless a profile has its own)." who="all" %}
     {% if form.fees_name %}{% include "_setting_row.html" with f=form.fees_name help="The Fee Register's name, wherever it is shown." who="all" %}{% endif %}
     {% if form.investments_name %}{% include "_setting_row.html" with f=form.investments_name help="Investments' name, wherever it is shown. Leave it as it is to keep the current name." who="all" %}{% endif %}
+    {% if form.journal_name %}{% include "_setting_row.html" with f=form.journal_name help="The Journal's name, wherever it is shown: its Home card, its header, page titles, the lock screens, Journal settings and the weekly backup email. Only the name is shown here. Leave blank for Journal." who="all" %}{% endif %}
     <p class="section-actions"><button type="submit" class="primary">Save</button> <a href="{% url 'home' %}?home=1">Cancel</a></p>
   </section>
 </form>

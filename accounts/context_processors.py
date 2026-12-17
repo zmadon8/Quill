@@ -46,7 +46,7 @@ def suite_names(request):
     names, site = _read(request)
     return {"site_name": site,
             "home_name": names[suite.KEY_HOME], "diary_name": names[suite.KEY_DIARY], "fees_name": names[suite.KEY_FEES],
-            "investments_name": names[suite.KEY_INVESTMENTS],
+            "investments_name": names[suite.KEY_INVESTMENTS], "journal_name": names[suite.KEY_JOURNAL],
             "investments_on": programs.investments_enabled(),
             "home_header_words": True}
 

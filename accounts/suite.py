@@ -12,12 +12,14 @@ KEY_HOME = "home"
 KEY_DIARY = "diary"
 KEY_FEES = "fees"
 KEY_INVESTMENTS = "investments"
+KEY_JOURNAL = "journal"
 
 DEFAULT_NAMES = {
     KEY_HOME: "Home",
     KEY_DIARY: "Case Law Diary",
     KEY_FEES: "Fee Register",
     KEY_INVESTMENTS: "Investments",
+    KEY_JOURNAL: "Journal",
 }
 MAX_NAME_LENGTH = 60
 #: The name of the whole website (emails, password reset, shared page titles), set on Admins > Appearance. Kept in a

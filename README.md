@@ -8,7 +8,7 @@ The longer plans are in `docs/PLAN.md` (what is built when), `docs/DESIGN.md` (h
 
 - A login page. After 5 wrong passwords for a username, that username is blocked for 15 minutes.
 - Three roles: **Admin** (everything, including users and backups), **Editor** (reads and edits the diary) and **Reader** (reads only). New accounts are Readers. Log out is on the Home page (the program picker) only; your role is shown next to it. See `docs/DESIGN.md` section 9.6 for what each role may do (the diary screens come in later milestones).
-- A Settings screen (Admin only, linked from the Home page next to Users): rename the Home page and the case law diary (shown as "Case Law Diary" by default). Only the displayed names change; the app, address names and code keep their internal names, and the names are saved in backups.
+- A Settings screen (Admin only, linked from the Home page next to Users): rename the Home page and the case law diary (shown as "Case Law Diary" by default). Only the displayed names change; the app, address names and code keep their internal names, and the names are saved in backups. The Journal's name ("Journal" by default) is changed there too.
 - A Users screen (Admin only, linked from the Home page): add a person, change a password, disable or delete a person, and choose or change their role. The app will not let you delete or disable yourself, or remove the last Admin.
 - Profiles: separate data spaces (like separate notebooks) inside a program, for example "Madon - Case Law" and "Junior - Case Law". Each user has access to **one** profile per program (the Case Law Diary is one program), so the data of other profiles is never shown. Existing data and users were put into a profile called "Main". Admin only: a **Profiles** screen (linked on the Home page next to Users and Settings) to add, rename and delete profiles. See `docs/DESIGN.md` section 3.5.
 - A Backups screen at `/backups/` (Admin only, linked from Home): "Backup now", a list of saved backups with Download and Restore, and a history of what happened.
@@ -221,7 +221,7 @@ A third program in the same site, at `/investments/`: a portfolio tracker for sh
 
 ### Journal
 
-A private daily journal at `/journal/`: one journal per user, switched on per user by an Admin (Users > edit > "Can use the Journal", off by default), behind its own passcode, with its text stored as plain text in the database (anyone with database access can read it). Today, Timeline, Calendar, On this day, Tags, Search, version history and a Bin (30 days). Settings: `JOURNAL_ENABLED` (works like `FEES_ENABLED`; `render.yaml` sets `0` until the go-ahead). Design and limits: `docs/DESIGN.md` D264; care: `docs/MAINTENANCE.md` section 13a. Nightly: `journal_purge_bin`. Tests: `python manage.py test journal`. Mock-ups: `design/journal/mockups/`.
+A private daily journal at `/journal/`: one journal per user, switched on per user by an Admin (Users > edit > "Can use the Journal", off by default), behind its own passcode, with its text stored as plain text in the database (anyone with database access can read it). Today, Timeline, Calendar, On this day (can be turned off in Journal settings), Tags, Search, version history and a Bin (30 days). Settings: `JOURNAL_ENABLED` (works like `FEES_ENABLED`; `render.yaml` sets `0` until the go-ahead). Design and limits: `docs/DESIGN.md` D264; care: `docs/MAINTENANCE.md` section 13a. Nightly: `journal_purge_bin`. Tests: `python manage.py test journal`. Mock-ups: `design/journal/mockups/`.
 
 ### Fee Register (the Fees program)
 
