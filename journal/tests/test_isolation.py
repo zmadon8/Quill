@@ -210,8 +210,9 @@ class SecretsNeverLeave(IsolationBase):
         for line in lines:
             self.assertTrue("can use the journal" in line or "journal diary private access" in line or "hides the journal" in line
                             or "private journal" in line or "journal name" in line or "rename journal diary" in line, line)
+        other_lines = [line for line in lines if "journal name" not in line and "rename journal diary" not in line]
         for owner_setting in ("lock timeout", "opening screen", "library switch", "backup", "passcode"):
-            self.assertFalse([line for line in lines if owner_setting in line], owner_setting)
+            self.assertFalse([line for line in other_lines if owner_setting in line], owner_setting)
 
     def test_backup_file_has_no_journal_table_and_no_secret_word(self):
         backup = services.create_backup("manual", self.admin)

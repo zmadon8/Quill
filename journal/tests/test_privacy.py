@@ -112,7 +112,7 @@ class NotReachableFromAdminTools(SimpleTestCase):
         from accounts.models import SuiteName
 
         self.assertEqual(DEFAULT_NAMES["journal"], "Journal")
-        self.assertEqual({f.name for f in SuiteName._meta.get_fields()}, {"id", "key", "display_name"})
+        self.assertEqual({f.name for f in SuiteName._meta.get_fields()}, {"id", "key", "display_name", "created_at", "updated_at"})
         self.assertFalse([f.name for f in SuiteName._meta.get_fields() if f.is_relation])
 
     def test_models_have_no_profile_column(self):
