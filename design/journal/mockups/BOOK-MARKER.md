@@ -60,3 +60,21 @@ About one to two days with tests for the simple version (model, calendar icon an
 5. Should the Today page remind you ("Written in my book today?") or only show the switch in Details?
 6. Can you mark a future date (a plan to write), or only today and the past?
 7. Is a hard delete fine, or should removed marks go to the Bin?
+
+## Screenshots
+
+![Calendar with book marks](images/bookmark-calendar.png)
+
+Calendar with marks.
+
+![Tap-a-day menu](images/bookmark-day-menu.png)
+
+Tap-a-day menu and the Details switch.
+
+![Alternative with a note per mark](images/bookmark-alt-note.png)
+
+Alternative with a short note per mark and a book list.
+
+![Phone bottom sheet](images/bookmark-phone.png)
+
+Phone with the bottom sheet.
