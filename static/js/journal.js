@@ -1,7 +1,8 @@
 // Journal: lock timer, tab lock, shortcuts and the entry editor (autosave, formatting toolbar, tags, locations, focus mode).
 // Plain JavaScript, no build step. Text from the server is only ever put in the page with textContent / value, never innerHTML.
 // The editor is WYSIWYG: [data-j-body] is a contenteditable box that shows the real bold, italic, headings and so on, and the stored value is
-// Markdown in the hidden textarea [data-j-md] (converted by journal-md.js, which must be loaded first). The editor's own HTML is never stored or sent.
+// Markdown in the hidden textarea [data-j-md] (converted by journal-md.js, which must be loaded first). The extra formats (alignment, indent, colour, size,
+// highlight, checklists, tables, footnotes) are set on the editor's own nodes below and stored as the Markdown subset described in journal-md.js. The editor's own HTML is never stored or sent.
 (function () {
   "use strict";
   var script = document.currentScript;
@@ -268,6 +269,10 @@
     window.addEventListener("pagehide", function () { if (rev !== savedRev && !inflight && !conflict && (id || !blank(payload()))) { try { post(root.dataset.autosave, payload(), true); } catch (e) { /* the draft is on the device */ } } });
 
     // ---- The rich text body. syncMd() writes the Markdown for what is on screen into the hidden textarea; setBody() does the reverse.
+    // A footnote number is one unit: it cannot be typed into or half deleted (the server's HTML does not mark it, so the editor does).
+    function lockRefs() {
+      Array.prototype.forEach.call(bodyEl.querySelectorAll("sup[data-fnref]"), function (n) { n.setAttribute("contenteditable", "false"); });
+    }
     function ensureBlock() {
       var last = bodyEl.lastElementChild;
       if (!last || last.nodeName === "HR") { var p = document.createElement("p"); p.appendChild(document.createElement("br")); bodyEl.appendChild(p); }
@@ -279,12 +284,14 @@
     function setBody(md) {
       while (bodyEl.firstChild) { bodyEl.removeChild(bodyEl.firstChild); }
       bodyEl.appendChild(JournalMd.markdownToFragment(md));
+      lockRefs();
       ensureBlock();
       mdEl.value = md;
       if (md.trim()) { bodyEl.removeAttribute("data-empty"); } else { bodyEl.setAttribute("data-empty", "1"); }
     }
     bodyEl.contentEditable = "true";
     try { document.execCommand("defaultParagraphSeparator", false, "p"); document.execCommand("styleWithCSS", false, false); } catch (e) { /* older browsers */ }
+    lockRefs();
     ensureBlock();
     if (mdEl.value.trim()) { bodyEl.removeAttribute("data-empty"); } else { bodyEl.setAttribute("data-empty", "1"); }
 
@@ -308,7 +315,14 @@
     }
 
     [titleEl, locEl].forEach(function (el) { el.addEventListener("input", schedule); });
-    bodyEl.addEventListener("input", function () { syncMd(); schedule(); });
+    // After Enter splits a block the new half copies the old one's attributes: a new checklist item starts unticked and a new footnote
+    // paragraph is an ordinary paragraph (its number belongs to the first).
+    function afterSplit() {
+      var li = closest(/^LI$/), p = closest(/^P$/);
+      if (li && li.hasAttribute("data-check")) { li.setAttribute("data-check", "0"); }
+      if (p && p.hasAttribute("data-fndef") && p.previousElementSibling && p.previousElementSibling.getAttribute("data-fndef") === p.getAttribute("data-fndef")) { p.removeAttribute("data-fndef"); }
+    }
+    bodyEl.addEventListener("input", function (e) { if (e.inputType === "insertParagraph") { afterSplit(); } syncMd(); schedule(); });
     function changed() { syncMd(); schedule(); }
 
     // The body has no inner scrollbar: it grows with its text (CSS makes it at least as tall as the window).
@@ -354,6 +368,7 @@
 
     // ---- Details menu: an overlay under the toolbar (nothing on the page moves). Closes on an outside click or Escape.
     function setDetails(open, back) {
+      if (open) { setMore(false); }
       detailsPanel.hidden = !open;
       detailsBtn.setAttribute("aria-expanded", open ? "true" : "false");
       if (!open && back) { detailsBtn.focus(); }
@@ -381,9 +396,25 @@
       while (n && n !== bodyEl) { if (n.nodeType === 1 && re.test(n.nodeName)) { return n; } n = n.parentNode; }
       return null;
     }
+    // Puts the caret back where it was in the text (focus may have moved to a menu button), then focuses the text.
+    function ensureSel() {
+      var sel = window.getSelection();
+      if (savedRange && (!sel.rangeCount || !bodyEl.contains(sel.anchorNode))) { sel.removeAllRanges(); sel.addRange(savedRange); }
+      bodyEl.focus();
+    }
+    function currentRange() {
+      var sel = window.getSelection();
+      return sel.rangeCount && bodyEl.contains(sel.anchorNode) ? sel.getRangeAt(0) : null;
+    }
+    // The top-level block of the text that holds a boundary point of a range.
+    function topOf(node, offset) {
+      if (node === bodyEl) { node = bodyEl.childNodes[Math.min(offset, bodyEl.childNodes.length - 1)] || null; }
+      while (node && node.parentNode !== bodyEl) { node = node.parentNode; }
+      return node && node.nodeType === 1 ? node : null;
+    }
     function exec(cmd, val) {
       if (conflict) { return false; }
-      bodyEl.focus();
+      ensureSel();
       var ok = false;
       try { ok = document.execCommand(cmd, false, val || null); } catch (e) { ok = false; }
       changed();
@@ -427,7 +458,24 @@
         linkPop.hidden = false; linkUrl.focus();
       }
     };
+    var savedRange = null;  // the last place the caret or selection was in the text: the menus and buttons act there even after focus moved to them
+    function selBlocks() {
+      var r = currentRange(), a, b, out = [], n;
+      if (!r) { return out; }
+      a = topOf(r.startContainer, r.startOffset); b = topOf(r.endContainer, r.endOffset);
+      for (n = a; n; n = n.nextElementSibling) {
+        if (/^(P|H[1-6]|UL|OL|BLOCKQUOTE|DIV)$/.test(n.nodeName)) { out.push(n); }
+        if (n === b) { break; }
+      }
+      return out;
+    }
     var pressed = {
+      align: function (b) { var blk = selBlocks()[0]; return (blk && blk.getAttribute("data-align") || "left") === b.dataset.value; },
+      strike: function () { return document.queryCommandState("strikeThrough"); },
+      sup: function () { return document.queryCommandState("superscript"); },
+      sub: function () { return document.queryCommandState("subscript"); },
+      highlight: function () { return !!closest(/^MARK$/); },
+      check: function () { var li = closest(/^LI$/); return !!(li && li.hasAttribute("data-check")); },
       bold: function () { return document.queryCommandState("bold"); },
       italic: function () { return document.queryCommandState("italic"); },
       underline: function () { return document.queryCommandState("underline"); },
@@ -441,15 +489,285 @@
     document.addEventListener("selectionchange", function () {
       var sel = window.getSelection();
       if (!sel.rangeCount || !bodyEl.contains(sel.anchorNode)) { return; }
+      savedRange = sel.getRangeAt(0).cloneRange();
       Array.prototype.forEach.call(fmtButtons, function (b) {
         var f = pressed[b.dataset.fmt];
-        if (f) { b.setAttribute("aria-pressed", f() ? "true" : "false"); }
+        if (f) { b.setAttribute("aria-pressed", f(b) ? "true" : "false"); }
       });
     });
+    // ---- More formatting (the "Aa" menu) and the alignment buttons. These work on the editor's own nodes: attributes on blocks (data-align, data-indent,
+    // data-check), spans (data-color, data-size), <mark>, tables and footnotes. journal-md.js turns exactly those into Markdown; nothing else is kept.
+    // Each is undone by its own opposite (Default, Normal, the same button again); they are not part of the browser's Undo list.
+    var COLORS = JournalMd.COLORS, SIZES = JournalMd.SIZES;
+    var TEXT_PARENTS_NO = /^(UL|OL|TABLE|THEAD|TBODY|TFOOT|TR)$/;
+    function mk(name, attrs) {
+      var n = document.createElement(name);
+      Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      return n;
+    }
+    function selectNodes(first, last) {
+      var r = document.createRange(), sel = window.getSelection();
+      r.setStartBefore(first); r.setEndAfter(last);
+      sel.removeAllRanges(); sel.addRange(r);
+      savedRange = r.cloneRange();
+    }
+    function caretIn(node, atEnd) {
+      var r = document.createRange(), sel = window.getSelection();
+      r.selectNodeContents(node); r.collapse(!atEnd);
+      sel.removeAllRanges(); sel.addRange(r);
+      savedRange = r.cloneRange();
+    }
+    // The pieces of text the selection covers, cut out as their own text nodes (a caret alone selects the word it is in).
+    function selectedTexts() {
+      var sel = window.getSelection(), r = currentRange();
+      if (!r) { return []; }
+      if (r.collapsed && sel.modify) {
+        try { sel.modify("move", "backward", "word"); sel.modify("extend", "forward", "word"); r = sel.getRangeAt(0); } catch (e) { /* no word selection here */ }
+      }
+      if (r.collapsed) { return []; }
+      var root = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentNode;
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), found = [], t;
+      while ((t = walker.nextNode())) {
+        if (!r.intersectsNode(t) || !t.nodeValue || TEXT_PARENTS_NO.test(t.parentNode.nodeName) || t.parentNode.closest("[contenteditable=false]")) { continue; }
+        var from = t === r.startContainer ? r.startOffset : 0, to = t === r.endContainer ? r.endOffset : t.nodeValue.length;
+        if (from < to) { found.push({ node: t, from: from, to: to }); }
+      }
+      // cut from the last piece backwards so earlier offsets stay right
+      return found.reverse().map(function (f) {
+        var mid = f.node;
+        if (f.to < mid.nodeValue.length) { mid.splitText(f.to); }
+        if (f.from > 0) { mid = mid.splitText(f.from); }
+        return mid;
+      }).reverse();
+    }
+    function wrapTexts(texts, make, reuse) {
+      var wrappers = texts.map(function (t) {
+        var p = t.parentNode;
+        if (reuse && p.nodeName === "SPAN" && p.childNodes.length === 1 && p !== bodyEl) { return p; }
+        var w = make(); p.insertBefore(w, t); w.appendChild(t);
+        return w;
+      });
+      if (wrappers.length) { selectNodes(wrappers[0], wrappers[wrappers.length - 1]); }
+    }
+    function spanAttr(name, value) {
+      return function () {
+        if (conflict) { return; }
+        ensureSel();
+        var texts = selectedTexts();
+        if (!texts.length) { return; }
+        var wrappers = texts.map(function (t) {
+          var p = t.parentNode, w = (p.nodeName === "SPAN" && p.childNodes.length === 1 && p !== bodyEl) ? p : null;
+          if (!w) { w = mk("span"); p.insertBefore(w, t); w.appendChild(t); }
+          w.setAttribute(name, value);  // "" means the default: it overrides a colour or size from outside
+          return w;
+        });
+        selectNodes(wrappers[0], wrappers[wrappers.length - 1]);
+        changed();
+      };
+    }
+    function toggleHighlight() {
+      if (conflict) { return; }
+      ensureSel();
+      var texts = selectedTexts();
+      if (!texts.length) { return; }
+      var all = texts.every(function (t) { return t.parentNode.closest("mark"); });
+      if (all) {
+        texts.forEach(function (t) {
+          var m = t.parentNode.closest("mark");
+          if (!m) { return; }
+          while (m.firstChild) { m.parentNode.insertBefore(m.firstChild, m); }
+          m.remove();
+        });
+        selectNodes(texts[0], texts[texts.length - 1]);
+      } else {
+        wrapTexts(texts.filter(function (t) { return !t.parentNode.closest("mark"); }), function () { return mk("mark", { "class": "j-hl" }); }, false);
+      }
+      changed();
+    }
+    function setAlign(value) {
+      if (conflict) { return; }
+      ensureSel();
+      selBlocks().forEach(function (b) { if (value === "left") { b.removeAttribute("data-align"); } else { b.setAttribute("data-align", value); } });
+      changed();
+    }
+    function stepIndent(by) {
+      if (conflict) { return; }
+      ensureSel();
+      selBlocks().forEach(function (b) {
+        var n = Math.max(0, Math.min(3, (parseInt(b.getAttribute("data-indent"), 10) || 0) + by));
+        if (n) { b.setAttribute("data-indent", String(n)); } else { b.removeAttribute("data-indent"); }
+      });
+      changed();
+    }
+    function selectedItems() {
+      var r = currentRange();
+      return r ? Array.prototype.filter.call(bodyEl.querySelectorAll("li"), function (li) { return r.intersectsNode(li); }) : [];
+    }
+    function toggleCheck() {
+      if (conflict) { return; }
+      ensureSel();
+      var items = selectedItems();
+      if (!items.length || closest(/^OL$/)) { exec("insertUnorderedList"); items = selectedItems(); }
+      var on = !items.every(function (li) { return li.hasAttribute("data-check"); });
+      items.forEach(function (li) { if (on) { if (!li.hasAttribute("data-check")) { li.setAttribute("data-check", "0"); } } else { li.removeAttribute("data-check"); } });
+      changed();
+    }
+    function toggleTick(li) { li.setAttribute("data-check", li.getAttribute("data-check") === "1" ? "0" : "1"); changed(); }
+
+    // Tables: the first row is the header (Markdown has no table without one).
+    function makeCell(tag) { var c = mk(tag); c.appendChild(mk("br")); return c; }
+    function makeRow(cols, tag) { var r = mk("tr"); for (var i = 0; i < cols; i++) { r.appendChild(makeCell(tag)); } return r; }
+    function cellInfo() {
+      var c = closest(/^(TD|TH)$/);
+      return c ? { cell: c, row: c.parentNode, table: c.closest("table") } : null;
+    }
+    function insertTable() {
+      if (conflict) { return; }
+      ensureSel();
+      var r = currentRange(), at = r ? topOf(r.endContainer, r.endOffset) : null;
+      var t = mk("table"), head = mk("thead"), body = mk("tbody");
+      head.appendChild(makeRow(3, "th")); body.appendChild(makeRow(3, "td")); body.appendChild(makeRow(3, "td"));
+      t.appendChild(head); t.appendChild(body);
+      if (at && at.nodeName === "P" && !at.textContent.trim() && !at.querySelector("img")) { bodyEl.replaceChild(t, at); }
+      else if (at) { bodyEl.insertBefore(t, at.nextSibling); }
+      else { bodyEl.appendChild(t); }
+      if (!t.nextElementSibling) { var p = mk("p"); p.appendChild(mk("br")); bodyEl.appendChild(p); }
+      caretIn(head.firstChild.firstChild, false);
+      changed();
+    }
+    function tableOp(op) {
+      return function () {
+        if (conflict) { return; }
+        ensureSel();
+        var info = cellInfo();
+        if (!info) { return; }
+        var t = info.table, row = info.row, idx = info.cell.cellIndex, rows = Array.prototype.slice.call(t.rows), cols = row.cells.length, next;
+        if (op === "tabledel") { next = t.nextElementSibling || t.previousElementSibling; t.remove(); ensureBlock(); if (next) { caretIn(next, false); } }
+        else if (op === "rowadd") {
+          var nr = makeRow(cols, "td");
+          if (row.parentNode.nodeName === "THEAD") {
+            var tb = t.tBodies[0] || t.appendChild(mk("tbody"));
+            tb.insertBefore(nr, tb.firstChild);
+          } else { row.parentNode.insertBefore(nr, row.nextSibling); }
+          caretIn(nr.cells[Math.min(idx, cols - 1)], false);
+        } else if (op === "rowdel") {
+          if (row.parentNode.nodeName === "THEAD") { return; }  // the header row stays; delete the table instead
+          next = row.nextElementSibling || row.previousElementSibling || t.rows[0];
+          var bodyOfRow = row.parentNode;
+          row.remove();
+          if (!bodyOfRow.rows.length) { bodyOfRow.remove(); }
+          caretIn(next.cells[Math.min(idx, next.cells.length - 1)], false);
+        } else if (op === "coladd") {
+          rows.forEach(function (r) { r.insertBefore(makeCell(r.parentNode.nodeName === "THEAD" ? "th" : "td"), r.cells[idx] ? r.cells[idx].nextSibling : null); });
+          caretIn(row.cells[idx + 1], false);
+        } else if (op === "coldel") {
+          if (cols < 2) { return; }  // the last column stays; delete the table instead
+          rows.forEach(function (r) { if (r.cells[idx]) { r.cells[idx].remove(); } });
+          caretIn(row.cells[Math.min(idx, row.cells.length - 1)], false);
+        }
+        changed();
+      };
+    }
+
+    // Footnotes: a numbered mark in the text and a numbered paragraph at the end for the note. Numbers follow the order of the marks.
+    function renumberNotes() {
+      var map = {}, count = 0;
+      Array.prototype.forEach.call(bodyEl.querySelectorAll("sup[data-fnref]"), function (n) {
+        var old = n.getAttribute("data-fnref");
+        if (!(old in map)) { map[old] = String(++count); }
+        n.setAttribute("data-fnref", map[old]); n.textContent = map[old];
+      });
+      var defs = Array.prototype.slice.call(bodyEl.querySelectorAll("p[data-fndef]"));
+      defs.forEach(function (p) {
+        var old = p.getAttribute("data-fndef");
+        if (!(old in map)) { map[old] = String(++count); }
+        p.setAttribute("data-fndef", map[old]);
+      });
+      defs.sort(function (a, b) { return parseInt(a.getAttribute("data-fndef"), 10) - parseInt(b.getAttribute("data-fndef"), 10); })
+        .forEach(function (p) { bodyEl.appendChild(p); });
+    }
+    function insertFootnote() {
+      if (conflict) { return; }
+      ensureSel();
+      var r = currentRange();
+      if (!r) { return; }
+      var inDef = closest(/^P$/);
+      if (inDef && inDef.hasAttribute("data-fndef")) { return; }  // not inside a note
+      var big = 0;
+      Array.prototype.forEach.call(bodyEl.querySelectorAll("sup[data-fnref], p[data-fndef]"), function (n) { big = Math.max(big, parseInt(n.getAttribute("data-fnref") || n.getAttribute("data-fndef"), 10) || 0); });
+      var label = String(big + 1);
+      var ref = mk("sup", { "data-fnref": label, contenteditable: "false" });
+      ref.textContent = label;
+      var rr = r.cloneRange(); rr.collapse(false); rr.insertNode(ref);
+      var def = mk("p", { "data-fndef": label });
+      def.appendChild(mk("br"));
+      bodyEl.appendChild(def);
+      renumberNotes();
+      caretIn(def, false);
+      changed();
+    }
+
+    actions.strike = function () { exec("strikeThrough"); };
+    actions.sup = function () { exec("superscript"); };
+    actions.sub = function () { exec("subscript"); };
+    actions.highlight = toggleHighlight;
+    actions.color = function (btn) { var v = btn.dataset.value; spanAttr("data-color", COLORS.indexOf(v) >= 0 ? v : "")(); };
+    actions.size = function (btn) { var v = btn.dataset.value; spanAttr("data-size", SIZES.indexOf(v) >= 0 ? v : "")(); };
+    actions.align = function (btn) { setAlign(btn.dataset.value); };
+    actions.indent = function () { stepIndent(1); };
+    actions.outdent = function () { stepIndent(-1); };
+    actions.check = toggleCheck;
+    actions.table = insertTable;
+    actions.rowadd = tableOp("rowadd"); actions.rowdel = tableOp("rowdel"); actions.coladd = tableOp("coladd"); actions.coldel = tableOp("coldel"); actions.tabledel = tableOp("tabledel");
+    actions.footnote = insertFootnote;
+
+    // ---- The More formatting overlay: opens under the "Aa" button, closes on Escape, an outside click, or after a choice. Keyboard: the button opens it
+    // and moves to its first button; Tab walks the buttons; Escape returns to the "Aa" button.
+    var moreBtn = $("[data-j-more]"), morePanel = $("[data-j-more-panel]");
+    function setMore(open, back) {
+      if (!moreBtn || !morePanel) { return; }
+      if (open && detailsPanel && !detailsPanel.hidden) { setDetails(false); }
+      morePanel.hidden = !open;
+      moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (!open && back) { moreBtn.focus(); }
+    }
+    if (moreBtn && morePanel) {
+      moreBtn.addEventListener("mousedown", function (e) { e.preventDefault(); });  // the text keeps its selection while the menu opens
+      moreBtn.addEventListener("click", function (e) {
+        var open = morePanel.hidden;
+        setMore(open);
+        if (open && e.detail === 0) { var first = morePanel.querySelector("button"); if (first) { first.focus(); } }  // opened from the keyboard
+      });
+      document.addEventListener("click", function (e) {
+        if (morePanel.hidden || morePanel.contains(e.target) || moreBtn.contains(e.target)) { return; }
+        setMore(false);
+      });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !morePanel.hidden) { e.stopPropagation(); setMore(false, true); } }, true);
+      morePanel.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-fmt]")) { setMore(false); } });
+      morePanel.addEventListener("focusout", function (e) { if (e.relatedTarget && !morePanel.contains(e.relatedTarget) && e.relatedTarget !== moreBtn) { setMore(false); } });
+    }
+    // Ticking a check box (a click left of the item), Ctrl+Enter in an item, and Tab between table cells.
+    bodyEl.addEventListener("click", function (e) {
+      var li = e.target.closest && e.target.closest("li[data-check]");
+      if (li && !conflict && e.clientX < li.getBoundingClientRect().left) { e.preventDefault(); toggleTick(li); }
+    });
+    bodyEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        var li = closest(/^LI$/);
+        if (li && li.hasAttribute("data-check")) { e.preventDefault(); toggleTick(li); }
+        return;
+      }
+      if (e.key !== "Tab" || e.ctrlKey || e.metaKey || e.altKey) { return; }
+      var info = cellInfo();
+      if (!info) { return; }
+      var cells = Array.prototype.slice.call(info.table.querySelectorAll("th, td")), at = cells.indexOf(info.cell), to = cells[at + (e.shiftKey ? -1 : 1)];
+      if (to) { e.preventDefault(); caretIn(to, false); }  // at the first or last cell Tab leaves the text as usual
+    });
+
     root.addEventListener("mousedown", function (e) { if (e.target.closest && e.target.closest("[data-fmt]")) { e.preventDefault(); } });
     root.addEventListener("click", function (e) {
       var btn = e.target.closest && e.target.closest("[data-fmt]");
-      if (btn && actions[btn.dataset.fmt]) { e.preventDefault(); actions[btn.dataset.fmt](); }
+      if (btn && actions[btn.dataset.fmt]) { e.preventDefault(); actions[btn.dataset.fmt](btn); }
     });
     $("[data-j-link-ok]").addEventListener("click", function () {
       var raw = linkUrl.value.trim();
@@ -472,7 +790,7 @@
       if (!md.trim()) { return; }
       var box = document.createElement("div");
       box.appendChild(JournalMd.markdownToFragment(md));
-      var one = box.children.length === 1 && box.firstChild.nodeName === "P";
+      var one = box.children.length === 1 && box.firstChild.nodeName === "P" && !box.firstChild.attributes.length;
       exec("insertHTML", one ? box.firstChild.innerHTML : box.innerHTML);  // serialised from nodes built above, never from the pasted markup
     }
     function markdownFrom(dt) {
