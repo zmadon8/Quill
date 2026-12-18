@@ -1,10 +1,11 @@
 {% extends "journal/base_journal.html" %}
-{% block journal_main %}<div class="j-cols{% if not on_this_day %} j-solo{% endif %}"><article class="j-sheet" aria-label="Entry for {{ page_title_text }}" data-j-editor
+{% block journal_main %}<div class="j-cols{% if not on_this_day %} j-solo{% endif %}{% if read_only %} j-reading{% endif %}"><article class="j-sheet" aria-label="{% if read_only %}Journal entry{% else %}Entry for {{ page_title_text }}{% endif %}" data-j-editor
   data-entry-id="{{ entry.pk|default:'' }}" data-day="{{ day|date:'Y-m-d' }}" data-new="{% if is_new %}1{% endif %}"{% if read_only %} data-readonly="1"{% endif %} data-draft-key="{{ draft_key }}" data-changed="{{ changed_ms }}"
   data-autosave="{% url 'journal_autosave' %}" data-tags-url="{% url 'journal_suggest_tags' %}" data-locations-url="{% url 'journal_suggest_locations' %}">
-  <div class="j-sheet-head"><h1 class="j-date">{{ day|date:"l, j F Y" }}</h1></div>
   {% if read_only %}<header class="r-only r-head"><h1 class="r-date">{{ day|date:"l, j F Y" }}<span class="r-time">{{ entry.created_at|time:"g:i a" }}</span></h1>{% if entry.title %}<p class="r-title">{{ entry.title }}</p>{% endif %}
   <p class="r-info">{% if total > 1 %}<span>Entry {{ position }} of {{ total }}</span>{% endif %}{% if entry.location %}<span>{{ entry.location }}</span>{% endif %}{% if tag_names %}<span class="r-tags">{% for name in tag_names %}<span class="j-tag">{{ name }}</span>{% endfor %}</span>{% endif %}</p><hr class="r-rule"></header>{% endif %}
+{% comment %}Read-only: the editor fields stay in the page, hidden, and the Edit button reveals them (journal-editor.js enterEdit). The date is printed once (the reader heading); the editor heading is filled in by Edit.{% endcomment %}{% if read_only %}<div class="j-fields" data-j-fields hidden>{% endif %}
+  <div class="j-sheet-head"><h1 class="j-date">{% if not read_only %}{{ day|date:"l, j F Y" }}{% endif %}</h1></div>
   <div class="j-meta">
     <label>Date <input type="date" class="j-field" data-j-date value="{{ day|date:'Y-m-d' }}"></label>
     <label>Location <input type="text" class="j-field grow" data-j-location list="j-locations" maxlength="200" autocomplete="off" value="{{ entry.location }}" placeholder="Optional"><datalist id="j-locations"></datalist></label>
@@ -12,8 +13,9 @@
     {% if entry or not is_new %}<a class="btn q sm" href="{% url 'journal_second' %}?date={{ day|date:'Y-m-d' }}">New entry {% if is_today %}today{% else %}this day{% endif %}</a>{% endif %}
   </div>
   {% if same_day|length > 1 %}<nav class="j-entry-tabs" aria-label="Entries on this day">{% for e in same_day %}<a href="{% url 'journal_entry' e.pk %}"{% if e.pk == entry.pk %} class="on" aria-current="page"{% endif %}>Entry {{ forloop.counter }} &middot; {{ e.created_at|time:"g:i a" }}</a>{% endfor %}</nav>{% endif %}
-  <div class="j-meta" style="margin-top:-12px;border-top:0;padding-top:0"><label style="flex:1 1 auto">Tags <span data-j-chips>{% for name in tag_names %}<span class="j-tag" data-tag="{{ name }}">{{ name }} <button type="button" class="j-x" aria-label="Remove tag {{ name }}">&times;</button></span> {% endfor %}</span><span class="j-rel"><input type="text" class="j-field" data-j-tag-input placeholder="add tag&hellip;" autocomplete="off" maxlength="40" style="border-style:dashed"><span class="j-pop" data-j-tag-pop hidden></span></span></label></div>
+  <div class="j-meta j-tagrow"><label>Tags <span data-j-chips>{% for name in tag_names %}<span class="j-tag" data-tag="{{ name }}">{{ name }} <button type="button" class="j-x" aria-label="Remove tag {{ name }}">&times;</button></span> {% endfor %}</span><span class="j-rel"><input type="text" class="j-field j-tag-add" data-j-tag-input placeholder="+ tag" aria-label="Add a tag" autocomplete="off" maxlength="40"><span class="j-pop" data-j-tag-pop hidden></span></span></label></div>
   <input type="text" class="j-title" data-j-title maxlength="300" placeholder="Title (optional)" aria-label="Title" value="{{ entry.title }}">
+  {% if read_only %}</div>{% endif %}
   {% include "journal/_toolbar.html" with kind="entry" %}
   {% if read_html %}<div class="j-body j-read" data-j-read{% if not read_only %} tabindex="0" title="Click to edit"{% endif %}>{{ read_html|safe }}</div>{% if query %}<p class="muted" style="font-size:13px" data-j-read-note>Words you searched for ({{ query }}) are highlighted.{% if not read_only %} Click the text to edit.{% endif %}</p>{% endif %}{% endif %}
 {% comment %}EDITOR HOOKS (static/js/journal-editor.js; keep these names, other features build on them):
@@ -27,6 +29,6 @@
   {% if read_only %}{% if on_this_day %}<details class="r-only r-otd"><summary>On this day ({{ on_this_day|length }} earlier)</summary><ul class="j-otd">{% for o in on_this_day %}<li><a href="{% url 'journal_entry' o.pk %}"><b>{{ o.entry_date|date:"j M Y" }}</b></a><span>{{ o.first }}</span></li>{% endfor %}</ul></details>{% endif %}
   <nav class="r-only r-nav" aria-label="Neighbouring entries">{% if older_entry %}<a class="r-card r-prev" href="{% url 'journal_entry' older_entry.pk %}"><small>Previous entry</small><b>{{ older_entry.entry_date|date:"j M Y" }}</b><span>{{ older_entry.title|default:older_entry.first }}</span></a>{% endif %}{% if newer_entry %}<a class="r-card r-next" href="{% url 'journal_entry' newer_entry.pk %}"><small>Next entry</small><b>{{ newer_entry.entry_date|date:"j M Y" }}</b><span>{{ newer_entry.title|default:newer_entry.first }}</span></a>{% endif %}</nav>
   <div class="r-only r-bar">{% if older_entry %}<a class="btn q sm" href="{% url 'journal_entry' older_entry.pk %}">&larr; Previous</a>{% endif %}<button type="button" class="btn primary sm" data-j-edit-proxy>Edit</button>{% if newer_entry %}<a class="btn q sm" href="{% url 'journal_entry' newer_entry.pk %}">Next &rarr;</a>{% endif %}</div>{% endif %}
-</article>{% if on_this_day %}<aside class="j-side"><div class="j-card"><h2>On this day</h2>
+</article>{% if on_this_day %}<aside class="j-side j-side-otd"><div class="j-card"><h2>On this day</h2>
 <ul class="j-otd">{% for o in on_this_day %}<li><a href="{% url 'journal_entry' o.pk %}"><b>{{ o.entry_date|date:"j M Y" }}</b></a><span>{{ o.first }}</span>{% for name in o.tag_names %}<span class="j-tag" style="margin-top:6px">{{ name }}</span>{% endfor %}</li>{% endfor %}</ul></div></aside>{% endif %}</div>{% endblock %}
 {% load static %}{% block editor_js %}<script src="{% static 'js/journal-md.js' %}"></script><script src="{% static 'js/journal-editor.js' %}"></script>{% endblock %}

@@ -209,6 +209,10 @@
       readOnly = false;
       ensureFormat();
       delete root.dataset.readonly;
+      var cols = root.closest(".j-cols"), fields = $("[data-j-fields]"), dateH = $(".j-date"), readDate = $(".r-date");
+      if (cols) { cols.classList.remove("j-reading"); }
+      if (dateH && !dateH.textContent && readDate && readDate.firstChild) { dateH.textContent = readDate.firstChild.textContent; }  // the editor heading is empty until now, so the date is printed once
+      if (fields) { fields.hidden = false; }
       setLocked(false);
       if (readEl) { readEl.hidden = true; }
       if (readNote) { readNote.hidden = true; }
