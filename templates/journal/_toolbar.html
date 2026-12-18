@@ -1,5 +1,5 @@
 {% comment %}Formatting toolbar, Details menu and link box shared by the entry and Library item editors. Included with kind="entry" or kind="item".
-   Hooks for journal.js: data-j-fmt-group (formatting buttons, hidden while read-only), data-j-more / data-j-more-panel (the "Aa" button and its More formatting overlay), data-j-edit (Edit button, read-only only),
+   Hooks for journal-editor.js: data-j-fmt-group (formatting buttons, hidden while read-only), data-j-more / data-j-more-panel (the "Aa" button and its More formatting overlay), data-j-edit (Edit button, read-only only),
    data-j-details / data-j-details-panel (the Details button and its overlay), data-j-state (save state, only inside the panel), data-j-alert (red band).{% endcomment %}
   <div class="j-alert" role="alert" data-j-alert hidden></div>
   <div class="j-toolbar{% if read_only %} j-ro{% endif %}" role="toolbar" aria-label="Formatting">

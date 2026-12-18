@@ -12,7 +12,7 @@
   </div>
   <div class="j-meta" style="margin-top:-12px;border-top:0;padding-top:0"><label style="flex:1 1 auto">Tags <span data-j-chips>{% for name in tag_names %}<span class="j-tag" data-tag="{{ name }}">{{ name }} <button type="button" class="j-x" aria-label="Remove tag {{ name }}">&times;</button></span> {% endfor %}</span><span class="j-rel"><input type="text" class="j-field" data-j-tag-input placeholder="add tag&hellip;" autocomplete="off" maxlength="40" style="border-style:dashed"><span class="j-pop" data-j-tag-pop hidden></span></span></label></div>
   {% include "journal/_toolbar.html" with kind="item" %}
-{% comment %}EDITOR HOOKS (static/js/journal.js initEditor; keep these names, other features build on them):
+{% comment %}EDITOR HOOKS (static/js/journal-editor.js; keep these names, other features build on them):
    data-j-body   the WYSIWYG text box (contenteditable div, set by JS). Holds the formatted text the user sees and edits.
    data-j-md     hidden textarea holding the stored value: the Markdown for the text. JS rewrites it from data-j-body on every edit; autosave, drafts, Copy and word counts read it.
    data-j-state  the Saving / Saved text, inside the Details panel (_toolbar.html).   data-j-read  read-only rendering for existing items (hidden once editing starts; data-readonly on the article means Edit is needed first).
@@ -24,3 +24,4 @@
 </article>
 <aside class="j-side"><div class="j-card"><h2>Copy</h2><p class="muted" style="margin:0 0 8px;font-size:.95rem">One tap copies the text with its formatting, ready to paste into Word or an email.</p><p class="j-copied" data-j-copied hidden>&#10003; Copied to the clipboard</p></div>
 <div class="j-note">The Library is separate from the daily journal: this item has no date and never shows in the Timeline, Calendar or On this day.</div></aside></div>{% endblock %}
+{% load static %}{% block editor_js %}<script src="{% static 'js/journal-md.js' %}"></script><script src="{% static 'js/journal-editor.js' %}"></script>{% endblock %}
