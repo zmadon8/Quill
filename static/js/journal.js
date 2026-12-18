@@ -126,6 +126,8 @@
     if (!btn) { return; }
     e.preventDefault();
     var done = function (ok) { flashCopied(btn, ok); };
+    // The Library preview carries the item's rich text and plain text already made by the server (fixed inline styles, see markdown.render copy=True).
+    if (btn.dataset.copyHtml !== undefined) { copyRich(btn.dataset.copyHtml, btn.dataset.copyText || "").then(done); return; }
     var from = btn.dataset.copyFrom && document.querySelector(btn.dataset.copyFrom);
     if (from) {
       var title = btn.dataset.copyTitle || "";

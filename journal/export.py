@@ -39,7 +39,15 @@ Tags: tag one, tag two
 Location: the place, if there is one
 
 The text after the blank line is Markdown: **bold**, *italic*, <u>underline</u>, # headings, - lists, > quotes, [links](https://example.com).
-It reads fine as it is.
+It reads fine as it is. A few other formats are written like this:
+
+~~strikethrough~~                          <mark>highlight</mark>
+x<sup>2</sup> and H<sub>2</sub>O              <span data-color="red">colour</span>, <span data-size="large">size</span>
+- [ ] a task, - [x] a finished task        | Name | Role |  (a table, with a line of | --- | --- | under the first row)
+Note[^1] and, further down, [^1]: the note  (a footnote)
+<!-- align:center -->                        (on its own line above a paragraph, heading, list or quote: also right, justify, and indent:1 to indent:3)
+
+In a viewer that shows Markdown the tags are not shown but the text is. In a plain text editor you will see them, and the words are all still there.
 """
 
 

@@ -19,7 +19,7 @@ def fold(text):
 
 # A backslash before one of these characters makes it plain text (the editor writes "\\*" for a literal asterisk). The characters are swapped for
 # private-use stand-ins while marks are read, then swapped back, so an escaped mark is never treated as a mark.
-_ESCAPABLE = re.compile(r"\\([\\*\[\]<#>+\-.)])")
+_ESCAPABLE = re.compile(r"\\([\\*\[\]<#>+\-.)~|])")
 _STANDIN = re.compile("[\ue000-\ue07f]")
 
 
@@ -34,13 +34,29 @@ def restore_escapes(text, convert=None):
 
 
 _MARKS = re.compile(r"(^|\n)\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+|-{3,}\s*$)")
-_INLINE = re.compile(r"(\*\*|__|\*|<u>|</u>|`)")
+# The only HTML-like marks the journal keeps: <u> <mark> <sup> <sub> and <span data-color="..." data-size="..."> (exact attributes only).
+_INLINE = re.compile(r"(\*\*|__|\*|~~|`|</?(?:u|mark|sup|sub)>|<span(?: data-(?:color|size)=\"[a-z]+\"){1,2}>|</span>)")
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+_BLOCK_MARKER = re.compile(r"(?m)^[ \t]{0,3}<!--\s*(?:(?:align:[a-z]+|indent:\d)\s*){1,2}-->[ \t]*\n?")
+_TABLE_RULE = re.compile(r"(?m)^[ \t]*\|[ \t:|-]*-[ \t:|-]*\|[ \t]*\n?")
+_TABLE_ROW = re.compile(r"(?m)^[ \t]*\|(.*)\|[ \t]*$")
+_TASK = re.compile(r"(?m)^[ \t]{0,3}[-*+][ \t]+\[([ xX])\](?:[ \t]+|$)")
+_FN_DEF = re.compile(r"(?m)^\[\^(\d{1,3})\]:[ \t]*")
+_FN_REF = re.compile(r"\[\^(\d{1,3})\]")
 
 
 def plain(markdown):
-    """The body as plain text (marks removed), for first lines, matched lines and word counts."""
-    text = _LINK.sub(r"\1", protect_escapes(markdown))
+    """The body as plain text (marks removed), for first lines, matched lines, word counts, search, the Word book and the Library's plain copy.
+    Block markers (alignment, indent) disappear; a table becomes one line per row with tabs between cells; a checklist item starts with a box
+    character; a footnote reference reads ``[1]``."""
+    text = protect_escapes(markdown)
+    text = _BLOCK_MARKER.sub("", text)
+    text = _TABLE_RULE.sub("", text)
+    text = _TABLE_ROW.sub(lambda m: "\t".join(c.strip() for c in m.group(1).split("|")), text)
+    text = _TASK.sub(lambda m: "\u2610 " if m.group(1) == " " else "\u2611 ", text)
+    text = _FN_DEF.sub(lambda m: "[%s] " % m.group(1), text)
+    text = _FN_REF.sub(lambda m: "[%s]" % m.group(1), text)
+    text = _LINK.sub(r"\1", text)
     text = _MARKS.sub(r"\1", text)
     return restore_escapes(_INLINE.sub("", text))
 

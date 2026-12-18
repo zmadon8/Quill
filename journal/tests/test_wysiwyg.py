@@ -118,7 +118,7 @@ class Sanitising(SimpleTestCase):
         self.assertIn("&lt;script&gt;", shown)
 
     def test_other_tags_are_unwrapped(self):
-        self.assertEqual(html_to_markdown("<section><article><span>one</span> <mark>two</mark></article></section>"), "one two")
+        self.assertEqual(html_to_markdown("<section><article><span>one</span> <font>two</font></article></section>"), "one two")
 
     def test_marks_from_styles_and_tags(self):
         md = html_to_markdown('<span style="font-weight:700">B</span> <span style="font-style:italic">I</span> <span style="text-decoration:underline">U</span> <strong>S</strong> <em>E</em>')

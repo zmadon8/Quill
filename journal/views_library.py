@@ -68,6 +68,9 @@ def library_view(request):
         sorts=library.SORTS, total=total, pinned=pinned, locations=locations,
         crumb=library.folder_path(folder) if folder else ("Pinned" if kind == "pinned" else "All items"),
         chosen_html=markdown.render(chosen.item.body) if chosen else "",
+        # The Copy button's rich text (fixed inline styles, so colours, tables and the rest survive pasting into Word or an email) and plain text.
+        copy_html=markdown.render(chosen.item.body, copy=True) if chosen else "",
+        copy_text=((chosen.item.title + "\n\n" if chosen.item.title else "") + plain(chosen.item.body).strip()) if chosen else "",
         chosen_path=chosen.path if chosen else "", version_count=chosen.item.versions.count() if chosen else 0,
         folder_param=(folder.pk if folder else kind),
     )
@@ -187,7 +190,7 @@ def render_html(request):
         return JsonResponse({"error": "Bad request"}, status=400)
     body = str(data.get("body") or "")[:entry_svc.MAX_BODY]
     title = str(data.get("title") or "")[:entry_svc.MAX_TITLE]
-    return JsonResponse({"html": markdown.render(body), "text": (title + "\n\n" if title else "") + plain(body).strip()})
+    return JsonResponse({"html": markdown.render(body, copy=True), "text": (title + "\n\n" if title else "") + plain(body).strip()})
 
 
 @library_required
