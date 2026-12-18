@@ -40,3 +40,41 @@ Option 1. It reads like Focus mode does today, hides nothing important (the info
 * `reader-alt-a-desktop.html` (A, Info closed)
 * `reader-alt-a-info-open.html` (A, Info open)
 * `reader-alt-b-desktop.html` (B)
+
+## Screenshots
+
+Rendered from the HTML pages above. Images are in `images/`.
+
+### Option 1: Reader column (recommended)
+
+![Option 1, desktop](images/reader-desktop.png)
+
+Desktop view with the centred column, date and time line, title, info line and text.
+
+![Option 1, details open](images/reader-desktop-details-open.png)
+
+The same page with Details open (created time, words, Version history, export, Bin).
+
+![Option 1, Library item](images/reader-library-item.png)
+
+A Library item in the same reader layout, with Previous and Next in its folder.
+
+![Option 1, phone](images/reader-phone.png)
+
+Phone view at 390 px with the Previous, Edit and Next bar and a Details fold.
+
+### Option A: Book page
+
+![Option A, desktop](images/reader-alt-a-desktop.png)
+
+Narrow centred page with the Info button closed.
+
+![Option A, info open](images/reader-alt-a-info-open.png)
+
+The same page with the sticky Info side column open.
+
+### Option B: Full width with info strip
+
+![Option B, desktop](images/reader-alt-b-desktop.png)
+
+Full editor width with a strip of labelled cells showing every fact under the title.
