@@ -1,4 +1,6 @@
 """The setting "New entries start as": Left aligned (default) or Justified, for new entries and new Library items only."""
+import datetime
+
 from django.urls import reverse
 
 from journal import backup
@@ -32,10 +34,12 @@ class DefaultAlignTests(JTestCase):
         self.assertEqual(self.saved(), "justify")
 
     def test_new_and_blank_pages_carry_it_only_when_justified(self):
-        for url in (reverse("journal_new"), reverse("journal_today")):
+        # journal_new is only the date picker; the editor pages are today, a blank day, and a second entry on a day.
+        urls = (reverse("journal_today"), reverse("journal_day", args=[datetime.date(2020, 1, 2)]), reverse("journal_second") + "?date=2020-01-02")
+        for url in urls:
             self.assertNotContains(self.client.get(url), MARK)
         self.choose("justify")
-        for url in (reverse("journal_new"), reverse("journal_today")):
+        for url in urls:
             self.assertContains(self.client.get(url), MARK)
 
     def test_existing_entry_never_carries_it(self):
