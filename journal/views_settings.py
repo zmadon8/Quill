@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from . import lock
 from .decorators import journal_required
-from .models import OPEN_LIBRARY, OPENING_CHOICES, TIMEOUT_CHOICES
+from .models import FOCUS_WIDTH_CHOICES, OPEN_LIBRARY, OPENING_CHOICES, TIMEOUT_CHOICES
 from .views_common import shell
 
 
@@ -41,10 +41,15 @@ def settings_page(request):
             row.thin_versions = request.POST.get("thin_versions") == "1"
             row.save(update_fields=["thin_versions"])
             messages.success(request, "Saved.")
+        if request.POST.get("focus_width") in dict(FOCUS_WIDTH_CHOICES):
+            row.focus_width = request.POST["focus_width"]
+            row.save(update_fields=["focus_width"])
+            messages.success(request, "Saved.")
         return redirect("journal_settings")
     return render(request, "journal/settings.html", shell(
         request, "", "Journal settings", jn_sub=_settings_nav("journal"), choices=_opening_choices(row), current=row.opening_screen,
-        show_on_this_day=row.show_on_this_day, open_older_read_only=row.open_older_read_only, thin_versions=row.thin_versions))
+        show_on_this_day=row.show_on_this_day, open_older_read_only=row.open_older_read_only, thin_versions=row.thin_versions,
+        focus_widths=FOCUS_WIDTH_CHOICES, focus_width=row.focus_width))
 
 
 @journal_required

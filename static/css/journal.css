@@ -202,8 +202,17 @@ body.ledger main .j-read { cursor: default; }
 /* Focus mode: only the text is left; Escape leaves it. */
 body.j-focus .site-header, body.j-focus .j-side, body.j-focus .j-meta, body.j-focus .j-toolbar > :not([data-j-focus]), body.j-focus .j-entry-tabs, body.j-focus .skip-link { display: none; }
 body.j-focus .j-cols { grid-template-columns: minmax(0, 1fr); }
-body.j-focus .j-sheet { max-width: 48rem; width: 100%; margin: 0 auto; border-color: transparent; box-shadow: none; background: transparent; min-height: calc(var(--j-vh, 100dvh) - 6rem); }
-body.j-focus .j-toolbar { border: 0; background: transparent; justify-content: flex-end; }
+body.j-focus .j-sheet { border-color: transparent; box-shadow: none; background: transparent; min-height: calc(var(--j-vh, 100dvh) - 6rem); }
+/* The sheet becomes a wrapping row: the date (or Library heading) and the Focus button share the first line, everything else takes a full line.
+   The title box and the Details button are hidden; the red save-problem band (.j-alert) still shows, above the first line. */
+body.j-focus .j-sheet[data-j-editor] { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 12px; }
+body.j-focus .j-sheet[data-j-editor] > * { flex: 0 0 100%; order: 2; min-width: 0; }
+body.j-focus .j-sheet[data-j-editor] > .j-alert { order: 0; }
+body.j-focus .j-sheet[data-j-editor] > .j-sheet-head { flex: 0 0 auto; order: 1; max-width: calc(100% - 6rem); }
+body.j-focus .j-sheet[data-j-editor] > .j-toolbar { flex: 0 0 auto; order: 1; margin: 0; padding: 0; border: 0; background: transparent; }
+body.j-focus .j-sheet[data-j-editor] > .j-wys { min-height: calc(var(--j-vh, 100dvh) - 9rem); }
+body.j-focus.j-focus-narrow .j-sheet { max-width: 48rem; width: 100%; margin: 0 auto; }
+body.j-focus .j-title, body.j-focus main input.j-title, body.j-focus.ledger main input.j-title { display: none; }
 
 /* Library: small inline forms (new folder, rename, move) in the folder pane, and the pane's disclosure buttons. */
 .j-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }

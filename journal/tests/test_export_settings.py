@@ -186,3 +186,45 @@ class SettingsTests(JTestCase):
         from django.test import Client
         self.assertEqual(Client().get(reverse("journal_settings_export")).status_code, 302)
 
+
+
+class FocusWidthTests(JTestCase):
+    MARK = "j-focus-narrow"
+
+    def pages(self):
+        from journal.models import SCOPE_LIBRARY
+        item, _ = library.save_item(self.user, {"title": "Clause", "body": "x", "location": "", "tags": None, "folder": ""}, scope=SCOPE_LIBRARY)
+        entry = self.make_entry(body="x")
+        return [reverse("journal_entry", args=[entry.pk]), reverse("journal_library_item", args=[item.pk])]
+
+    def test_default_is_full_and_pages_have_no_marker(self):
+        self.assertEqual(self.user.journal_settings.focus_width, "full")
+        for url in self.pages():
+            self.assertNotContains(self.client.get(url), self.MARK)
+
+    def test_narrow_saves_and_marks_entry_and_library_pages(self):
+        self.client.post(reverse("journal_settings"), {"focus_width": "narrow"})
+        self.user.journal_settings.refresh_from_db()
+        self.assertEqual(self.user.journal_settings.focus_width, "narrow")
+        for url in self.pages():
+            self.assertContains(self.client.get(url), self.MARK)
+
+    def test_full_removes_the_marker(self):
+        self.client.post(reverse("journal_settings"), {"focus_width": "narrow"})
+        self.client.post(reverse("journal_settings"), {"focus_width": "full"})
+        for url in self.pages():
+            self.assertNotContains(self.client.get(url), self.MARK)
+
+    def test_omitted_or_invalid_value_leaves_it_alone(self):
+        self.client.post(reverse("journal_settings"), {"focus_width": "narrow"})
+        self.client.post(reverse("journal_settings"), {"thin_versions": "0"})
+        self.client.post(reverse("journal_settings"), {"focus_width": "wide"})
+        self.user.journal_settings.refresh_from_db()
+        self.assertEqual(self.user.journal_settings.focus_width, "narrow")
+
+    def test_another_user_is_unaffected(self):
+        self.client.post(reverse("journal_settings"), {"focus_width": "narrow"})
+        self.other.journal_settings.refresh_from_db()
+        self.assertEqual(self.other.journal_settings.focus_width, "full")
+        theirs = self.client_for(self.other)
+        self.assertNotContains(theirs.get(reverse("journal_today")), self.MARK)

@@ -23,6 +23,11 @@ OPENING_CHOICES = [(OPEN_TODAY, "Today"), (OPEN_TIMELINE, "Timeline"), (OPEN_CAL
 TIMEOUT_CHOICES = [(1, "1 minute"), (5, "5 minutes"), (10, "10 minutes"), (15, "15 minutes"), (30, "30 minutes"), (60, "1 hour")]
 
 
+FOCUS_FULL = "full"
+FOCUS_NARROW = "narrow"
+FOCUS_WIDTH_CHOICES = [(FOCUS_FULL, "Full width (same as the editor)"), (FOCUS_NARROW, "Narrow column (48rem, centred)")]
+
+
 class JournalSettings(models.Model):
     """One row per journal owner. A user with no row has not set a passcode yet (the first visit sets it)."""
 
@@ -33,6 +38,7 @@ class JournalSettings(models.Model):
     show_on_this_day = models.BooleanField(default=True)
     open_older_read_only = models.BooleanField(default=True)
     thin_versions = models.BooleanField(default=True)
+    focus_width = models.CharField(max_length=6, choices=FOCUS_WIDTH_CHOICES, default=FOCUS_FULL)
     library_tags_shared = models.BooleanField(default=False)
     passcode_hash = models.CharField(max_length=255, blank=True, default="")
     failed_attempts = models.PositiveSmallIntegerField(default=0)
