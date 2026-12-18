@@ -154,8 +154,6 @@
 .j-pop .opt { display: flex; justify-content: space-between; gap: 16px; padding: 6px 10px; border-radius: var(--radius-sm); font-size: .95rem; color: var(--ink-2); }
 .j-pop .opt.on { background: var(--accent-tint); color: var(--accent-hover); }
 .j-pop .opt small { color: var(--faint); }
-.j-pop.link { padding: 12px; min-width: 22rem; }
-.j-pop.link label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 .j-sel { background: #CFE0FA; border-radius: 2px; }
 .j-entry-tabs { display: flex; gap: 0 20px; border-bottom: 1px solid var(--line); margin: 12px 0 0; }
 .j-entry-tabs a { padding: 0 4px 8px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); }
@@ -163,8 +161,7 @@
 .j-placeholder { color: var(--faint); font-family: var(--font-serif); font-size: 1.15rem; }
 .j-state.saving::before { background: var(--warn); }
 .j-state.new::before { background: var(--line-strong); }
-@media (max-width: 899px) { .j-scrim { padding-top: 50px; } .j-pop.link { min-width: 0; width: calc(100% - 24px); } }
-@media (max-width: 899px) { .j-pop.link { left: 12px !important; right: 12px; width: auto; top: 49rem !important; min-width: 0; } }
+@media (max-width: 899px) { .j-scrim { padding-top: 50px; } }
 
 /* Real controls (the mock-ups drew them as spans). */
 button.j-tb { cursor: pointer; }
@@ -193,10 +190,9 @@ body.ledger main .j-read { cursor: default; }
 .j-alert[hidden] { display: none; }
 .j-sheet.j-ro .j-x { display: none; }
 .j-wys[data-empty]::before { content: attr(data-placeholder); color: var(--faint); float: left; height: 0; pointer-events: none; }
-.j-pop[hidden], .j-pop.link[hidden] { display: none; }
+.j-pop[hidden] { display: none; }
 .j-pop .opt { cursor: pointer; width: 100%; box-sizing: border-box; background: transparent; border: 0; text-align: left; }
 .j-pop .opt:hover { background: var(--accent-tint); }
-.j-pop.link { position: relative; margin-bottom: 8px; }
 .j-state.saving::before { background: var(--warn); }
 .j-lock .j-note { font-size: .9rem; }
 /* Focus mode: only the text is left; Escape leaves it. */
@@ -285,19 +281,26 @@ body.j-focus .j-title, body.j-focus main input.j-title, body.j-focus.ledger main
   .j-more-label { flex-basis: 100%; }
 }
 
-/* Reader view: an older entry or Library item opened read-only (data-readonly on the sheet, removed by Edit). Same width rule as Focus mode. */
+/* Reader view: an older entry or Library item opened read-only (data-readonly on the sheet and j-reading on .j-cols, both written by the server and removed by Edit). Same width rule as Focus mode.
+   Nothing here depends on :has(). The editor fields sit in .j-fields, which carries the hidden attribute until Edit. */
+.j-fields { display: contents; }
+.j-fields[hidden] { display: none; }
 .j-sheet:not([data-readonly]) .r-only { display: none; }
 .j-sheet[data-readonly] { border-color: transparent; box-shadow: none; background: transparent; }
-.j-sheet[data-readonly] .j-sheet-head, .j-sheet[data-readonly] .j-meta, .j-sheet[data-readonly] .j-entry-tabs, .j-sheet[data-readonly] input.j-title,
-.j-sheet[data-readonly] [data-j-focus], { display: none; }
-.j-cols:has(.j-sheet[data-readonly]) { grid-template-columns: minmax(0, 1fr); }
-body.j-focus-narrow .j-cols:has(.j-sheet[data-readonly]) { max-width: 48rem; margin: 0 auto; }
-.j-cols:has(.j-sheet[data-readonly]) .j-side > :not(.j-card), .j-cols:has(.j-sheet[data-readonly]) .j-side .j-card > :not(.j-copied) { display: none; }
-.j-cols:has(.j-sheet[data-readonly]) .j-side { position: fixed; right: 1rem; bottom: 1rem; z-index: 40; }
-.j-cols:has(.j-sheet[data-readonly]) .j-side .j-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
-.j-cols:has(.j-sheet[data-readonly]) .j-side .j-otd, .j-cols:has(.j-sheet[data-readonly]) .j-side h2 { display: none; }
-.j-cols:has(.j-sheet[data-readonly]) .j-side:not(:has(.j-copied)) { display: none; }
-.j-sheet[data-readonly] .j-toolbar { background: transparent; border: 0; padding: 0; margin: 0 0 8px; }
+.j-sheet[data-readonly] > .j-alert { order: -2; }
+.j-sheet[data-readonly] > .j-toolbar { order: -1; background: transparent; border: 0; padding: 0; margin: 0 0 8px; }
+.j-cols.j-reading { grid-template-columns: minmax(0, 1fr); }
+body.j-focus-narrow .j-cols.j-reading { max-width: 48rem; margin: 0 auto; }
+.j-reading .j-side-otd { display: none; }
+.j-reading .j-side > :not(.j-card), .j-reading .j-side .j-card > :not(.j-copied) { display: none; }
+.j-reading .j-side { position: fixed; right: 1rem; bottom: 1rem; z-index: 40; }
+.j-reading .j-side .j-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
+/* Focus mode on a read-only page: the reader date (or Library crumb) sits beside the Focus button; the title and info line follow. */
+body.j-focus .j-sheet[data-readonly] > .r-head { display: contents; }
+body.j-focus .j-sheet[data-readonly] .r-head > * { flex: 0 0 100%; order: 2; min-width: 0; }
+body.j-focus .j-sheet[data-readonly] .r-head > .r-date, body.j-focus .j-sheet[data-readonly] .r-head > .r-crumb { flex: 0 0 auto; order: 1; max-width: calc(100% - 6rem); }
+body.j-focus .j-sheet[data-readonly] > .j-toolbar { order: 1; }
+.j-toolbar [data-j-edit][hidden] { display: none; }
 .r-hint { font-size: 13px; color: var(--muted); padding: 0 6px; }
 .r-head { margin-top: 12px; }
 .r-date { font: 500 1.7rem/1.25 var(--font-serif); margin: 0; }
@@ -327,3 +330,14 @@ body.j-focus-narrow .j-cols:has(.j-sheet[data-readonly]) { max-width: 48rem; mar
   .r-date { font-size: 1.4rem; }
   .r-time { display: block; margin: 2px 0 0; }
 }
+
+/* Tags row: small chips and a small "+ tag" box that widens when it has focus (no big dashed box). The tabs above sit on their own line. */
+.j-meta.j-tagrow { margin: 4px 0 8px; padding: 0; border: 0; gap: 4px 6px; }
+.j-tagrow label { flex-wrap: wrap; gap: 4px 6px; white-space: normal; }
+.j-tagrow [data-j-chips] { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.j-tagrow .j-tag { padding: 0 6px; font-size: 12px; line-height: 1.6; }
+/* !important: body.ledger main :is(input...) in ledger.css out-ranks any plain selector here. */
+input.j-field.j-tag-add { width: 4.5rem !important; min-height: 0 !important; height: 1.6rem; padding: 0 8px !important; font-size: 12px !important; border-color: transparent !important; background: transparent !important; color: var(--ink-3); transition: width .15s; }
+input.j-field.j-tag-add::placeholder { color: var(--muted); }
+input.j-field.j-tag-add:hover { border-color: var(--line-strong) !important; }
+input.j-field.j-tag-add:focus { width: 11rem !important; border-color: var(--accent-soft) !important; background: var(--white) !important; }
