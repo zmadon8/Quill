@@ -21,9 +21,8 @@ def _private(response):
 def export_page(request):
     count, chars = entry_svc.storage_figures(request.user)  # about one byte a character for English text
     return render(request, "journal/settings_export.html", shell(
-        request, "", "Journal settings", jn_sub=_settings_nav("export"), row=request.journal, errors=[], backup=backup.status(request.user),
-        version_count=count, version_kb=round(chars / 1024),
-        backup_message=request.session.pop("journal_backup_message", ""), backup_ok=request.session.pop("journal_backup_ok", False)))
+        request, "", "Journal settings", jn_sub=_settings_nav("export"), row=request.journal, errors=[], last_downloaded=backup.last_downloaded(request.user),
+        version_count=count, version_kb=round(chars / 1024)))
 
 
 @journal_required
@@ -42,7 +41,7 @@ def export_range(request):
     kind = request.POST.get("format", "docx")
     if (request.POST.get("start") and not start) or (request.POST.get("end") and not end) or (start and end and start > end) or kind not in ("docx", "print"):
         return render(request, "journal/settings_export.html", shell(
-            request, "", "Journal settings", jn_sub=_settings_nav("export"), row=request.journal, backup=backup.status(request.user),
+            request, "", "Journal settings", jn_sub=_settings_nav("export"), row=request.journal, last_downloaded=backup.last_downloaded(request.user),
             version_count=entry_svc.storage_figures(request.user)[0], version_kb=round(entry_svc.storage_figures(request.user)[1] / 1024),
             errors=["Enter the dates as YYYY-MM-DD, with the first date not after the last."]), status=400)
     rows = export.range_entries(request.user, start, end)

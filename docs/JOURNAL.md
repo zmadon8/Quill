@@ -2,23 +2,17 @@
 
 The Journal is a private daily journal at `/journal/`, one per user, behind its own passcode. It has a day-by-day editor with autosave and version history, Timeline, Calendar, Tags, Search, a Bin that keeps things 30 days, and a Library of undated notes in folders (it sits behind the same passcode; there is no separate Library password). Settings are reached from the gear inside the Journal. Journal > Settings > Journal holds the opening screen and a tick box, **Show On this day on Today** (on by default, per person): off hides the On this day list and the editor uses the full width. A second tick box, **Open older entries read-only** (on by default, per person), makes entries from earlier days and existing Library items open for reading with an Edit button; today's entry and new entries open ready to type. A third tick box, **Thin out old versions automatically** (on by default, per person), keeps the version history small (see How version history works). A fourth setting, **Focus mode width** (per person), chooses Full width (the same width as the editor card, the default) or Narrow column (a centred column no wider than 48rem) for Focus mode on entries and Library items. Text is stored as plain text in the database (see the warnings). A user can use the Journal only after an Admin ticks **Can use the Journal** for them (Settings > Users & Profiles > Users, add or edit). Design: docs/DESIGN.md D264 and D265. Running it: docs/MAINTENANCE.md 13a. Email: docs/EMAIL.md 3b.
 
-Read the two warnings first.
+Read the warnings first.
 
-## WARNING: Weekly emailed backup
+## Backup (manual download)
 
-You asked for a weekly backup of the journal, emailed to your own address, and a Back Up Now button. This is the costly part of the Journal, so it was built separately (one change that can be removed on its own) and you should know what it brings before you switch it on.
+There is no emailed or scheduled backup. On Journal > Settings > Backup and export, **Download backup** makes one zip and sends it only to your own browser (owner only, and only while the Journal is unlocked).
 
-**What it adds**
-
-* **A new scheduled step.** The nightly job on Render now also runs `send_journal_backups`. It sends at most once a week per journal. It cannot stop the other nightly tasks: any problem is written down and tried again the next night.
-* **Email must work.** The server needs the email settings (`EMAIL_HOST` and the rest, docs/EMAIL.md) and your account needs an email address. Without them nothing is sent, and Settings says so.
-* **The file grows as you write.** The backup holds every entry, every earlier version of every entry, and the Library. Over the years it gets large. Above 15 MB it is no longer attached (mail providers refuse big attachments). You then get a short notice each week and must use **Export everything** instead. Past that point the weekly backup is no longer a backup.
-* **Failures.** If a send fails, the reason is shown on Journal > Settings > Backup and export and the next night tries again. Nothing warns you outside that screen, so look at it now and then.
-* **The file is a readable zip.** It is an ordinary zip file with no password and no encryption, holding your whole journal as JSON. It is not safer than the journal itself: anyone who can read the mailbox it is sent to can read your journal. Use a mailbox only you can read.
-* **Your email provider holds a copy.** The attachment is readable, so the provider, and anyone with access to your mailbox, can read your whole journal until you delete the message. The email itself says only how many entries there are.
-* **Putting a backup back is a technician's job.** Any zip program opens the file, and restoring needs a server shell: `python manage.py journal_restore_backup FILE --list`, `--output`, or `--restore --user NAME` (into an empty journal only). Export everything is the version you can read with no program at all.
-
-**To turn it off:** remove `python manage.py send_journal_backups ...` from the cron `startCommand` in `render.yaml`, or revert the commit "feat: Journal weekly emailed backup".
+* **What is in it.** `journal-backup.json` (every entry, every earlier version, tags, Library folders and items, and the journal settings; never the passcode) and a `readable/` folder with each entry and Library item as a Markdown file. The settings page shows when you last downloaded one.
+* **No password, no encryption.** It is an ordinary zip. Anyone who gets the file can read your journal. Keep it somewhere only you can read, and do not email it to yourself unless that mailbox is private.
+* **It is on you to do it.** Nothing reminds you. Download one now and then.
+* **Putting it back is a technician's job.** In a server shell: `python manage.py journal_restore_backup FILE --list`, `--output`, or `--restore --user NAME` (into an empty journal only).
+* **Export everything** is the smaller readable copy (Markdown files only, no earlier versions). Download backup is the file to keep for restoring.
 
 ## WARNING: Admin restriction
 
@@ -30,7 +24,7 @@ You asked that an Admin cannot read anyone's journal. This is a rule in the appl
 * **Access.** A journal exists only for a user whose Admin ticked **Can use the Journal** (off for everyone by default). The tick is the Admin's only control: it shows or hides the Journal for that person. Unticking keeps everything written; ticking again brings it back. The Admin never sees any content. An Admin who is also ticked sees only their own journal.
 * **Passcode.** The Users screen has no journal passcode field. An Admin cannot see, set or reset another person's passcode, and resetting a user's account password does not change it. No Admin tool can see or reset a passcode. You can reset your own from the lock screen (see Forgot passcode below).
 * **Audited generic tools, each checked and tested** (`journal/tests/test_isolation.py`):
-  * Backups page, backup files, downloads, emailed backups and restore: the backup registry never lists a journal model, and a startup check (`journal.E001`, run by `manage.py check`) fails if one is added. A backup file holds no journal table and no journal text.
+  * Backups page, backup files, downloads and restore: the backup registry never lists a journal model, and a startup check (`journal.E001`, run by `manage.py check`) fails if one is added. A backup file holds no journal table and no journal text.
   * Restore: it used to delete every user and reload them. A user who owns a journal is now kept (the journal link is PROTECT), so a restore neither fails nor deletes a journal. The restore of a user who is in the file overwrites that row.
   * Profile purge and Clear a profile: they only touch registered profile models, and the journal is not one.
   * Users screen: deleting a user is a soft delete. The nightly removal of old deleted users skips anyone who owns a journal, so the journal is never destroyed by an Admin delete. Removing such an account for good needs the journal dealt with by a technician.
@@ -42,7 +36,7 @@ You asked that an Admin cannot read anyone's journal. This is a rule in the appl
 
 * Anyone with database access or a Render shell can read all journal text, because it is stored as plain text and the database copies and backups Render keeps hold it as readable text. The passcode only guards the screens; it is not used to scramble anything.
 * The Admin restriction is an application rule, not cryptography. A change to the code, or a person with server access, can bypass it.
-* The emailed backup is a readable zip with no password: whoever can read that mailbox can read the journal.
+* The downloaded backup is a readable zip with no password: whoever gets the file can read the journal.
 * Search is a plain search in the application over your own rows; nothing is indexed or encrypted.
 * **Forgot passcode?** The lock screen links to a page where you type your Quill login password and a new passcode twice. If the password is right, the passcode is replaced, every entry is kept, any wait is cleared and the journal opens. Only you can do this, for your own journal. Wrong login passwords use the same limit as the passcode: five wrong ones in a row start a five-minute wait (the counter is shared with passcode tries, so there is no second route around it).
 * **Trade-off:** because your login password can reset the passcode, anyone who knows your login password can open your journal. The passcode guards the screens against someone at an open device; it does not protect against someone who has your password. An Admin has no passcode tool, but an Admin who resets your account password could then use it, so treat a password reset by an Admin as a reason to change the passcode too.
@@ -80,7 +74,7 @@ Each entry (and each Library item) keeps earlier versions of its title and body.
 * **Locking when the tab closes is done by the page, not the server.** `journal.js` locks the session when a journal page loads in a tab that has no unlock flag (a new tab, or after a tab was closed). The server does not learn that a tab closed. Until the inactivity time passes, or a page loads and its script runs, the server still answers requests from the same browser session, and a reopened page is sent with its text before the script locks it. The inactivity timeout and the Lock button are enforced by the server. A full server-side rule would need a per-tab token and a lock check on every page, which was judged too heavy for a single-owner journal.
 * **Two devices.** Autosave sends the revision it last saw. If the stored entry or Library item is newer (the other device saved), the save is refused (HTTP 409), nothing stored is changed, and the refused text is kept as a frozen version in Version history. The page then shows "Changed on another device" with a button to reload. Merging the two texts is by hand from Version history. A script or old page that sends no revision still overwrites. Two tabs that both create the first entry of a day at the same moment can still collide on the one-entry-per-day rule; one gets an error and retries.
 * Only a user whose Admin has ticked "Can use the Journal" can start or open a journal (Settings > Users & Profiles > Users, add or edit). Without the tick there is no Home card or link and every `/journal/` address says not found. Turning the tick off hides and blocks the Journal but keeps everything written; ticking it again brings it back. The weekly backup mail skips a user without the tick. The Admin sees only the tick, never any content.
-* The weekly backup mail and Bin purge commands: `send_journal_backups` does nothing while `JOURNAL_ENABLED` is off. `journal_purge_bin` still runs, because it only removes rows already 30 days in the Bin and reads no text.
+* The Bin purge command: `journal_purge_bin` still runs while `JOURNAL_ENABLED` is off, because it only removes rows already 30 days in the Bin and reads no text.
 * Nothing in the journal is encrypted: text, dates, time stamps, counts and the Bin flag are all ordinary database columns.
 * The date range PDF is the browser's print page, not a generated PDF file.
 * Library tags have no rename or merge screen of their own.

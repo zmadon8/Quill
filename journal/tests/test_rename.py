@@ -3,9 +3,8 @@ from django.test import Client
 from django.urls import reverse
 
 from accounts import suite
-from journal import backup, home
+from journal import home
 from journal.tests.base import JTestCase, make_user
-from journal.tests.test_backup import BackupBase
 
 NAME = "Moods Diary"
 
@@ -88,12 +87,3 @@ class RenameOnNamesPage(JTestCase):
     def test_non_admin_cannot_rename(self):
         self.assertEqual(self.client.post(reverse("settings"), {"home_name": "H", "diary_name": "D", "journal_name": "Mine"}).status_code, 403)
         self.assertEqual(suite.get_names()["journal"], "Journal")
-
-
-class RenameInBackupMail(BackupBase):
-    def test_subject_uses_the_name(self):
-        suite.set_names({suite.KEY_JOURNAL: NAME})
-        ok, message = backup.send_backup(self.row)
-        self.assertTrue(ok, message)
-        subject = self.deliver.call_args.args[1]
-        self.assertIn("%s backup" % NAME, subject)
