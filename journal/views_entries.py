@@ -30,7 +30,7 @@ def _neighbour(user, entry, newer):
     return found
 
 
-def _editor(request, entry, day, new=False):
+def _editor(request, entry, day, new=False, focus_on=False):
     """Render the editor for ``entry`` (None: nothing stored yet, the first keystroke creates it) on ``day``."""
     user = request.user
     same_day = svc.entries_on(user, day)
@@ -45,7 +45,7 @@ def _editor(request, entry, day, new=False):
     # Older entries open for reading (Edit switches in place) when the owner's setting is on; today's, new and blank days open ready to type.
     read_only = bool(entry is not None and day != svc.today() and request.journal.open_older_read_only)
     context = shell(
-        request, "today" if day == svc.today() else "", f"{day:%A}, {day.day} {day:%B %Y}",
+        request, "today" if day == svc.today() else "", f"{day:%A}, {day.day} {day:%B %Y}", jn_focus_on=focus_on,
         entry=entry, day=day, is_new=new, same_day=same_day, position=position, total=total,
         tag_names=tags.names_for(entry) if entry else [], on_this_day=svc.on_this_day(user, day) if request.journal.show_on_this_day else [],
         read_html=markdown.render(entry.body, search.words(query)) if (entry and (query or read_only)) else "", query=query, read_only=read_only,
@@ -67,7 +67,7 @@ def _editor(request, entry, day, new=False):
 def today_view(request):
     day = svc.today()
     found = svc.entries_on(request.user, day)
-    return _editor(request, found[0] if found else None, day)
+    return _editor(request, found[0] if found else None, day, focus_on=request.GET.get("focus") == "1")
 
 
 @journal_required

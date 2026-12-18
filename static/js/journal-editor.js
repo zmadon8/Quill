@@ -433,9 +433,10 @@
 
     // ---- Focus mode
     var focusBtn = $("[data-j-focus]");
-    function setFocus(on) { document.body.classList.toggle("j-focus", on); focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); if (on) { bodyEl.focus(); } }
+    function setFocus(on) { document.body.classList.toggle("j-focus", on); focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); if (on) { bodyEl.focus(); } else if (location.search.indexOf("focus=1") > -1) { history.replaceState(null, "", location.pathname); } }
     focusBtn.addEventListener("click", function () { setFocus(!document.body.classList.contains("j-focus")); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("j-focus")) { setFocus(false); } });
+    if (document.body.classList.contains("j-focus")) { setFocus(true); }
 
     // ---- Tags
     function addChip(name) {
