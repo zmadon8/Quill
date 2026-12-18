@@ -154,8 +154,6 @@
 .j-pop .opt { display: flex; justify-content: space-between; gap: 16px; padding: 6px 10px; border-radius: var(--radius-sm); font-size: .95rem; color: var(--ink-2); }
 .j-pop .opt.on { background: var(--accent-tint); color: var(--accent-hover); }
 .j-pop .opt small { color: var(--faint); }
-.j-pop.link { padding: 12px; min-width: 22rem; }
-.j-pop.link label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 .j-sel { background: #CFE0FA; border-radius: 2px; }
 .j-entry-tabs { display: flex; gap: 0 20px; border-bottom: 1px solid var(--line); margin: 12px 0 0; }
 .j-entry-tabs a { padding: 0 4px 8px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); }
@@ -163,8 +161,7 @@
 .j-placeholder { color: var(--faint); font-family: var(--font-serif); font-size: 1.15rem; }
 .j-state.saving::before { background: var(--warn); }
 .j-state.new::before { background: var(--line-strong); }
-@media (max-width: 899px) { .j-scrim { padding-top: 50px; } .j-pop.link { min-width: 0; width: calc(100% - 24px); } }
-@media (max-width: 899px) { .j-pop.link { left: 12px !important; right: 12px; width: auto; top: 49rem !important; min-width: 0; } }
+@media (max-width: 899px) { .j-scrim { padding-top: 50px; } }
 
 /* Real controls (the mock-ups drew them as spans). */
 button.j-tb { cursor: pointer; }
@@ -193,10 +190,9 @@ body.ledger main .j-read { cursor: default; }
 .j-alert[hidden] { display: none; }
 .j-sheet.j-ro .j-x { display: none; }
 .j-wys[data-empty]::before { content: attr(data-placeholder); color: var(--faint); float: left; height: 0; pointer-events: none; }
-.j-pop[hidden], .j-pop.link[hidden] { display: none; }
+.j-pop[hidden] { display: none; }
 .j-pop .opt { cursor: pointer; width: 100%; box-sizing: border-box; background: transparent; border: 0; text-align: left; }
 .j-pop .opt:hover { background: var(--accent-tint); }
-.j-pop.link { position: relative; margin-bottom: 8px; }
 .j-state.saving::before { background: var(--warn); }
 .j-lock .j-note { font-size: .9rem; }
 /* Focus mode: only the text is left; Escape leaves it. */

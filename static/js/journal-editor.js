@@ -283,24 +283,7 @@
       changed();
       return ok;
     }
-    var linkPop = $("[data-j-link-pop]"), linkUrl = $("[data-j-link-url]"), linkRange = null;
     var safeUrl = JournalMd.safeUrl;
-    function closeLink() { linkPop.hidden = true; linkUrl.value = ""; linkRange = null; bodyEl.focus(); }
-    function restoreRange() {
-      bodyEl.focus();
-      if (linkRange) { var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(linkRange); }
-    }
-    function applyLink(url) {
-      restoreRange();
-      var sel = window.getSelection();
-      if (sel.rangeCount && sel.isCollapsed && !closest(/^A$/)) {
-        var a = document.createElement("a");
-        a.setAttribute("href", url); a.textContent = url;
-        exec("insertHTML", a.outerHTML);  // built with setAttribute / textContent, so the address and text are escaped
-      } else {
-        exec("createLink", url);
-      }
-    }
     var actions = {
       bold: function () { exec("bold"); },
       italic: function () { exec("italic"); },
@@ -312,14 +295,7 @@
         if (closest(/^BLOCKQUOTE$/)) { exec("formatBlock", "<p>"); if (closest(/^BLOCKQUOTE$/)) { exec("outdent"); } }
         else { exec("formatBlock", "<blockquote>"); }
       },
-      rule: function () { exec("insertHorizontalRule"); },
-      link: function () {
-        var sel = window.getSelection();
-        linkRange = sel.rangeCount && bodyEl.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
-        var a = closest(/^A$/);
-        linkUrl.value = a ? (a.getAttribute("href") || "") : "";
-        linkPop.hidden = false; linkUrl.focus();
-      }
+      rule: function () { exec("insertHorizontalRule"); }
     };
     var savedRange = null;  // the last place the caret or selection was in the text: the menus and buttons act there even after focus moved to them
     function selBlocks() {
@@ -345,8 +321,7 @@
       heading: function () { return !!closest(/^H[1-3]$/); },
       bullet: function () { return !!closest(/^UL$/); },
       number: function () { return !!closest(/^OL$/); },
-      quote: function () { return !!closest(/^BLOCKQUOTE$/); },
-      link: function () { return !!closest(/^A$/); }
+      quote: function () { return !!closest(/^BLOCKQUOTE$/); }
     };
     var fmtButtons = root.querySelectorAll("[data-fmt]");
     document.addEventListener("selectionchange", function () {
@@ -406,15 +381,6 @@
       var btn = e.target.closest && e.target.closest("[data-fmt]");
       if (btn && actions[btn.dataset.fmt]) { e.preventDefault(); actions[btn.dataset.fmt](btn); }
     });
-    $("[data-j-link-ok]").addEventListener("click", function () {
-      var raw = linkUrl.value.trim();
-      if (!raw) { restoreRange(); if (closest(/^A$/)) { exec("unlink"); } closeLink(); return; }
-      var u = safeUrl(raw);
-      if (!u) { linkUrl.setCustomValidity("Use a web address that starts with http:// or https://"); linkUrl.reportValidity(); linkUrl.setCustomValidity(""); return; }
-      applyLink(u); closeLink();
-    });
-    $("[data-j-link-cancel]").addEventListener("click", closeLink);
-    linkUrl.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("[data-j-link-ok]").click(); } if (e.key === "Escape") { e.stopPropagation(); closeLink(); } });
     bodyEl.addEventListener("keydown", function (e) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) { return; }
       var name = { KeyB: "bold", KeyI: "italic", KeyU: "underline" }[e.code];
@@ -441,7 +407,7 @@
       e.preventDefault();
       if (conflict) { return; }
       var text = (dt.getData("text/plain") || "").trim(), sel = window.getSelection();
-      if (sel.rangeCount && !sel.isCollapsed && safeUrl(text)) { linkRange = null; exec("createLink", text); return; }  // a web address pasted over selected words makes a link
+      if (sel.rangeCount && !sel.isCollapsed && safeUrl(text)) { exec("createLink", text); return; }  // a web address pasted over selected words makes a link
       insertMarkdown(markdownFrom(dt));
     });
     var draggingInside = false;
