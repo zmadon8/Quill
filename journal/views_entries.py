@@ -53,6 +53,7 @@ def _editor(request, entry, day, new=False, focus_on=False):
         words=word_count(entry.body) if entry else 0, is_today=(day == svc.today()),
         changed_ms=int(entry.changed_at.timestamp() * 1000) if entry else 0,
         version_count=entry.versions.count() if entry else 0,
+        default_align=request.journal.default_align if entry is None else "",
         draft_key=("entry:%s" % entry.pk) if entry else ("new:%s:%s" % (day.isoformat(), "second" if new else "first")),
     )
     if read_only:

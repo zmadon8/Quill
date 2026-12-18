@@ -137,7 +137,7 @@
     }
     function ensureBlock() {
       var last = bodyEl.lastElementChild;
-      if (!last || last.nodeName === "HR") { var p = document.createElement("p"); p.appendChild(document.createElement("br")); bodyEl.appendChild(p); }
+      if (!last || last.nodeName === "HR") { var p = document.createElement("p"); p.appendChild(document.createElement("br")); if (root.dataset.defaultAlign) { p.setAttribute("data-align", root.dataset.defaultAlign); } bodyEl.appendChild(p); }
     }
     function syncMd() {
       mdEl.value = JournalMd.domToMarkdown(bodyEl);

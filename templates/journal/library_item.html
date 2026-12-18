@@ -1,7 +1,7 @@
 {% extends "journal/base_journal.html" %}
 {% block journal_main %}<div class="page-head"><h1 class="visually-hidden">Library item</h1><span class="breadcrumb"><a href="{% url 'journal_library' %}{% if folder_id %}?folder={{ folder_id }}{% endif %}">&larr; Library</a></span></div>
 <div class="j-cols{% if read_only %} j-reading{% endif %}"><article class="j-sheet" aria-label="Library item" data-j-editor
-  data-entry-id="{{ item.pk|default:'' }}" data-draft-key="{{ draft_key }}"{% if read_only %} data-readonly="1"{% endif %} data-changed="{{ changed_ms }}"
+  data-entry-id="{{ item.pk|default:'' }}"{% if default_align == "justify" %} data-default-align="justify"{% endif %} data-draft-key="{{ draft_key }}"{% if read_only %} data-readonly="1"{% endif %} data-changed="{{ changed_ms }}"
   data-autosave="{% url 'journal_library_autosave' %}" data-tags-url="{% url 'journal_library_suggest_tags' %}" data-locations-url="{% url 'journal_suggest_locations' %}" data-render-url="{% url 'journal_library_render' %}">
   {% if read_only %}<header class="r-only r-head"><p class="r-crumb">Library{% if crumb %} / {{ crumb }}{% endif %}</p>{% if item.title %}<h1 class="r-title r-h1">{{ item.title }}</h1>{% endif %}
   <p class="r-info">{% if item.location %}<span>{{ item.location }}</span>{% endif %}{% if tag_names %}<span class="r-tags">{% for name in tag_names %}<span class="j-tag">{{ name }}</span>{% endfor %}</span>{% endif %}</p><hr class="r-rule"></header>{% endif %}

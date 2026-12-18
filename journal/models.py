@@ -31,6 +31,10 @@ FOCUS_WIDTH_CHOICES = [(FOCUS_FULL, "Full width (same as the editor)"), (FOCUS_N
 
 CALENDAR_TEXT_MAX = 40
 
+ALIGN_LEFT = "left"
+ALIGN_JUSTIFY = "justify"
+ALIGN_CHOICES = [(ALIGN_LEFT, "Left aligned"), (ALIGN_JUSTIFY, "Justified")]
+
 
 class JournalSettings(models.Model):
     """One row per journal owner. A user with no row has not set a passcode yet (the first visit sets it)."""
@@ -43,6 +47,8 @@ class JournalSettings(models.Model):
     open_older_read_only = models.BooleanField(default=True)
     thin_versions = models.BooleanField(default=True)
     focus_width = models.CharField(max_length=6, choices=FOCUS_WIDTH_CHOICES, default=FOCUS_FULL)
+    #: How a new entry or Library item starts: its first paragraph (and so the ones after it) is left aligned or justified.
+    default_align = models.CharField(max_length=7, choices=ALIGN_CHOICES, default=ALIGN_LEFT)
     library_tags_shared = models.BooleanField(default=False)
     #: Shown in the Calendar for a day's first entry when it has no title. Blank: nothing is shown.
     calendar_untitled_text = models.CharField(max_length=CALENDAR_TEXT_MAX, blank=True, default="")
