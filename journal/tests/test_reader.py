@@ -3,6 +3,8 @@ import re
 from datetime import timedelta
 
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateformat import format as date_format
 
 from journal import entries as svc
 from journal import library
@@ -11,6 +13,11 @@ from journal.models import Entry, EntryVersion, LibraryItem
 from .base import JTestCase, at
 
 PANEL = re.compile(r'<div class="j-details-panel".*?</div>', re.S)
+
+
+def local(moment):
+    """The changed time as the Details template shows it: site time zone, ``j M Y, g:i a``."""
+    return date_format(timezone.localtime(moment), "j M Y, g:i a")
 
 
 def split_panel(page):
@@ -32,7 +39,7 @@ class ReaderEntry(JTestCase):
 
     def test_reader_layout_shows_the_facts_once(self):
         first = self.older(location="Chambers", tags=["court", "notes"])
-        self.older(title="Second", body="two")
+        self.make_entry(day=self.day, title="Second", body="two", new=True)
         page = self.get(first)
         self.assertIn('class="r-only r-head"', page)
         self.assertIn("r-date", page)
@@ -52,18 +59,19 @@ class ReaderEntry(JTestCase):
 
     def test_changed_time_and_versions_only_in_details(self):
         entry = self.older()
-        Entry.objects.filter(pk=entry.pk).update(created_at=at(2024, 3, 2, 8, 5), changed_at=at(2024, 3, 2, 21, 15))
+        changed = at(2024, 3, 2, 21, 15)
+        Entry.objects.filter(pk=entry.pk).update(created_at=at(2024, 3, 2, 8, 5), changed_at=changed)
         for n in range(3):
             EntryVersion.objects.create(entry=entry, saved_at=at(2024, 3, 2, 10 + n), title="t", body="v%d" % n)
         page = self.get(entry)
         outside, panel = split_panel(page)
-        self.assertNotIn("9:15 pm", outside)
+        shown = local(changed)
+        self.assertNotIn(shown, outside)
         self.assertNotIn("last changed", outside)
         self.assertNotRegex(outside, r"\b\d+ versions?\b")
         self.assertNotIn("Version history", outside)
-        self.assertIn("9:15 pm", panel)
-        self.assertIn("Version history", panel)
-        self.assertRegex(panel, r"Version history \(\d+\)")
+        self.assertIn(shown, panel)
+        self.assertIn("Version history (%d)" % entry.versions.count(), panel)
 
     def test_on_this_day_is_folded_only_with_the_setting_and_earlier_entries(self):
         later = self.older()
@@ -149,7 +157,8 @@ class ReaderLibrary(JTestCase):
     def test_library_item_reader_layout(self):
         folder = library.create_folder(self.user, "Pleadings")
         item = self.item(folder=str(folder.pk))
-        LibraryItem.objects.filter(pk=item.pk).update(changed_at=at(2024, 3, 2, 21, 15))
+        changed = at(2024, 3, 2, 21, 15)
+        LibraryItem.objects.filter(pk=item.pk).update(changed_at=changed)
         page = self.client.get(reverse("journal_library_item", args=[item.pk])).content.decode()
         self.assertIn('class="r-only r-head"', page)
         self.assertIn("Library / Pleadings", page)
@@ -162,8 +171,9 @@ class ReaderLibrary(JTestCase):
         self.assertNotIn("r-otd", page)
         self.assertNotIn("r-nav", page)
         outside, panel = split_panel(page)
-        self.assertNotIn("9:15 pm", outside)
-        self.assertIn("9:15 pm", panel)
+        self.assertNotIn(local(changed), outside)
+        self.assertIn(local(changed), panel)
+        self.assertNotIn("last changed", outside)
 
     def test_setting_off_opens_the_editor(self):
         item = self.item()
