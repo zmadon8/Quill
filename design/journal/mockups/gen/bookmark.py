@@ -80,7 +80,7 @@ def calendar_cells(with_notes=False, small=True, picked=None, menu_for=None):
     return cells
 
 DOWS = "".join(f'<div class="dow">{d}</div>' for d in ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"))
-HEAD = f'''<div class="page-head"><h1>Calendar</h1><div class="page-actions"><span class="btn q">Jump to date&hellip;</span><span class="btn primary">New entry for a date</span></div></div>'''
+HEAD = '''<div class="page-head"><h1>Calendar</h1><div class="page-actions"><span class="btn q">Jump to date&hellip;</span><span class="btn primary">New entry for a date</span></div></div>'''
 CAL_HEAD = f'''<div class="j-cal-head"><span class="btn q sm" aria-label="Previous month">{LA}</span><h2>December 2026</h2>
 <span style="display:flex;gap:8px;align-items:center"><select aria-label="Year"><option>2026</option><option>2025</option></select><span class="btn q sm">Today</span><span class="btn q sm" aria-label="Next month">{RA}</span></span></div>'''
 LEGEND = f'''<div class="b-legend" role="group" aria-label="Key"><span><span class="sw has"></span>Entry in this app</span><span><span class="b-ico" style="position:static;vertical-align:-2px">{BOOK}</span>&nbsp;Written in my book</span><span><span class="sw has"></span><span class="b-ico" style="position:static;vertical-align:-2px">{BOOK}</span>&nbsp;Both</span></div>'''
@@ -99,7 +99,7 @@ menu = f'''<div class="b-menu" style="left:38%;top:9.6rem" role="menu" aria-labe
 menu2 = f'''<div class="b-menu" style="left:8%;top:9.6rem;position:static;margin-top:10px;width:15.5rem" role="menu" aria-label="Wednesday, 9 December 2026"><div class="hd">Wednesday 9 December</div>
 <span class="opt" role="menuitem">Open entry<small>1 entry</small></span><span class="opt" role="menuitem">New entry this day</span><hr>
 <span class="opt on" role="menuitem">{CHECK}&nbsp;Written in my book<small>Remove</small></span></div>'''
-details = f'''<div class="b-details" role="dialog" aria-label="Details"><div class="row"><span class="b-toggle on" role="switch" aria-checked="true" aria-label="Written in my book"></span><b>Written in my book</b></div>
+details = '''<div class="b-details" role="dialog" aria-label="Details"><div class="row"><span class="b-toggle on" role="switch" aria-checked="true" aria-label="Written in my book"></span><b>Written in my book</b></div>
 <span class="muted">Marks this date on the Calendar. It is not an entry and never shows in the Timeline.</span><hr style="border:0;border-top:1px solid var(--line);margin:0">
 <span class="muted">Created Tue 15 Dec 2026, 7:42 pm &middot; 214 words</span><span class="btn q sm">Version history (14)</span><span class="btn q sm">Move to Bin</span></div>'''
 page("bookmark-day-menu.html", "Adding and removing a book mark", "Calendar", f'''{HEAD}
