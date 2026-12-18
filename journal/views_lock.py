@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from . import lock
 from .decorators import gate, journal_required
 from .home import name as journal_name
-from .models import OPEN_CALENDAR, OPEN_LIBRARY, OPEN_TIMELINE
+from .models import OPEN_CALENDAR, OPEN_LIBRARY, OPEN_TIMELINE, OPEN_TODAY_FOCUS
 
 
 def _next_url(request):
@@ -33,6 +33,8 @@ def landing(request):
     target = {OPEN_TIMELINE: "journal_timeline", OPEN_CALENDAR: "journal_calendar"}.get(row.opening_screen, "journal_today")
     if row.opening_screen == OPEN_LIBRARY and row.library_enabled:  # a switched-off Library opens Today instead
         target = "journal_library"
+    if row.opening_screen == OPEN_TODAY_FOCUS:  # only this redirect asks for Focus; the Today tab opens normally
+        return redirect(reverse("journal_today") + "?focus=1")
     return redirect(target)
 
 

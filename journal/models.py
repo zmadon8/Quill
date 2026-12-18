@@ -19,7 +19,8 @@ OPEN_TODAY = "today"
 OPEN_TIMELINE = "timeline"
 OPEN_CALENDAR = "calendar"
 OPEN_LIBRARY = "library"
-OPENING_CHOICES = [(OPEN_TODAY, "Today"), (OPEN_TIMELINE, "Timeline"), (OPEN_CALENDAR, "Calendar"), (OPEN_LIBRARY, "Library")]
+OPEN_TODAY_FOCUS = "todayfocus"  # Today with Focus mode already on (10 characters: the column is max_length=10)
+OPENING_CHOICES = [(OPEN_TODAY, "Today"), (OPEN_TODAY_FOCUS, "Today, in Focus mode"), (OPEN_TIMELINE, "Timeline"), (OPEN_CALENDAR, "Calendar"), (OPEN_LIBRARY, "Library")]
 TIMEOUT_CHOICES = [(1, "1 minute"), (5, "5 minutes"), (10, "10 minutes"), (15, "15 minutes"), (30, "30 minutes"), (60, "1 hour")]
 
 
@@ -29,6 +30,10 @@ FOCUS_WIDTH_CHOICES = [(FOCUS_FULL, "Full width (same as the editor)"), (FOCUS_N
 
 
 CALENDAR_TEXT_MAX = 40
+
+ALIGN_LEFT = "left"
+ALIGN_JUSTIFY = "justify"
+ALIGN_CHOICES = [(ALIGN_LEFT, "Left aligned"), (ALIGN_JUSTIFY, "Justified")]
 
 
 class JournalSettings(models.Model):
@@ -42,6 +47,8 @@ class JournalSettings(models.Model):
     open_older_read_only = models.BooleanField(default=True)
     thin_versions = models.BooleanField(default=True)
     focus_width = models.CharField(max_length=6, choices=FOCUS_WIDTH_CHOICES, default=FOCUS_FULL)
+    #: How a new entry or Library item starts: its first paragraph (and so the ones after it) is left aligned or justified.
+    default_align = models.CharField(max_length=7, choices=ALIGN_CHOICES, default=ALIGN_LEFT)
     library_tags_shared = models.BooleanField(default=False)
     #: Shown in the Calendar for a day's first entry when it has no title. Blank: nothing is shown.
     calendar_untitled_text = models.CharField(max_length=CALENDAR_TEXT_MAX, blank=True, default="")

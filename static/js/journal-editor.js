@@ -137,7 +137,7 @@
     }
     function ensureBlock() {
       var last = bodyEl.lastElementChild;
-      if (!last || last.nodeName === "HR") { var p = document.createElement("p"); p.appendChild(document.createElement("br")); bodyEl.appendChild(p); }
+      if (!last || last.nodeName === "HR") { var p = document.createElement("p"); p.appendChild(document.createElement("br")); if (root.dataset.defaultAlign) { p.setAttribute("data-align", root.dataset.defaultAlign); } bodyEl.appendChild(p); }
     }
     function syncMd() {
       mdEl.value = JournalMd.domToMarkdown(bodyEl);
@@ -433,9 +433,10 @@
 
     // ---- Focus mode
     var focusBtn = $("[data-j-focus]");
-    function setFocus(on) { document.body.classList.toggle("j-focus", on); focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); if (on) { bodyEl.focus(); } }
+    function setFocus(on) { document.body.classList.toggle("j-focus", on); focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); if (on) { bodyEl.focus(); } else if (location.search.indexOf("focus=1") > -1) { history.replaceState(null, "", location.pathname); } }
     focusBtn.addEventListener("click", function () { setFocus(!document.body.classList.contains("j-focus")); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("j-focus")) { setFocus(false); } });
+    if (document.body.classList.contains("j-focus")) { setFocus(true); }
 
     // ---- Tags
     function addChip(name) {

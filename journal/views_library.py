@@ -137,6 +137,7 @@ def _editor(request, item, folder=None):
         tag_names=tag_service.names_for_item(item, scope) if item else [], words=word_count(item.body) if item else 0,
         body_html=markdown.render(item.body) if item else "",
         changed_ms=int(item.changed_at.timestamp() * 1000) if item else 0, version_count=item.versions.count() if item else 0,
+        default_align=request.journal.default_align if item is None else "",
         draft_key=("item:%s" % item.pk) if item else ("newitem:%s" % (folder.pk if folder else "top")),
     )
     return render(request, "journal/library_item.html", context)

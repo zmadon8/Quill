@@ -2,7 +2,7 @@
 {% load static %}
 {# Journal shell on the shared suite shell, modelled on investments/base_investments.html. A page fills page_title_text and content (journal_content). #}
 {% block program_title %}{% block page_title %}{{ page_title_text|default:journal_name }} &middot; {{ journal_name }}{% endblock %}{% endblock %}
-{% block body_attrs %} class="ledger w-6xl{% if jn_focus_narrow %} j-focus-narrow{% endif %}"{% endblock %}
+{% block body_attrs %} class="ledger w-6xl{% if jn_focus_narrow %} j-focus-narrow{% endif %}{% if jn_focus_on %} j-focus{% endif %}"{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/ledger.css' %}">
   <link rel="stylesheet" href="{% static 'css/ledger-settings.css' %}">
   <link rel="stylesheet" href="{% static 'css/settings.css' %}">

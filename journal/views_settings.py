@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from . import lock
 from .decorators import journal_required
-from .models import CALENDAR_TEXT_MAX, FOCUS_WIDTH_CHOICES, OPEN_LIBRARY, OPENING_CHOICES, TIMEOUT_CHOICES
+from .models import ALIGN_CHOICES, CALENDAR_TEXT_MAX, FOCUS_WIDTH_CHOICES, OPEN_LIBRARY, OPENING_CHOICES, TIMEOUT_CHOICES
 from .views_common import shell
 
 
@@ -45,6 +45,10 @@ def settings_page(request):
             row.focus_width = request.POST["focus_width"]
             row.save(update_fields=["focus_width"])
             messages.success(request, "Saved.")
+        if request.POST.get("default_align") in dict(ALIGN_CHOICES):
+            row.default_align = request.POST["default_align"]
+            row.save(update_fields=["default_align"])
+            messages.success(request, "Saved.")
         if "calendar_untitled_text" in request.POST:  # omitted: unchanged. Blank is allowed (the Calendar then shows nothing for an untitled entry).
             row.calendar_untitled_text = " ".join(request.POST["calendar_untitled_text"].split())[:CALENDAR_TEXT_MAX]
             row.save(update_fields=["calendar_untitled_text"])
@@ -53,7 +57,7 @@ def settings_page(request):
     return render(request, "journal/settings.html", shell(
         request, "", "Journal settings", jn_sub=_settings_nav("journal"), choices=_opening_choices(row), current=row.opening_screen,
         show_on_this_day=row.show_on_this_day, open_older_read_only=row.open_older_read_only, thin_versions=row.thin_versions,
-        focus_widths=FOCUS_WIDTH_CHOICES, focus_width=row.focus_width, calendar_untitled_text=row.calendar_untitled_text, calendar_text_max=CALENDAR_TEXT_MAX))
+        focus_widths=FOCUS_WIDTH_CHOICES, align_choices=ALIGN_CHOICES, default_align=row.default_align, focus_width=row.focus_width, calendar_untitled_text=row.calendar_untitled_text, calendar_text_max=CALENDAR_TEXT_MAX))
 
 
 @journal_required
