@@ -304,9 +304,10 @@ class Browse(JTestCase):
         self.assertNotContains(page, "in 2025")
 
     def test_calendar_marks_days_with_entries(self):
-        self.make_entry(day=date(2026, 12, 16), body="marked day preview")
+        self.make_entry(day=date(2026, 12, 16), title="Marked day title", body="marked day body")
         page = self.client.get(reverse("journal_calendar") + "?y=2026&m=12")
-        self.assertContains(page, "marked day preview")
+        self.assertContains(page, "Marked day title")
+        self.assertNotContains(page, "marked day body")
         self.assertContains(page, "December 2026")
         self.assertContains(page, "1 entry this month")
 

@@ -28,6 +28,9 @@ FOCUS_NARROW = "narrow"
 FOCUS_WIDTH_CHOICES = [(FOCUS_FULL, "Full width (same as the editor)"), (FOCUS_NARROW, "Narrow column (48rem, centred)")]
 
 
+CALENDAR_TEXT_MAX = 40
+
+
 class JournalSettings(models.Model):
     """One row per journal owner. A user with no row has not set a passcode yet (the first visit sets it)."""
 
@@ -40,6 +43,8 @@ class JournalSettings(models.Model):
     thin_versions = models.BooleanField(default=True)
     focus_width = models.CharField(max_length=6, choices=FOCUS_WIDTH_CHOICES, default=FOCUS_FULL)
     library_tags_shared = models.BooleanField(default=False)
+    #: Shown in the Calendar for a day's first entry when it has no title. Blank: nothing is shown.
+    calendar_untitled_text = models.CharField(max_length=CALENDAR_TEXT_MAX, blank=True, default="")
     passcode_hash = models.CharField(max_length=255, blank=True, default="")
     failed_attempts = models.PositiveSmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)

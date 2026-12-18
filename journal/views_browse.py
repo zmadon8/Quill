@@ -76,10 +76,13 @@ def calendar_view(request):
     first = datetime.date(year, month, 1)
     weeks = list(pycalendar.Calendar(0).itermonthdates(year, month))
     lo, hi = weeks[0], weeks[-1]
-    previews = {}
-    for entry in Entry.objects.filter(owner=user, in_bin=False, entry_date__gte=lo, entry_date__lte=hi).order_by("entry_date", "sequence"):
-        previews.setdefault(entry.entry_date, entry.title or first_line(entry.body, 60))
-    days = [{"date": d, "out": d.month != month, "has": d in previews, "today": d == today, "preview": previews.get(d, "")} for d in weeks]
+    # The Calendar shows only titles: the day's first entry's title (or the owner's text for an untitled one, or nothing), plus "+N" for the others.
+    untitled = request.journal.calendar_untitled_text
+    firsts, counts = {}, {}
+    for entry in Entry.objects.filter(owner=user, in_bin=False, entry_date__gte=lo, entry_date__lte=hi).order_by("entry_date", "sequence").only("entry_date", "title"):
+        counts[entry.entry_date] = counts.get(entry.entry_date, 0) + 1
+        firsts.setdefault(entry.entry_date, entry.title.strip() or untitled)
+    days = [{"date": d, "out": d.month != month, "has": d in counts, "today": d == today, "preview": firsts.get(d, ""), "extra": counts.get(d, 1) - 1} for d in weeks]
     prev = (first - datetime.timedelta(days=1)).replace(day=1)
     nxt = (first + datetime.timedelta(days=32)).replace(day=1)
     in_month = sum(1 for d in days if d["has"] and not d["out"])
