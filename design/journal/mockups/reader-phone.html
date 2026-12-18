@@ -15,7 +15,8 @@
 .r-date { font-family: var(--serif, Georgia, serif); font-size: 1.1rem; color: var(--muted); font-weight: 400; margin: 12px 0 2px; }
 .r-title { font-family: var(--serif, Georgia, serif); font-size: 2rem; line-height: 1.2; margin: 0 0 6px; color: var(--ink); }
 .r-info { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; color: var(--muted); font-size: 14px; margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.r-info .dot::before { content: "\00b7"; margin-right: 14px; color: var(--faint); }
+.r-info .dot::before { content: "\00b7"; margin-right: 14px; color: var(--faint); }  /* alternatives A and B */
+.r-info > * + *::before { content: "\00b7"; margin-right: 14px; color: var(--faint); }  /* separators only between items that are present */
 .r-info a { color: var(--accent-hover); }
 .r-page .j-body { font-size: 1.3rem; line-height: 1.7; min-height: 0; max-width: none; }
 .r-page .j-body p, .r-page .j-body li { margin-bottom: .8rem; }
@@ -52,7 +53,8 @@
   .r-title { font-size: 1.6rem; }
   .r-page .j-body { font-size: 1.15rem; line-height: 1.65; }
   .r-nav a, .r-nav span.nv { min-width: 0; flex: 1 1 8rem; }
-  .r-bar { display: flex; position: sticky; bottom: 0; gap: 8px; padding: 8px 0; background: var(--paper); border-top: 1px solid var(--line); margin-top: 16px; }
+  .r-page { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }  /* room so the bar never covers the text */
+  .r-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--paper); border-top: 1px solid var(--line); }
   .r-bar .btn { flex: 1 1 0; justify-content: center; min-height: 44px; }
   .r-strip > div { border-right: 0; border-bottom: 1px solid var(--line); }
   .r-pop { position: static; width: auto; margin-top: 8px; box-shadow: none; }
@@ -84,8 +86,8 @@
 <div class="r-wrap col"><article class="j-sheet r-page" aria-label="Entry for Tuesday 15 December 2026" data-readonly="1">
   <h1 class="r-date">Tue 15 Dec 2026 &middot; 7:42 pm</h1>
   <h2 class="r-title">Long day in chambers</h2>
-  <p class="r-info"><span>Entry 2 of 3 today</span><span class="dot">Marine Drive, Mumbai</span></p>
-  <details class="r-fold" open><summary>Details</summary><dl><dt>Tags</dt><dd><span class="j-tag">family</span><span class="j-tag">walk</span><span class="j-tag">chambers</span></dd><dt>Changed</dt><dd>9:15 pm</dd><dt>Versions</dt><dd>14 &middot; <a href="#">Version history</a></dd><dt>On this day</dt><dd>3 earlier entries &middot; <a href="#">Show</a></dd></dl></details>
+  <p class="r-info"><span>Entry 2 of 3 today</span><span>Marine Drive, Mumbai</span><span><span class="j-tag">family</span><span class="j-tag">walk</span><span class="j-tag">chambers</span></span></p>
+  <details class="r-fold" open><summary>Details</summary><dl><dt>Changed</dt><dd>9:15 pm</dd><dt>Versions</dt><dd>14 &middot; <a href="#">Version history</a></dd></dl></details>
   <div class="j-body j-read"><p data-align="center"><b>Notes for Wednesday</b></p>
 <p data-align="justify">Long day in chambers. The conference with the junior ran over, so the draft for tomorrow still needed one more read. The submissions on limitation are now <mark class="j-hl">much tighter</mark>, and the order of the authorities finally makes sense to me.<sup data-fnref="1">1</sup></p>
 <p>Things to carry into tomorrow:</p>
@@ -96,5 +98,5 @@
 <p data-fndef="1">The judgment is in the red folder, tab 3. Page references are to the certified copy.</p></div>
   <div class="r-bar" role="toolbar" aria-label="Entry actions"><span class="btn q sm"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Prev</span><span class="btn primary sm" style="background:var(--accent);color:var(--paper);border-color:var(--accent)" ><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Edit</span><span class="btn q sm">Next&nbsp;<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
 </article></div>
-<p class="j-mocknote"><b>Mock-up note.</b> Phone layout (view at 390 px wide). Date, title and one info line first; the rest of the info is in a Details fold that is open here so it can be seen (closed by default). Previous, Edit and Next stay in a bar at the foot of the screen. Not built.</p>
+<p class="j-mocknote"><b>Mock-up note.</b> Phone layout (view at 390 px wide). Date, title and one info line first; the rest of the info is in a Details fold that is open here so it can be seen (closed by default). Previous, Edit and Next sit in a bar fixed to the foot of the screen (with room left under the text so it never covers it). Details holds the changed time and version count; they are not on the page itself.</p>
 </main></div></body></html>

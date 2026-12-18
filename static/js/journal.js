@@ -138,5 +138,13 @@
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
       .then(function (j) { return copyRich(j.html, j.text); }).then(done, function () { done(false); });
   });
+  // ---- Reader view: press E (or the bottom bar's Edit) to switch to the editor.
+  function readerEdit() { var b = document.querySelector("[data-j-editor][data-readonly] [data-j-edit]"); if (b) { b.click(); } }
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, tag = t && t.tagName;
+    if (e.key !== "e" || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (t && t.isContentEditable)) { return; }
+    e.preventDefault(); readerEdit();
+  });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-j-edit-proxy]")) { readerEdit(); } });
   window.JournalCore = { post: post, goLock: goLock };  // used by journal-editor.js
 })();

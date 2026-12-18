@@ -4,6 +4,8 @@
   data-entry-id="{{ item.pk|default:'' }}" data-draft-key="{{ draft_key }}"{% if read_only %} data-readonly="1"{% endif %} data-changed="{{ changed_ms }}"
   data-autosave="{% url 'journal_library_autosave' %}" data-tags-url="{% url 'journal_library_suggest_tags' %}" data-locations-url="{% url 'journal_suggest_locations' %}" data-render-url="{% url 'journal_library_render' %}">
   <div class="j-sheet-head"><div class="j-crumbs">Library{% if crumb %} / {{ crumb }}{% endif %}</div></div>
+  {% if read_only %}<header class="r-only r-head"><p class="r-crumb">Library{% if crumb %} / {{ crumb }}{% endif %}</p>{% if item.title %}<h1 class="r-title r-h1">{{ item.title }}</h1>{% endif %}
+  <p class="r-info">{% if item.location %}<span>{{ item.location }}</span>{% endif %}{% if tag_names %}<span class="r-tags">{% for name in tag_names %}<span class="j-tag">{{ name }}</span>{% endfor %}</span>{% endif %}</p><hr class="r-rule"></header>{% endif %}
   <input type="text" class="j-title" data-j-title maxlength="300" placeholder="Title" aria-label="Title" value="{{ item.title }}">
   <div class="j-meta">
     <label>Folder <select class="j-field" data-j-folder><option value="">No folder</option>{% for f, label in folders %}<option value="{{ f.pk }}"{% if f.pk == folder_id %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
@@ -21,6 +23,7 @@
   <div class="j-body j-wys" data-j-body role="textbox" aria-multiline="true" aria-label="Item text" data-placeholder="Start writing&hellip;"{% if read_html %} hidden{% endif %}>{{ body_html|safe }}</div>
   <textarea data-j-md aria-hidden="true" tabindex="-1" hidden>{{ item.body }}</textarea>
   <noscript><p class="muted" style="font-size:13px">Editing needs JavaScript. The text above is shown read only.</p></noscript>
+  {% if read_only %}<div class="r-only r-bar"><button type="button" class="btn primary sm" data-j-edit-proxy>Edit</button></div>{% endif %}
 </article>
 <aside class="j-side"><div class="j-card"><h2>Copy</h2><p class="muted" style="margin:0 0 8px;font-size:.95rem">One tap copies the text with its formatting, ready to paste into Word or an email.</p><p class="j-copied" data-j-copied hidden>&#10003; Copied to the clipboard</p></div>
 <div class="j-note">The Library is separate from the daily journal: this item has no date and never shows in the Timeline, Calendar or On this day.</div></aside></div>{% endblock %}

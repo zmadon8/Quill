@@ -15,7 +15,8 @@
 .r-date { font-family: var(--serif, Georgia, serif); font-size: 1.1rem; color: var(--muted); font-weight: 400; margin: 12px 0 2px; }
 .r-title { font-family: var(--serif, Georgia, serif); font-size: 2rem; line-height: 1.2; margin: 0 0 6px; color: var(--ink); }
 .r-info { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; color: var(--muted); font-size: 14px; margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.r-info .dot::before { content: "\00b7"; margin-right: 14px; color: var(--faint); }
+.r-info .dot::before { content: "\00b7"; margin-right: 14px; color: var(--faint); }  /* alternatives A and B */
+.r-info > * + *::before { content: "\00b7"; margin-right: 14px; color: var(--faint); }  /* separators only between items that are present */
 .r-info a { color: var(--accent-hover); }
 .r-page .j-body { font-size: 1.3rem; line-height: 1.7; min-height: 0; max-width: none; }
 .r-page .j-body p, .r-page .j-body li { margin-bottom: .8rem; }
@@ -52,7 +53,8 @@
   .r-title { font-size: 1.6rem; }
   .r-page .j-body { font-size: 1.15rem; line-height: 1.65; }
   .r-nav a, .r-nav span.nv { min-width: 0; flex: 1 1 8rem; }
-  .r-bar { display: flex; position: sticky; bottom: 0; gap: 8px; padding: 8px 0; background: var(--paper); border-top: 1px solid var(--line); margin-top: 16px; }
+  .r-page { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }  /* room so the bar never covers the text */
+  .r-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--paper); border-top: 1px solid var(--line); }
   .r-bar .btn { flex: 1 1 0; justify-content: center; min-height: 44px; }
   .r-strip > div { border-right: 0; border-bottom: 1px solid var(--line); }
   .r-pop { position: static; width: auto; margin-top: 8px; box-shadow: none; }
@@ -85,7 +87,7 @@
   <div class="r-top"><span class="grp"><span>Read-only</span><span aria-hidden="true">&middot;</span><span>Press <span class="j-kbd">E</span> or the button to edit</span></span><span class="grp r-panel"><span class="btn primary sm" style="background:var(--accent);color:var(--paper);border-color:var(--accent)" ><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Edit</span><span class="btn q sm r-tab" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 11v5.5M12 7.8v.2M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 0 0-17 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Details&nbsp;<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div>
   <h1 class="r-date">Tuesday, 15 December 2026 &middot; 7:42 pm</h1>
   <h2 class="r-title">Long day in chambers</h2>
-  <p class="r-info"><span>Entry 2 of 3 today</span><span class="dot">Marine Drive, Mumbai</span><span class="dot"><span class="j-tag">family</span><span class="j-tag">walk</span><span class="j-tag">chambers</span></span><span class="dot">Changed 9:15 pm</span><span class="dot">14 versions</span></p>
+  <p class="r-info"><span>Entry 2 of 3 today</span><span>Marine Drive, Mumbai</span><span><span class="j-tag">family</span><span class="j-tag">walk</span><span class="j-tag">chambers</span></span></p>
   <div class="j-body j-read"><p data-align="center"><b>Notes for Wednesday</b></p>
 <p data-align="justify">Long day in chambers. The conference with the junior ran over, so the draft for tomorrow still needed one more read. The submissions on limitation are now <mark class="j-hl">much tighter</mark>, and the order of the authorities finally makes sense to me.<sup data-fnref="1">1</sup></p>
 <p>Things to carry into tomorrow:</p>
@@ -102,5 +104,5 @@
 </ul></div></details>
   <nav class="r-nav" aria-label="Other entries"><a href="#"><small><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Previous entry</small>Mon 14 Dec 2026</a><a href="#" class="next"><small>Next entry&nbsp;<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></small>Wed 16 Dec 2026</a></nav>
 </article></div>
-<p class="j-mocknote"><b>Mock-up note.</b> Proposed reader view (Option 1, Reader column) for an older entry opened read-only. Same width as Focus mode's Narrow column setting, large serif text, and one quiet info line under the title. Edit and Details sit top right; Previous and Next entry sit under the text; On this day folds away. Not built.</p>
+<p class="j-mocknote"><b>Mock-up note.</b> Chosen reader view (Option 1, Reader column, built) for an older entry opened read-only. Same width as Focus mode's Narrow column setting, large serif text, and one quiet info line under the title. Edit and Details sit top right; Previous and Next entry sit under the text; On this day folds away. </p>
 </main></div></body></html>

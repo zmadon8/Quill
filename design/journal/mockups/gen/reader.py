@@ -5,7 +5,7 @@ Edit the text here, never the generated .html. All entries and names are invente
 import io, contextlib
 with contextlib.redirect_stdout(io.StringIO()):
     from build import *  # noqa: F401,F403  (rebuilds the other pages, as entries.py does)
-from build import page, ic, HIST, TRASH, OTD, LA, RA, COPY, EXPORT, FOLDER
+from build import page, ic, HIST, TRASH, OTD, LA, RA, COPY, EXPORT
 
 # ---------------------------------------------------------------- reader-only CSS (proposed, not in static/css/journal.css)
 R_CSS = '''<style>
@@ -20,7 +20,8 @@ R_CSS = '''<style>
 .r-date { font-family: var(--serif, Georgia, serif); font-size: 1.1rem; color: var(--muted); font-weight: 400; margin: 12px 0 2px; }
 .r-title { font-family: var(--serif, Georgia, serif); font-size: 2rem; line-height: 1.2; margin: 0 0 6px; color: var(--ink); }
 .r-info { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; color: var(--muted); font-size: 14px; margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.r-info .dot::before { content: "\\00b7"; margin-right: 14px; color: var(--faint); }
+.r-info .dot::before { content: "\\00b7"; margin-right: 14px; color: var(--faint); }  /* alternatives A and B */
+.r-info > * + *::before { content: "\\00b7"; margin-right: 14px; color: var(--faint); }  /* separators only between items that are present */
 .r-info a { color: var(--accent-hover); }
 .r-page .j-body { font-size: 1.3rem; line-height: 1.7; min-height: 0; max-width: none; }
 .r-page .j-body p, .r-page .j-body li { margin-bottom: .8rem; }
@@ -57,7 +58,8 @@ R_CSS = '''<style>
   .r-title { font-size: 1.6rem; }
   .r-page .j-body { font-size: 1.15rem; line-height: 1.65; }
   .r-nav a, .r-nav span.nv { min-width: 0; flex: 1 1 8rem; }
-  .r-bar { display: flex; position: sticky; bottom: 0; gap: 8px; padding: 8px 0; background: var(--paper); border-top: 1px solid var(--line); margin-top: 16px; }
+  .r-page { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }  /* room so the bar never covers the text */
+  .r-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--paper); border-top: 1px solid var(--line); }
   .r-bar .btn { flex: 1 1 0; justify-content: center; min-height: 44px; }
   .r-strip > div { border-right: 0; border-bottom: 1px solid var(--line); }
   .r-pop { position: static; width: auto; margin-top: 8px; box-shadow: none; }
@@ -113,16 +115,16 @@ def reader(open_=False):
   {top(open_)}
   <h1 class="r-date">Tuesday, 15 December 2026 &middot; 7:42 pm</h1>
   <h2 class="r-title">Long day in chambers</h2>
-  <p class="r-info"><span>Entry 2 of 3 today</span><span class="dot">Marine Drive, Mumbai</span><span class="dot">{TAGS}</span><span class="dot">Changed 9:15 pm</span><span class="dot">14 versions</span></p>
+  <p class="r-info"><span>Entry 2 of 3 today</span><span>Marine Drive, Mumbai</span><span>{TAGS}</span></p>
   <div class="j-body j-read">{BODY}</div>
   {OTD_FOLD}
   {NAV_BAR}
 </article></div>'''
 
 page("reader-desktop.html", "Reader view", "Timeline", reader(), extra_head=R_CSS,
-     note="Proposed reader view (Option 1, Reader column) for an older entry opened read-only. Same width as Focus mode's Narrow column setting, large serif text, and one quiet info line under the title. Edit and Details sit top right; Previous and Next entry sit under the text; On this day folds away. Not built.")
+     note="Chosen reader view (Option 1, Reader column, built) for an older entry opened read-only. Same width as Focus mode's Narrow column setting, large serif text, and one quiet info line under the title. Edit and Details sit top right; Previous and Next entry sit under the text; On this day folds away. ")
 page("reader-desktop-details-open.html", "Reader view, Details open", "Timeline", reader(open_=True), extra_head=R_CSS,
-     note="The same page with Details open: created and changed times, word count, version count with Version history, location, tags, export and Bin. Nothing on the page moves when it opens. Not built.")
+     note="The same page with Details open: created and changed times, word count, version count with Version history, location, tags, export and Bin. Nothing on the page moves when it opens. These two facts (changed time, versions) appear only here.")
 
 # ---------------------------------------------------------------- 2. Library item
 def library_item():
@@ -130,27 +132,26 @@ def library_item():
   <div class="r-top"><span class="grp"><span>Library</span><span aria-hidden="true">&rsaquo;</span><span>Pleadings</span></span>
     <span class="grp r-panel"><span class="btn q sm">{COPY}&nbsp;Copy</span>{edit_btn()}{details_btn()}</span></div>
   <h2 class="r-title" style="margin-top:12px">Prayer clause: interim relief</h2>
-  <p class="r-info"><span>{FOLDER}</span><span>Pleadings</span><span class="dot"><span class="j-tag">prayer</span><span class="j-tag">interim</span></span><span class="dot">Changed 14 Dec 2026</span><span class="dot">6 versions</span></p>
+  <p class="r-info"><span><span class="j-tag">prayer</span><span class="j-tag">interim</span></span></p>
   <div class="j-body j-read">{BODY_LIB}</div>
-  <nav class="r-nav" aria-label="Other items in this folder"><a href="#"><small>{LA}&nbsp;Previous in Pleadings</small>Written statement: limitation</a><a href="#" class="next"><small>Next in Pleadings&nbsp;{RA}</small>Affidavit of service</a></nav>
 </article></div>'''
 
 page("reader-library-item.html", "Reader view, Library item", "Library", library_item(), extra_head=R_CSS,
-     note="A Library item in the same reader view. No date line (Library items have none); the folder and tags take its place, and Copy sits beside Edit. Previous and Next move through the folder. Not built.")
+     note="A Library item in the same reader view. No date line (Library items have none); the folder and tags take its place, and Copy sits beside Edit. No Previous and Next (Library items have no natural order); the changed time and versions are in Details.")
 
 # ---------------------------------------------------------------- 3. phone
 def phone():
     return f'''<div class="r-wrap col"><article class="j-sheet r-page" aria-label="Entry for Tuesday 15 December 2026" data-readonly="1">
   <h1 class="r-date">Tue 15 Dec 2026 &middot; 7:42 pm</h1>
   <h2 class="r-title">Long day in chambers</h2>
-  <p class="r-info"><span>Entry 2 of 3 today</span><span class="dot">Marine Drive, Mumbai</span></p>
-  <details class="r-fold" open><summary>Details</summary><dl><dt>Tags</dt><dd>{TAGS}</dd><dt>Changed</dt><dd>9:15 pm</dd><dt>Versions</dt><dd>14 &middot; <a href="#">Version history</a></dd><dt>On this day</dt><dd>3 earlier entries &middot; <a href="#">Show</a></dd></dl></details>
+  <p class="r-info"><span>Entry 2 of 3 today</span><span>Marine Drive, Mumbai</span><span>{TAGS}</span></p>
+  <details class="r-fold" open><summary>Details</summary><dl><dt>Changed</dt><dd>9:15 pm</dd><dt>Versions</dt><dd>14 &middot; <a href="#">Version history</a></dd></dl></details>
   <div class="j-body j-read">{BODY}</div>
   <div class="r-bar" role="toolbar" aria-label="Entry actions"><span class="btn q sm">{LA}&nbsp;Prev</span>{edit_btn()}<span class="btn q sm">Next&nbsp;{RA}</span></div>
 </article></div>'''
 
 page("reader-phone.html", "Reader view, phone", "Timeline", phone(), extra_head=R_CSS,
-     note="Phone layout (view at 390 px wide). Date, title and one info line first; the rest of the info is in a Details fold that is open here so it can be seen (closed by default). Previous, Edit and Next stay in a bar at the foot of the screen. Not built.")
+     note="Phone layout (view at 390 px wide). Date, title and one info line first; the rest of the info is in a Details fold that is open here so it can be seen (closed by default). Previous, Edit and Next sit in a bar fixed to the foot of the screen (with room left under the text so it never covers it). Details holds the changed time and version count; they are not on the page itself.")
 
 # ---------------------------------------------------------------- Alternative A: book page, collapsible side info
 SIDE_INFO = f'''<aside class="r-side" aria-label="Entry info"><h2>Location</h2>Marine Drive, Mumbai
