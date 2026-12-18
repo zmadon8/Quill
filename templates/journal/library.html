@@ -25,7 +25,7 @@
     <h2 style="font-size:1.25rem !important">{{ chosen.item.title|default:"Untitled" }}</h2>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">{% for name in chosen.tag_names %}<span class="j-tag">{{ name }}</span>{% endfor %}{% if chosen.item.location %}<span class="j-tag">{{ chosen.item.location }}</span>{% endif %}</div>
     <div class="j-preview" id="j-preview-body">{{ chosen_html|safe }}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn primary sm" data-j-copy data-copy-from="#j-preview-body" data-copy-title="{{ chosen.item.title }}">Copy</button><a class="btn q sm" href="{% url 'journal_library_item' chosen.item.pk %}">Edit</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn primary sm" data-j-copy data-copy-from="#j-preview-body" data-copy-title="{{ chosen.item.title }}" data-copy-html="{{ copy_html }}" data-copy-text="{{ copy_text }}">Copy</button><a class="btn q sm" href="{% url 'journal_library_item' chosen.item.pk %}">Edit</a>
       <form method="post" action="{% url 'journal_library_pin' chosen.item.pk %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn q sm">{% if chosen.item.pinned %}Unpin{% else %}Pin{% endif %}</button></form></div>
     <p class="j-copied" data-j-copied hidden>&#10003; Copied to the clipboard</p>
     <p class="muted" style="font-size:13px;margin:12px 0 0">No date is shown.{% if version_count > 1 %} {{ version_count }} versions.{% endif %}</p>

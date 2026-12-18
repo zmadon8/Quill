@@ -5,7 +5,7 @@
 <section class="card settings-card"><h2>Version history size</h2>
 <p class="setting-help">Your entries and Library items hold {{ version_count }} saved version{{ version_count|pluralize }}, about {{ version_kb }} KB of text in all. Old versions are thinned out each night (Journal settings) and you can delete them from each Version history page.</p></section>
 <section class="card settings-card"><h2>Export everything</h2>
-<p class="setting-help">One zip you can read without this program: a Markdown file for each entry (named like 2026-12-16.md, tags at the top), and a Library folder with a file for each item inside its own sub-folder. Items in the Bin go in a Bin folder. It includes the Library even while the Library is switched off. The zip is made here and sent only to your browser.</p>
+<p class="setting-help">Only the readable copy, without the earlier versions (the Backup above has everything and is the file to keep for restoring). One zip you can read without this program: a Markdown file for each entry (named like 2026-12-16.md, tags at the top), and a Library folder with a file for each item inside its own sub-folder. Items in the Bin go in a Bin folder. It includes the Library even while the Library is switched off. The zip is made here and sent only to your browser.</p>
 <form method="post" action="{% url 'journal_export_zip' %}">{% csrf_token %}<div class="section-actions"><button type="submit" class="primary">Download the zip</button></div></form>
 <h3 class="small-caps" style="margin-top:20px">A date range as a book</h3>
 <form method="post" action="{% url 'journal_export_range' %}">{% csrf_token %}

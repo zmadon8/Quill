@@ -39,7 +39,15 @@ Tags: tag one, tag two
 Location: the place, if there is one
 
 The text after the blank line is Markdown: **bold**, *italic*, <u>underline</u>, # headings, - lists, > quotes, [links](https://example.com).
-It reads fine as it is.
+It reads fine as it is. A few other formats are written like this:
+
+~~strikethrough~~                          <mark>highlight</mark>
+x<sup>2</sup> and H<sub>2</sub>O              <span data-color="red">colour</span>, <span data-size="large">size</span>
+- [ ] a task, - [x] a finished task        | Name | Role |  (a table, with a line of | --- | --- | under the first row)
+Note[^1] and, further down, [^1]: the note  (a footnote)
+<!-- align:center -->                        (on its own line above a paragraph, heading, list or quote: also right, justify, and indent:1 to indent:3)
+
+In a viewer that shows Markdown the tags are not shown but the text is. In a plain text editor you will see them, and the words are all still there.
 """
 
 
@@ -112,22 +120,28 @@ def _folder_paths(user):
     return paths
 
 
-def build_zip(user):
-    """The whole export of ``user`` as zip bytes. Only rows owned by ``user`` are read. Includes the Library even when it is off."""
-    out = io.BytesIO()
+def write_readable(archive, user, prefix=""):
+    """Write the readable Markdown copy of ``user``'s journal into an open zip, under ``prefix`` (for example ``"readable/"``).
+    Only rows owned by ``user`` are read. Includes the Library even when it is off."""
     names = _Names()
+    archive.writestr(prefix + "README.txt", README)
+    for entry in Entry.objects.filter(owner=user).prefetch_related("tags").order_by("entry_date", "sequence"):
+        path = entry_path(entry, "Bin/entries" if entry.in_bin else "entries")
+        archive.writestr(prefix + names.take("", path[:-3]), entry_text(entry))
+    paths = _folder_paths(user)
+    items = LibraryItem.objects.filter(owner=user).prefetch_related("tags").order_by("id")
+    for item in items:
+        base = "Bin/Library" if item.in_bin else "Library"
+        where = paths.get(item.folder_id, "")
+        folder = base + ("/" + where if where else "")
+        archive.writestr(prefix + names.take(folder, safe_name(item.title)), item_text(item))
+
+
+def build_zip(user):
+    """The whole export of ``user`` as zip bytes (the readable copy only)."""
+    out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("README.txt", README)
-        for entry in Entry.objects.filter(owner=user).prefetch_related("tags").order_by("entry_date", "sequence"):
-            path = entry_path(entry, "Bin/entries" if entry.in_bin else "entries")
-            archive.writestr(names.take("", path[:-3]), entry_text(entry))
-        paths = _folder_paths(user)
-        items = LibraryItem.objects.filter(owner=user).prefetch_related("tags").order_by("id")
-        for item in items:
-            base = "Bin/Library" if item.in_bin else "Library"
-            where = paths.get(item.folder_id, "")
-            folder = base + ("/" + where if where else "")
-            archive.writestr(names.take(folder, safe_name(item.title)), item_text(item))
+        write_readable(archive, user)
     return out.getvalue()
 
 

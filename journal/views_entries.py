@@ -2,6 +2,7 @@
 import json
 
 from django.contrib import messages
+from django.db.models import Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.defaultfilters import date as date_filter
@@ -10,10 +11,23 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from . import entries as svc
+from .models import Entry
 from . import markdown, search, tags
 from .decorators import journal_required
 from .textutil import first_line, fold, word_count
 from .views_common import conflict_response, parse_base, parse_date, shell
+
+
+def _neighbour(user, entry, newer):
+    """The owner's nearest older (or newer) entry by date, then sequence, then id. Bin entries and other people's are never returned."""
+    before, order = ("gt", ("entry_date", "sequence", "id")) if newer else ("lt", ("-entry_date", "-sequence", "-id"))
+    d, s, i = f"entry_date__{before}", f"sequence__{before}", f"id__{before}"
+    found = Entry.objects.filter(owner=user, in_bin=False).filter(
+        Q(**{d: entry.entry_date}) | Q(entry_date=entry.entry_date, **{s: entry.sequence}) | Q(entry_date=entry.entry_date, sequence=entry.sequence, **{i: entry.pk})
+    ).order_by(*order).first()
+    if found is not None:
+        found.first = first_line(found.body, 90)
+    return found
 
 
 def _editor(request, entry, day, new=False):
@@ -41,6 +55,8 @@ def _editor(request, entry, day, new=False):
         version_count=entry.versions.count() if entry else 0,
         draft_key=("entry:%s" % entry.pk) if entry else ("new:%s:%s" % (day.isoformat(), "second" if new else "first")),
     )
+    if read_only:
+        context.update(older_entry=_neighbour(user, entry, False), newer_entry=_neighbour(user, entry, True))
     for other in context["on_this_day"]:
         other.first = first_line(other.body, 120)
         other.tag_names = tags.names_for(other)
