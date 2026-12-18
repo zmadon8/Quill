@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reader view · Journal (mock-up)</title>
+<link rel="stylesheet" href="../../../static/css/tokens.css"><link rel="stylesheet" href="../../../static/css/site.css"><link rel="stylesheet" href="../../../static/css/design.css">
+<link rel="stylesheet" href="../../../static/css/ledger.css"><link rel="stylesheet" href="../../../static/css/fees.css"><link rel="stylesheet" href="../../../static/css/modern.css">
+<link rel="stylesheet" href="../../../static/css/ledger-settings.css"><link rel="stylesheet" href="../../../static/css/settings.css"><link rel="stylesheet" href="journal.css"><style>
+/* Proposed reader view. Everything uses suite tokens. Class names start with "r-". */
+.r-wrap { margin: 0 auto; }
+.r-wrap.col { max-width: 48rem; }              /* same width as the "Narrow column" Focus setting */
+.r-wrap.book { max-width: 40rem; }
+.r-wrap.full { max-width: none; }               /* same as the "Full width" Focus setting */
+.r-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+.r-top .grp { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.r-page { background: transparent; border: 0; box-shadow: none; }
+.r-date { font-family: var(--serif, Georgia, serif); font-size: 1.1rem; color: var(--muted); font-weight: 400; margin: 12px 0 2px; }
+.r-title { font-family: var(--serif, Georgia, serif); font-size: 2rem; line-height: 1.2; margin: 0 0 6px; color: var(--ink); }
+.r-info { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; color: var(--muted); font-size: 14px; margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.r-info .dot::before { content: "\00b7"; margin-right: 14px; color: var(--faint); }
+.r-info a { color: var(--accent-hover); }
+.r-page .j-body { font-size: 1.3rem; line-height: 1.7; min-height: 0; max-width: none; }
+.r-page .j-body p, .r-page .j-body li { margin-bottom: .8rem; }
+.r-nav { display: flex; justify-content: space-between; gap: 12px; margin: 28px 0 0; padding-top: 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.r-nav a, .r-nav span.nv { display: inline-flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--ink); font-size: 14px; text-decoration: none; min-width: 11rem; }
+.r-nav small { color: var(--muted); font-size: 12px; }
+.r-nav .next { text-align: right; align-items: flex-end; }
+.r-otd { margin-top: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.r-otd summary { cursor: pointer; padding: 10px 14px; color: var(--ink-3); font-size: 14px; }
+.r-otd .j-otd { padding: 0 14px 12px; margin: 0; }
+.r-panel { position: relative; }
+.r-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 19rem; max-width: calc(100vw - 2rem); box-sizing: border-box; background: var(--white); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0,0,0,.12); padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.r-pop dl { margin: 0; display: grid; grid-template-columns: 6.5rem 1fr; gap: 6px 10px; }
+.r-pop dt { color: var(--muted); } .r-pop dd { margin: 0; }
+.r-pop .btn { justify-content: center; }
+.r-book-grid { display: grid; grid-template-columns: minmax(0, 40rem) 14rem; gap: 32px; justify-content: center; align-items: start; }
+.r-side { position: sticky; top: 16px; font-size: 14px; color: var(--ink-3); border-left: 2px solid var(--line); padding-left: 14px; }
+.r-side h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 4px; }
+.r-side h2:first-child { margin-top: 0; }
+.r-side .btn { margin-top: 4px; }
+.r-tab { display: inline-flex; align-items: center; gap: 6px; }
+.r-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); margin: 8px 0 20px; }
+.r-strip > div { padding: 8px 14px; border-right: 1px solid var(--line); font-size: 14px; min-width: 0; }
+.r-strip > div:last-child { border-right: 0; }
+.r-strip small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+.r-bar { display: none; }
+.r-fold { border-top: 1px solid var(--line); margin-top: 6px; }
+.r-fold summary { cursor: pointer; padding: 8px 0; color: var(--ink-3); font-size: 14px; }
+.r-fold dl { margin: 0 0 8px; display: grid; grid-template-columns: 6rem 1fr; gap: 4px 10px; font-size: 14px; }
+.r-fold dt { color: var(--muted); } .r-fold dd { margin: 0; }
+@media (max-width: 899px) {
+  .r-book-grid { grid-template-columns: minmax(0, 1fr); }
+  .r-side { position: static; border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+  .r-title { font-size: 1.6rem; }
+  .r-page .j-body { font-size: 1.15rem; line-height: 1.65; }
+  .r-nav a, .r-nav span.nv { min-width: 0; flex: 1 1 8rem; }
+  .r-bar { display: flex; position: sticky; bottom: 0; gap: 8px; padding: 8px 0; background: var(--paper); border-top: 1px solid var(--line); margin-top: 16px; }
+  .r-bar .btn { flex: 1 1 0; justify-content: center; min-height: 44px; }
+  .r-strip > div { border-right: 0; border-bottom: 1px solid var(--line); }
+  .r-pop { position: static; width: auto; margin-top: 8px; box-shadow: none; }
+}
+</style></head>
+<body class="ledger w-6xl">
+<div class="page">
+<header class="site-header" id="site-header">
+  <div class="brand-row"><span class="brand"><a href="today.html" title="Journal">Journal</a></span></div>
+  <nav class="program-nav" aria-label="Main">
+    <span class="nav-links"><a href="today.html">Today</a>
+<a href="timeline.html" class="on" aria-current="page">Timeline</a>
+<a href="calendar.html">Calendar</a>
+<a href="tags.html">Tags</a>
+<a href="library.html">Library</a>
+</span>
+    <div class="header-end">
+      <a class="home-button gear-button" href="settings.html" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></a>
+      <a class="who" href="#" title="Ziyad: my settings"><span class="who-badge" aria-hidden="true">ZM</span>Ziyad</a>
+      <button type="button" class="icon-tool search-toggle" aria-label="Search" title="Search (Cmd+G)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button type="button" class="icon-tool j-lock-btn" aria-label="Lock the journal now" title="Lock the journal now"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6.5 11h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <a class="home-button" href="home.html" title="Home (Cmd+H)" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 11.5L12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <form class="inline"><button type="button" class="link nav-icon signout-button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+<div class="r-wrap col"><article class="j-sheet r-page" aria-label="Entry for Tuesday 15 December 2026" data-readonly="1">
+  <div class="r-top"><span class="grp"><span>Read-only</span><span aria-hidden="true">&middot;</span><span>Press <span class="j-kbd">E</span> or the button to edit</span></span><span class="grp r-panel"><span class="btn primary sm" style="background:var(--accent);color:var(--paper);border-color:var(--accent)" ><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Edit</span><span class="btn q sm r-tab" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 11v5.5M12 7.8v.2M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 0 0-17 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Details&nbsp;<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div>
+  <h1 class="r-date">Tuesday, 15 December 2026 &middot; 7:42 pm</h1>
+  <h2 class="r-title">Long day in chambers</h2>
+  <p class="r-info"><span>Entry 2 of 3 today</span><span class="dot">Marine Drive, Mumbai</span><span class="dot"><span class="j-tag">family</span><span class="j-tag">walk</span><span class="j-tag">chambers</span></span><span class="dot">Changed 9:15 pm</span><span class="dot">14 versions</span></p>
+  <div class="j-body j-read"><p data-align="center"><b>Notes for Wednesday</b></p>
+<p data-align="justify">Long day in chambers. The conference with the junior ran over, so the draft for tomorrow still needed one more read. The submissions on limitation are now <mark class="j-hl">much tighter</mark>, and the order of the authorities finally makes sense to me.<sup data-fnref="1">1</sup></p>
+<p>Things to carry into tomorrow:</p>
+<ul><li data-check="1">Finish the note on limitation</li><li data-check="1">Send it before 11 a.m.</li><li data-check="0">Call the clerk about the <mark class="j-hl">listing date</mark></li><li data-check="0">Collect the framed print</li></ul>
+<table><thead><tr><th>Matter</th><th>Next date</th><th>Court</th></tr></thead><tbody><tr><td>Rao v. Menon</td><td>9 Jan</td><td>Court 12</td></tr><tr><td>Estate of Pillai</td><td>21 Jan</td><td>Court 4</td></tr></tbody></table>
+<blockquote>&ldquo;Neither a borrower nor a lender be&rdquo;. Dad quoted this at dinner and then borrowed my pen.</blockquote>
+<p data-align="right"><i>Marine Drive, 9:15 pm</i></p>
+<p data-fndef="1">The judgment is in the red folder, tab 3. Page references are to the certified copy.</p></div>
+  <details class="r-otd"><summary>On this day: 3 earlier entries (2025, 2023, 2020)</summary><div class="j-card">
+<ul class="j-otd">
+<li><b>16 Dec 2025</b><span>Quiet Tuesday. Reading judgments all morning, then the first cold evening of the year. Soup for dinner.</span><span class="j-tag" style="margin-top:6px">reading</span></li>
+<li><b>16 Dec 2023</b><span>Drove to Alibag with the family. Stopped for vada pav on the way back and argued about the route.</span><span class="j-tag" style="margin-top:6px">family</span><span class="j-tag" style="margin-top:6px">travel</span></li>
+<li><b>16 Dec 2020</b><span>First day of working from the study. The new chair arrived and is already a mistake.</span></li>
+</ul></div></details>
+  <nav class="r-nav" aria-label="Other entries"><a href="#"><small><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Previous entry</small>Mon 14 Dec 2026</a><a href="#" class="next"><small>Next entry&nbsp;<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></small>Wed 16 Dec 2026</a></nav>
+</article></div>
+<p class="j-mocknote"><b>Mock-up note.</b> Proposed reader view (Option 1, Reader column) for an older entry opened read-only. Same width as Focus mode's Narrow column setting, large serif text, and one quiet info line under the title. Edit and Details sit top right; Previous and Next entry sit under the text; On this day folds away. Not built.</p>
+</main></div></body></html>

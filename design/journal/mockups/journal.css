@@ -11,8 +11,16 @@
 .j-cols.j-lib { grid-template-columns: 16rem minmax(0, 1fr) 24rem; }
 .j-cols.j-lib-2 { grid-template-columns: 16rem minmax(0, 1fr); }
 
+/* Only one column when there is no side column (nothing reserved on the right). */
+.j-cols.j-solo { grid-template-columns: minmax(0, 1fr); }
+
 /* The writing sheet: a white card with a serif body, like the reading pages of the Case Law Diary. */
 .j-sheet { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 20px 28px 24px; }
+/* The editing sheet is a column that fills the visible window below the header; the body grows into the spare height.
+   --j-vh is set by journal.js from visualViewport, so the on-screen keyboard on a phone shrinks it (100dvh is the fallback). */
+.j-sheet[data-j-editor] { display: flex; flex-direction: column; min-height: calc(var(--j-vh, 100dvh) - 9rem); }
+.j-sheet[data-j-editor] > * { flex: 0 0 auto; }
+.j-sheet[data-j-editor] > .j-wys, .j-sheet[data-j-editor] > .j-read { flex: 1 1 auto; }
 .j-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .j-date { font: 500 1.6rem/1.25 var(--font-serif); margin: 0; }
 .j-date small { font: 400 .95rem var(--font-sans); color: var(--muted); margin-left: 8px; }
@@ -31,6 +39,8 @@
 .j-tb.sep { width: 1px; min-width: 1px; padding: 0; margin: 4px 4px; background: var(--line-strong); height: 24px; }
 .j-body { font: 1.15rem/1.65 var(--font-serif); color: var(--ink); min-height: 14rem; }
 .j-body p { margin: 0 0 .9rem; }
+.j-body h1 { font-size: 1.5rem; margin: 1.2rem 0 .4rem; }
+.j-body h2 { font-size: 1.35rem; margin: 1.2rem 0 .4rem; }
 .j-body h3 { font-size: 1.2rem; margin: 1.2rem 0 .4rem; }
 .j-body blockquote { margin: 0 0 .9rem; padding: 2px 0 2px 16px; border-left: 3px solid var(--accent-soft); color: var(--ink-3); }
 .j-body ul, .j-body ol { margin: 0 0 .9rem; padding-left: 1.5rem; }
@@ -38,7 +48,6 @@
 .j-body a { color: var(--accent-hover); text-decoration: underline; }
 .j-body mark, .j-hit { background: #FFF1B8; color: inherit; padding: 0 1px; border-radius: 2px; }
 .j-caret { display: inline-block; width: 2px; height: 1.1em; background: var(--accent); vertical-align: text-bottom; }
-.j-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
 /* Side cards */
 .j-side > * + * { margin-top: 16px; }
@@ -118,13 +127,11 @@
 .j-kbd { font: 12px var(--font-sans); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--ink-3); background: var(--white); }
 .j-hl { background: #FFF1B8; border-radius: 2px; }
 
-/* Mock-up annotation, never part of the real program (same idea as the Investments mock-ups). */
-.j-mocknote { margin-top: 24px; padding: 10px 14px; border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); font-size: 13px; background: transparent; }
-.j-mocknote b { color: var(--ink-3); }
-
 @media (max-width: 899px) {
   .j-cols, .j-cols.j-lib, .j-cols.j-lib-2 { grid-template-columns: minmax(0, 1fr); }
   .j-sheet { padding: 14px 16px 18px; }
+  .j-sheet[data-j-editor] { min-height: calc(var(--j-vh, 100dvh) - 7rem); }
+  body.j-focus .j-sheet { min-height: calc(var(--j-vh, 100dvh) - 4rem); }
   .j-row { grid-template-columns: minmax(0, 1fr); }
   .j-row .tags { justify-content: flex-start; }
   .j-day { min-height: 3.4rem; padding: 4px 6px; }
@@ -158,3 +165,128 @@
 .j-state.new::before { background: var(--line-strong); }
 @media (max-width: 899px) { .j-scrim { padding-top: 50px; } .j-pop.link { min-width: 0; width: calc(100% - 24px); } }
 @media (max-width: 899px) { .j-pop.link { left: 12px !important; right: 12px; width: auto; top: 49rem !important; min-width: 0; } }
+
+/* Real controls (the mock-ups drew them as spans). */
+button.j-tb { cursor: pointer; }
+button.j-tb:hover { background: var(--paper-2); }
+.j-x { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0 2px; font-size: 1rem; line-height: 1; }
+input.j-field, select.j-field { font-family: inherit; }
+body.ledger main input.j-title { display: block; width: 100%; max-width: 100%; min-height: 0; box-sizing: border-box; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; padding: 4px 0; font: 500 1.35rem/1.3 var(--font-serif); }
+body.ledger main input.j-title:focus { outline: none; box-shadow: none; border-bottom-color: var(--accent-soft); }
+/* The rich text editor box (data-j-body): a contenteditable div that grows with its text. Its look comes from the .j-body rules above. */
+body.ledger main .j-wys, body.ledger main .j-read { display: block; width: 100%; max-width: 100%; box-sizing: border-box; height: auto; min-height: max(36rem, 60vh); border: 0; background: transparent; padding: 0; flex: 1 1 auto; box-shadow: none; overflow: visible; overflow-wrap: anywhere; cursor: text; outline: none; }
+body.ledger main .j-wys[hidden], body.ledger main .j-read[hidden] { display: none; }
+body.ledger main .j-read { cursor: default; }
+/* About 20 lines tall on a laptop (1.15rem at 1.65 line height is about 1.9rem a line). The box has no height cap and no inner scrollbar: it grows with its text and the page scrolls.
+   Phone: sized to the visible window (above the on-screen keyboard) instead. */
+@media (max-width: 899px) { body.ledger main .j-wys, body.ledger main .j-read { min-height: max(16rem, calc(var(--j-vh, 100dvh) - 16rem)); } }
+/* Details menu: a button at the right end of the toolbar and an overlay panel under it (absolutely positioned, so nothing below moves). */
+.j-toolbar { position: relative; align-items: center; }
+.j-fmt { display: contents; }
+.j-fmt[hidden] { display: none; }
+.j-details { position: relative; gap: 4px; }
+.j-details.attn::after { content: ""; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); border: 2px solid var(--paper); box-sizing: content-box; }
+.j-details-panel { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; min-width: 17rem; max-width: calc(100vw - 2rem); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; background: var(--white); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-float); font-size: 13px; color: var(--muted); }
+.j-details-panel[hidden] { display: none; }
+.j-details-panel .btn { align-self: stretch; text-align: center; justify-content: center; }
+.j-alert { margin: 8px 0 0; padding: 10px 14px; border: 1px solid var(--danger); border-left-width: 4px; border-radius: var(--radius); background: var(--danger-tint); color: var(--ink); font-size: .95rem; }
+.j-alert[hidden] { display: none; }
+.j-sheet.j-ro .j-x { display: none; }
+.j-wys[data-empty]::before { content: attr(data-placeholder); color: var(--faint); float: left; height: 0; pointer-events: none; }
+.j-pop[hidden], .j-pop.link[hidden] { display: none; }
+.j-pop .opt { cursor: pointer; width: 100%; box-sizing: border-box; background: transparent; border: 0; text-align: left; }
+.j-pop .opt:hover { background: var(--accent-tint); }
+.j-pop.link { position: relative; margin-bottom: 8px; }
+.j-state.saving::before { background: var(--warn); }
+.j-lock .j-note { font-size: .9rem; }
+/* Focus mode: only the text is left; Escape leaves it. */
+body.j-focus .site-header, body.j-focus .j-side, body.j-focus .j-meta, body.j-focus .j-toolbar > :not([data-j-focus]), body.j-focus .j-entry-tabs, body.j-focus .skip-link { display: none; }
+body.j-focus .j-cols { grid-template-columns: minmax(0, 1fr); }
+body.j-focus .j-sheet { border-color: transparent; box-shadow: none; background: transparent; min-height: calc(var(--j-vh, 100dvh) - 6rem); }
+/* The sheet becomes a wrapping row: the date (or Library heading) and the Focus button share the first line, everything else takes a full line.
+   The title box and the Details button are hidden; the red save-problem band (.j-alert) still shows, above the first line. */
+body.j-focus .j-sheet[data-j-editor] { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 12px; }
+body.j-focus .j-sheet[data-j-editor] > * { flex: 0 0 100%; order: 2; min-width: 0; }
+body.j-focus .j-sheet[data-j-editor] > .j-alert { order: 0; }
+body.j-focus .j-sheet[data-j-editor] > .j-sheet-head { flex: 0 0 auto; order: 1; max-width: calc(100% - 6rem); }
+body.j-focus .j-sheet[data-j-editor] > .j-toolbar { flex: 0 0 auto; order: 1; margin: 0; padding: 0; border: 0; background: transparent; }
+body.j-focus .j-sheet[data-j-editor] > .j-wys { min-height: calc(var(--j-vh, 100dvh) - 9rem); }
+body.j-focus.j-focus-narrow .j-sheet { max-width: 48rem; width: 100%; margin: 0 auto; }
+body.j-focus .j-title, body.j-focus main input.j-title, body.j-focus.ledger main input.j-title { display: none; }
+
+/* Library: small inline forms (new folder, rename, move) in the folder pane, and the pane's disclosure buttons. */
+.j-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+.j-form label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); flex: 1 1 8rem; }
+.j-card summary { cursor: pointer; list-style: none; display: inline-flex; }
+.j-card summary::-webkit-details-marker { display: none; }
+
+/* Export: the print page keeps only the text. */
+.j-print-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.j-print-entry { margin-bottom: 18px; break-inside: avoid-page; }
+@media print {
+  .site-header, .j-print-bar { display: none !important; }
+}
+
+/* Extra formatting (alignment, indent, colour, size, highlight, checklists, tables, footnotes). The same rules style the editor, the read-only view, the
+   Library preview, version pages and the print page. Colours are suite tokens, so the user's colour theme applies. Nothing here comes from the text itself:
+   only the exact data attributes the renderer writes (journal/markdown.py) are styled. */
+:is(.j-body, .j-preview) [data-align="center"] { text-align: center; }
+:is(.j-body, .j-preview) [data-align="right"] { text-align: right; }
+:is(.j-body, .j-preview) [data-align="justify"] { text-align: justify; }
+:is(.j-body, .j-preview) [data-indent="1"] { margin-left: 2rem; }
+:is(.j-body, .j-preview) [data-indent="2"] { margin-left: 4rem; }
+:is(.j-body, .j-preview) [data-indent="3"] { margin-left: 6rem; }
+:is(.j-body, .j-preview) [data-color="red"] { color: var(--danger); }
+:is(.j-body, .j-preview) [data-color="amber"] { color: var(--warn); }
+:is(.j-body, .j-preview) [data-color="green"] { color: var(--ok); }
+:is(.j-body, .j-preview) [data-color="blue"] { color: var(--info); }
+:is(.j-body, .j-preview) [data-color="grey"] { color: var(--muted); }
+:is(.j-body, .j-preview) [data-size="small"] { font-size: .85em; }
+:is(.j-body, .j-preview) [data-size="large"] { font-size: 1.3em; }
+:is(.j-body, .j-preview) mark.j-hl { background: #FFE88A; color: #16181D; padding: 0 1px; border-radius: 2px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+:is(.j-body, .j-preview) s { text-decoration: line-through; }
+:is(.j-body, .j-preview) sup, :is(.j-body, .j-preview) sub { line-height: 0; }
+/* Checklists: the box is drawn in the left margin of the item; in the editor a click on it ticks it. */
+:is(.j-body, .j-preview) li[data-check] { list-style: none; position: relative; }
+:is(.j-body, .j-preview) li[data-check]::before { content: ""; position: absolute; left: -1.45rem; top: .42em; width: 1rem; height: 1rem; box-sizing: border-box; border: 2px solid var(--ink-3); border-radius: 3px; background: var(--white); }
+:is(.j-body, .j-preview) li[data-check="1"]::before { background: var(--accent); border-color: var(--accent); }
+:is(.j-body, .j-preview) li[data-check="1"]::after { content: ""; position: absolute; left: -1.1rem; top: .55em; width: .28rem; height: .55rem; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+:is(.j-body, .j-preview) li[data-check="1"] { color: var(--ink-3); }
+.j-wys li[data-check]::before { cursor: pointer; }
+/* Tables scroll sideways on a narrow screen instead of widening the page. */
+:is(.j-body, .j-preview) table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 .9rem; font-size: .95em; }
+:is(.j-body, .j-preview) th, :is(.j-body, .j-preview) td { border: 1px solid var(--line-strong); padding: 6px 10px; text-align: left; vertical-align: top; min-width: 4rem; }
+:is(.j-body, .j-preview) th { background: var(--paper); font-weight: 600; }
+/* Footnotes: a small number in the text, and the note as a small numbered paragraph. */
+:is(.j-body, .j-preview) sup[data-fnref] { color: var(--accent-hover); font-weight: 600; padding: 0 1px; }
+:is(.j-body, .j-preview) p[data-fndef] { font-size: .9em; color: var(--ink-3); margin-bottom: .4rem; }
+:is(.j-body, .j-preview) p[data-fndef]::before { content: attr(data-fndef) ". "; font-weight: 600; color: var(--accent-hover); }
+
+/* The toolbar's alignment buttons and the "Aa" More formatting overlay (opens like the Details menu). */
+.j-more-panel { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(30rem, calc(100vw - 2rem)); max-height: calc(var(--j-vh, 100dvh) - 10rem); overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--white); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-float); font-size: 13px; color: var(--muted); }
+.j-more-panel[hidden] { display: none; }
+.j-more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.j-more-label { flex: 0 0 4.2rem; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.j-more-panel .j-tb { font-size: 13px; border-color: var(--line); background: var(--white); }
+.j-more-panel .j-tb:hover, .j-more-panel .j-tb:focus-visible { background: var(--paper-2); }
+.j-more-panel .j-tb[aria-pressed=true] { background: var(--amber-bg); border-color: var(--amber-line); }
+.j-sw-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--white); box-sizing: border-box; }
+.j-sw-dot[data-swatch=""] { background: linear-gradient(135deg, var(--white) 45%, var(--danger) 45%, var(--danger) 55%, var(--white) 55%); }
+.j-sw-dot[data-swatch="red"] { background: var(--danger); }
+.j-sw-dot[data-swatch="amber"] { background: var(--warn); }
+.j-sw-dot[data-swatch="green"] { background: var(--ok); }
+.j-sw-dot[data-swatch="blue"] { background: var(--info); }
+.j-sw-dot[data-swatch="grey"] { background: var(--muted); }
+.j-sw { min-width: 32px; padding: 0 6px; }
+@media (max-width: 899px) {
+  /* The bar wraps onto more lines; the overlay is as wide as the screen allows and scrolls inside if it is taller than the space under the bar. */
+  .j-more-panel { left: 0; right: 0; width: auto; max-height: calc(var(--j-vh, 100dvh) - 7rem); }
+  .j-more-panel .j-tb { min-height: 40px; }
+  .j-more-label { flex-basis: 100%; }
+}
+
+/* Mock-up only (not in static/css/journal.css). */
+.j-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+/* Mock-up annotation, never part of the real program (same idea as the Investments mock-ups). */
+.j-mocknote { margin-top: 24px; padding: 10px 14px; border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); font-size: 13px; background: transparent; }
+.j-mocknote b { color: var(--ink-3); }
