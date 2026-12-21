@@ -25,6 +25,7 @@ def shell(request, active, title, **extra):
     row = getattr(request, "journal", None)
     context = {
         "jn_nav": nav(active, bool(row and row.library_enabled), row.entries_enabled if row else True),
+        "jn_no_entries": bool(row and not row.entries_enabled),
         "jn_no_passcode": bool(row and not row.passcode_enabled),  # absent or False on any page that skips shell(): the lock then stays on
         "page_title_text": title.replace("Journal", journal_name(), 1) if title.startswith("Journal") else title,
         "jn_focus_narrow": bool(row and row.focus_width == FOCUS_NARROW),

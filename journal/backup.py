@@ -28,8 +28,8 @@ def _iso(value):
     return value.isoformat() if value else None
 
 
-#: The journal's own options (never the passcode, its hash or the failed-attempt counters).
-SETTING_FIELDS = ("opening_screen", "lock_timeout_minutes", "library_enabled", "passcode_enabled", "entries_enabled", "show_on_this_day", "open_older_read_only", "thin_versions",
+#: The journal's own options (never the passcode, whether it is on, its hash or the failed-attempt counters).
+SETTING_FIELDS = ("opening_screen", "lock_timeout_minutes", "library_enabled", "entries_enabled", "show_on_this_day", "open_older_read_only", "thin_versions",
                   "focus_width", "default_align", "library_tags_shared", "calendar_untitled_text")
 
 
