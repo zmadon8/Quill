@@ -284,6 +284,9 @@ def settings_library(request):
     """The two Library switches. (The wider Settings screen is built in a later step and posts to this same address.)"""
     row = request.journal
     if request.method == "POST":
+        if request.POST.get("library_enabled") != "1" and not row.entries_enabled:
+            messages.error(request, "Turn the entries on first. The journal needs the entries or the Library.")
+            return redirect("journal_settings_library")
         library.set_options(row, request.POST.get("library_enabled") == "1", request.POST.get("library_tags_shared") == "1")
         messages.success(request, "Saved.")
         return redirect("journal_settings_library")

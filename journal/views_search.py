@@ -20,10 +20,11 @@ def search_view(request):
     results = []
     if asked:
         words = search.words(q)
-        for hit in search.run(user, q, tag=tag, location=location, date_from=date_from, date_to=date_to):
-            hit.line_html = markdown.mark_text(hit.line, words)
-            hit.label = "Journal"
-            results.append(hit)
+        if request.journal.entries_enabled:
+            for hit in search.run(user, q, tag=tag, location=location, date_from=date_from, date_to=date_to):
+                hit.line_html = markdown.mark_text(hit.line, words)
+                hit.label = "Journal"
+                results.append(hit)
         # Library items have no dates, so a date range leaves them out. A chosen tag matches a Library tag of the same name.
         if request.journal.library_enabled and not (date_from or date_to):
             for hit in library.search_items(user, library.tag_scope(request.journal), query=q, location=location, tag_name=tag.name if tag else ""):
@@ -33,5 +34,6 @@ def search_view(request):
     context = shell(
         request, "", "Search", q=q, location=location, date_from=request.GET.get("from", ""), date_to=request.GET.get("to", ""), tag=tag,
         all_tags=[t for t, _n in tag_service.with_counts(user)], results=results, asked=asked, library_on=request.journal.library_enabled,
+        entries_on=request.journal.entries_enabled,
     )
     return render(request, "journal/search.html", context)

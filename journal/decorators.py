@@ -46,7 +46,9 @@ def journal_required(view=None, *, api=False, quiet=False):
         def wrapper(request, *args, **kwargs):
             _check(request)
             row = lock.get_settings(request.user)
-            if not lock.has_passcode(row) or not lock.is_unlocked(request, row):
+            if row is not None and not row.passcode_enabled:  # the owner turned the passcode off: no lock screen, no timeout
+                pass
+            elif not lock.has_passcode(row) or not lock.is_unlocked(request, row):
                 if api:
                     return JsonResponse({"locked": True, "url": reverse("journal_lock")}, status=401)
                 target = reverse("journal_lock")
@@ -74,6 +76,21 @@ def library_required(view=None, *, api=False):
         def inner(request, *args, **kwargs):
             if not request.journal.library_enabled:
                 raise Http404("The Library is switched off")
+            return func(request, *args, **kwargs)
+
+        return journal_required(api=api)(inner)
+
+    return decorate(view) if view is not None else decorate
+
+
+def entries_required(view=None, *, api=False):
+    """Like ``journal_required`` and, when the regular entries are switched off in the journal settings, a 404 (nothing is deleted)."""
+
+    def decorate(func):
+        @wraps(func)
+        def inner(request, *args, **kwargs):
+            if not request.journal.entries_enabled:
+                raise Http404("Entries are switched off")
             return func(request, *args, **kwargs)
 
         return journal_required(api=api)(inner)

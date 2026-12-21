@@ -43,6 +43,10 @@ class JournalSettings(models.Model):
     opening_screen = models.CharField(max_length=10, choices=OPENING_CHOICES, default=OPEN_TODAY)
     lock_timeout_minutes = models.PositiveSmallIntegerField(default=10)
     library_enabled = models.BooleanField(default=True)
+    #: Off: the journal opens without a passcode or lock (the stored hash is cleared). Turning it on asks for a new passcode.
+    passcode_enabled = models.BooleanField(default=True)
+    #: Off: the dated entries (Today, Timeline, Calendar, Tags) are hidden and only the Library is left. Nothing is deleted. Never off with the Library.
+    entries_enabled = models.BooleanField(default=True)
     show_on_this_day = models.BooleanField(default=True)
     open_older_read_only = models.BooleanField(default=True)
     thin_versions = models.BooleanField(default=True)
