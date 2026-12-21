@@ -30,6 +30,8 @@ def _page(request, row, setting_up, error="", wait=0, status=200):
 @journal_required
 def landing(request):
     row = request.journal
+    if not row.entries_enabled:  # only the Library is left
+        return redirect("journal_library")
     target = {OPEN_TIMELINE: "journal_timeline", OPEN_CALENDAR: "journal_calendar"}.get(row.opening_screen, "journal_today")
     if row.opening_screen == OPEN_LIBRARY and row.library_enabled:  # a switched-off Library opens Today instead
         target = "journal_library"
@@ -41,6 +43,8 @@ def landing(request):
 @gate
 def lock_page(request):
     row = lock.get_settings(request.user)
+    if row is not None and not row.passcode_enabled:  # passcode switched off: nothing to unlock
+        return redirect("journal_landing")
     setting_up = not lock.has_passcode(row)
     destination = _next_url(request) or reverse("journal_landing")
     if request.method != "POST":
@@ -70,6 +74,9 @@ def lock_page(request):
 @gate
 @require_POST
 def lock_now(request):
+    row = lock.get_settings(request.user)
+    if row is not None and not row.passcode_enabled:
+        return JsonResponse({"locked": False}) if request.headers.get("x-requested-with") == "fetch" or request.content_type == "application/json" else redirect("journal_landing")
     lock.lock(request)
     if request.headers.get("x-requested-with") == "fetch" or request.content_type == "application/json":
         return JsonResponse({"locked": True})
@@ -80,6 +87,8 @@ def lock_now(request):
 def lock_reset(request):
     """Forgot passcode: the signed-in owner types their Quill login password and a new passcode twice. Never available to an Admin for someone else."""
     row = lock.get_settings(request.user)
+    if row is not None and not row.passcode_enabled:
+        return redirect("journal_landing")
     if not lock.has_passcode(row):  # no journal started yet: nothing to reset, same 404 as an unstarted journal elsewhere
         raise Http404("No journal passcode to reset")
     context = {"page_title_text": "", "on_lock_page": True, "min_length": lock.MIN_LENGTH, "error": "", "wait_seconds": lock.wait_remaining(row)}

@@ -50,10 +50,20 @@ def set_passcode(user, code):
     """Create or update the owner's row with a new passcode. Resets the wrong-attempt count and any wait."""
     row, _ = JournalSettings.objects.get_or_create(owner=user)
     row.passcode_hash = make_password(code)
+    row.passcode_enabled = True  # setting a passcode (also from the command line) switches the lock back on
     row.failed_attempts = 0
     row.locked_until = None
-    row.save(update_fields=["passcode_hash", "failed_attempts", "locked_until"])
+    row.save(update_fields=["passcode_hash", "passcode_enabled", "failed_attempts", "locked_until"])
     return row
+
+
+def disable_passcode(row):
+    """Switch the passcode and lock off. The stored hash and the wrong-attempt counters are cleared; entries are untouched."""
+    row.passcode_enabled = False
+    row.passcode_hash = ""
+    row.failed_attempts = 0
+    row.locked_until = None
+    row.save(update_fields=["passcode_enabled", "passcode_hash", "failed_attempts", "locked_until"])
 
 
 def wait_remaining(row, now=None):
@@ -152,6 +162,8 @@ def state_label(request, user):
     row = get_settings(user)
     unlocked = request.session.get(SESSION_UNLOCKED)
     active = request.session.get(SESSION_ACTIVE)
+    if row is not None and not row.passcode_enabled:
+        return "Open"
     if row is None or unlocked is None or active is None:
         return "Locked"
     return "Open" if timezone.now().timestamp() - float(active) <= max(1, row.lock_timeout_minutes) * 60 else "Locked"

@@ -54,7 +54,8 @@
     }
     return;
   }
-  if (storageOk && sessionStorage.getItem(FLAG) !== "1") { lockNow(); return; }
+  // With the passcode switched off there is nothing to lock (the server would send the page straight back, a redirect loop).
+  if (cfg.noPasscode !== "1" && storageOk && sessionStorage.getItem(FLAG) !== "1") { lockNow(); return; }
 
   // ---- Inactivity: lock the page when the owner has not typed or tapped for the chosen time; tell the server now and then that the owner is here.
   var lastPing = Date.now();

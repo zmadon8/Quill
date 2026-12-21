@@ -13,7 +13,7 @@ from django.views.decorators.http import require_GET, require_POST
 from . import entries as svc
 from .models import Entry
 from . import markdown, search, tags
-from .decorators import journal_required
+from .decorators import entries_required, journal_required
 from .textutil import first_line, fold, word_count
 from .views_common import conflict_response, parse_base, parse_date, shell
 
@@ -64,32 +64,32 @@ def _editor(request, entry, day, new=False, focus_on=False):
     return render(request, "journal/entry.html", context)
 
 
-@journal_required
+@entries_required
 def today_view(request):
     day = svc.today()
     found = svc.entries_on(request.user, day)
     return _editor(request, found[0] if found else None, day, focus_on=request.GET.get("focus") == "1")
 
 
-@journal_required
+@entries_required
 def day_view(request, day):
     found = svc.entries_on(request.user, day)
     return _editor(request, found[0] if found else None, day)
 
 
-@journal_required
+@entries_required
 def entry_view(request, pk):
     entry = svc.get_entry(request.user, pk)
     return _editor(request, entry, entry.entry_date)
 
 
-@journal_required
+@entries_required
 def new_page(request):
     """Command+N: choose the date for a new entry."""
     return render(request, "journal/new.html", shell(request, "", "New entry", today=svc.today()))
 
 
-@journal_required
+@entries_required
 def new_start(request):
     day = parse_date(request.GET.get("date"), svc.today())
     if svc.entries_on(request.user, day):
@@ -97,7 +97,7 @@ def new_start(request):
     return redirect("journal_day", day=day)
 
 
-@journal_required
+@entries_required
 def second_view(request):
     day = parse_date(request.GET.get("date"), svc.today())
     return _editor(request, None, day, new=True)
@@ -111,7 +111,7 @@ def _json(request):
     return data if isinstance(data, dict) else None
 
 
-@journal_required(api=True)
+@entries_required(api=True)
 @require_POST
 def autosave(request):
     """Save from the editor. The row is created by the first save (never by opening the page)."""
@@ -145,7 +145,7 @@ def autosave(request):
     })
 
 
-@journal_required
+@entries_required
 def versions_view(request, pk):
     entry = svc.get_entry(request.user, pk)
     items = svc.versions(entry)
@@ -162,7 +162,7 @@ def versions_view(request, pk):
     return render(request, "journal/versions.html", context)
 
 
-@journal_required
+@entries_required
 @require_POST
 def version_restore(request, pk, version_pk):
     entry = svc.get_entry(request.user, pk)
@@ -176,7 +176,7 @@ def _versions_confirm(request, obj, back, heading, text, count, label, action, h
         request, "", heading, back=back, heading=heading, text=text, count=count, label=label, action=action, hidden=hidden or {}))
 
 
-@journal_required
+@entries_required
 def version_delete(request, pk, version_pk):
     """Delete one old version (never the current text). GET asks first; POST deletes."""
     entry = svc.get_entry(request.user, pk)
@@ -192,7 +192,7 @@ def version_delete(request, pk, version_pk):
                              1, "Delete version", reverse("journal_version_delete", args=[entry.pk, version.pk]))
 
 
-@journal_required
+@entries_required
 def versions_delete_older(request, pk):
     """Delete the versions older than 30 days, 90 days or a year, or all but the current one. GET shows the count; POST deletes."""
     entry = svc.get_entry(request.user, pk)
@@ -207,7 +207,7 @@ def versions_delete_older(request, pk):
                              reverse("journal_versions_delete_older", args=[entry.pk]), {"older": choice})
 
 
-@journal_required
+@entries_required
 def bin_confirm(request, pk):
     entry = svc.get_entry(request.user, pk)
     if request.method == "POST":
@@ -216,7 +216,7 @@ def bin_confirm(request, pk):
     return render(request, "journal/bin_confirm.html", shell(request, "", "Move to Bin", entry=entry))
 
 
-@journal_required(api=True)
+@entries_required(api=True)
 @require_GET
 def suggest_tags(request):
     prefix = fold(request.GET.get("q", ""))

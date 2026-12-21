@@ -15,7 +15,9 @@ from .views_common import shell
 @journal_required
 def bin_view(request):
     svc.purge_bin(user=request.user)  # lazy tidy-up as well as the nightly journal_purge_bin command
-    rows = [{"entry": e, "line": first_line(e.body), "left": svc.days_left(e), "when": e.binned_at} for e in svc.binned(request.user)]
+    rows = []
+    if request.journal.entries_enabled:  # switched-off entries keep their Bin out of sight too
+        rows = [{"entry": e, "line": first_line(e.body), "left": svc.days_left(e), "when": e.binned_at} for e in svc.binned(request.user)]
     if request.journal.library_enabled:  # a switched-off Library keeps its items (and its Bin) out of sight
         rows += [{"item": i, "line": first_line(i.body), "left": svc.days_left(i), "when": i.binned_at} for i in library.binned(request.user)]
     rows.sort(key=lambda r: r["when"], reverse=True)
@@ -25,6 +27,7 @@ def bin_view(request):
 @journal_required
 @require_POST
 def restore(request, pk):
+    _entries_on(request)
     svc.restore_from_bin(svc.get_entry(request.user, pk, include_bin=True))
     messages.success(request, "Entry restored.")
     return redirect("journal_bin")
@@ -33,9 +36,15 @@ def restore(request, pk):
 @journal_required
 @require_POST
 def delete_now(request, pk):
+    _entries_on(request)
     svc.get_entry(request.user, pk, include_bin=True).delete()
     messages.success(request, "Entry deleted for good.")
     return redirect("journal_bin")
+
+
+def _entries_on(request):
+    if not request.journal.entries_enabled:
+        raise Http404("Entries are switched off")
 
 
 def _library_item(request, pk):
@@ -66,7 +75,8 @@ def delete_item(request, pk):
 @journal_required
 @require_POST
 def empty(request):
-    Entry.objects.filter(owner=request.user, in_bin=True).delete()
+    if request.journal.entries_enabled:
+        Entry.objects.filter(owner=request.user, in_bin=True).delete()
     if request.journal.library_enabled:
         LibraryItem.objects.filter(owner=request.user, in_bin=True).delete()
     messages.success(request, "Bin emptied.")

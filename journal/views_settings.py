@@ -17,6 +17,8 @@ def _settings_nav(active):
 
 def _opening_choices(row):
     """Library is offered as the opening screen only while the Library is switched on."""
+    if not row.entries_enabled:  # only the Library is left to open
+        return [(value, label) for value, label in OPENING_CHOICES if value == OPEN_LIBRARY]
     return [(value, label) for value, label in OPENING_CHOICES if value != OPEN_LIBRARY or row.library_enabled]
 
 
@@ -24,6 +26,16 @@ def _opening_choices(row):
 def settings_page(request):
     row = request.journal
     if request.method == "POST":
+        if request.POST.get("entries_enabled") in ("0", "1"):  # the form always sends 0, then 1 when ticked
+            wanted = request.POST.get("entries_enabled") == "1"
+            if wanted == row.entries_enabled:
+                pass
+            elif not wanted and not row.library_enabled:
+                messages.error(request, "Turn the Library on first. The journal needs the entries or the Library.")
+            else:
+                row.entries_enabled = wanted
+                row.save(update_fields=["entries_enabled"])
+                messages.success(request, "Saved.")
         choice = request.POST.get("opening_screen", "")
         if choice in dict(_opening_choices(row)):
             row.opening_screen = choice
@@ -57,7 +69,7 @@ def settings_page(request):
     return render(request, "journal/settings.html", shell(
         request, "", "Journal settings", jn_sub=_settings_nav("journal"), choices=_opening_choices(row), current=row.opening_screen,
         show_on_this_day=row.show_on_this_day, open_older_read_only=row.open_older_read_only, thin_versions=row.thin_versions,
-        focus_widths=FOCUS_WIDTH_CHOICES, align_choices=ALIGN_CHOICES, default_align=row.default_align, focus_width=row.focus_width, calendar_untitled_text=row.calendar_untitled_text, calendar_text_max=CALENDAR_TEXT_MAX))
+        entries_enabled=row.entries_enabled, focus_widths=FOCUS_WIDTH_CHOICES, align_choices=ALIGN_CHOICES, default_align=row.default_align, focus_width=row.focus_width, calendar_untitled_text=row.calendar_untitled_text, calendar_text_max=CALENDAR_TEXT_MAX))
 
 
 @journal_required
@@ -65,7 +77,29 @@ def lock_settings(request):
     row = request.journal
     errors = []
     if request.method == "POST":
-        if request.POST.get("action") == "timeout":
+        action = request.POST.get("action")
+        if action == "off" and row.passcode_enabled:
+            result, row = lock.check_passcode(request.user, request.POST.get("current", ""))
+            if result == lock.WAITING:
+                errors.append("Too many wrong passcodes. Try again in %d min %02d s." % divmod(lock.wait_remaining(row), 60))
+            elif result == lock.WRONG:
+                errors.append("The current passcode is not right.")
+            else:
+                lock.disable_passcode(row)
+                messages.success(request, "Passcode turned off. The journal opens without it.")
+                return redirect("journal_settings_lock")
+        elif action == "on" and not row.passcode_enabled:
+            problem = lock.validate_new_passcode(request.POST.get("new", ""), request.POST.get("again", ""))
+            if problem:
+                errors.append(problem)
+            else:
+                lock.set_passcode(request.user, request.POST["new"])
+                lock.unlock(request)
+                messages.success(request, "Passcode turned on.")
+                return redirect("journal_settings_lock")
+        elif not row.passcode_enabled:
+            errors.append("The passcode is off. Turn it on first.")
+        elif action == "timeout":
             try:
                 minutes = int(request.POST.get("lock_timeout_minutes", ""))
             except ValueError:
@@ -91,4 +125,4 @@ def lock_settings(request):
                 return redirect("journal_settings_lock")
     row = lock.get_settings(request.user)
     return render(request, "journal/settings_lock.html", shell(
-        request, "", "Journal settings", jn_sub=_settings_nav("lock"), timeouts=TIMEOUT_CHOICES, current=row.lock_timeout_minutes, errors=errors, min_length=lock.MIN_LENGTH))
+        request, "", "Journal settings", jn_sub=_settings_nav("lock"), timeouts=TIMEOUT_CHOICES, current=row.lock_timeout_minutes, passcode_enabled=row.passcode_enabled, errors=errors, min_length=lock.MIN_LENGTH))

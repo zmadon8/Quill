@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 
 from . import entries as svc
 from . import tags as tag_service
-from .decorators import journal_required
+from .decorators import entries_required
 from .models import SCOPE_JOURNAL, Entry, Tag
 from .textutil import first_line
 from .views_common import parse_date, shell
@@ -33,7 +33,7 @@ def _int(text, default=None):
         return default
 
 
-@journal_required
+@entries_required
 def timeline(request):
     user = request.user
     year = _int(request.GET.get("year"))
@@ -62,7 +62,7 @@ def timeline(request):
     return render(request, "journal/timeline.html", context)
 
 
-@journal_required
+@entries_required
 def calendar_view(request):
     user = request.user
     go = parse_date(request.GET.get("go"))
@@ -95,7 +95,7 @@ def calendar_view(request):
     return render(request, "journal/calendar.html", context)
 
 
-@journal_required
+@entries_required
 def tags_view(request):
     user = request.user
     counted = tag_service.with_counts(user)
@@ -115,7 +115,7 @@ def _back(tag=None):
     return redirect(f"{reverse('journal_tags')}?tag={tag.pk}" if tag else reverse("journal_tags"))
 
 
-@journal_required
+@entries_required
 @require_POST
 def tag_rename(request, pk):
     tag = _get_tag(request, pk)
@@ -127,7 +127,7 @@ def tag_rename(request, pk):
     return _back(tag)
 
 
-@journal_required
+@entries_required
 @require_POST
 def tag_merge(request, pk):
     tag = _get_tag(request, pk)
@@ -141,7 +141,7 @@ def tag_merge(request, pk):
     return _back(target)
 
 
-@journal_required
+@entries_required
 @require_POST
 def tag_delete(request, pk):
     tag = _get_tag(request, pk)
