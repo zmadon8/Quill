@@ -51,7 +51,7 @@ from django.db.models import F
 
 from fees.errors import FeesError
 from fees.models import Allocation, FeesSettings, Matter, Memo, Payment, StatsCache
-from fees.services import history, history_changes, memo_fees, memo_numbers
+from fees.services import history, history_changes, memo_fees, memo_numbers, undo
 from fees.services.financial_year import (
     current_financial_year,
     derive_financial_year,
@@ -291,6 +291,7 @@ def _stored_total_fees(memo):
 # Create / save draft
 # ---------------------------------------------------------------------------
 
+@undo.recorded
 def create_memo(profile, data, is_draft=False):
     """Creates a memo (draft or finalised) and returns the ``Memo`` (R-MEMO-1, R-MEMO-3).
 
@@ -378,6 +379,7 @@ def create_memo(profile, data, is_draft=False):
         memo.amount_received = 0
         memo.amount_tds = 0
         memo.save()
+        undo.note_new(memo)
         history.record(profile, "create", "memo", memo.pk, f"Added {history.memo_name(memo)}")
         touch(profile)
 
@@ -393,6 +395,7 @@ def save_draft(profile, data):
 # Finalise a draft
 # ---------------------------------------------------------------------------
 
+@undo.recorded
 def finalize_draft(profile, memo_id, custom_number=None):
     """Promotes a draft to a numbered memo and returns the ``Memo`` (R-MEMO-3).
 
@@ -416,6 +419,7 @@ def finalize_draft(profile, memo_id, custom_number=None):
     has_custom_number = bool(str(custom_number or "").strip())
 
     with transaction.atomic():
+        undo.note(memo)
         if has_custom_number:
             (
                 memo.memo_number,
@@ -498,6 +502,7 @@ _HISTORY_DELETE_LABELS = {
 # Update
 # ---------------------------------------------------------------------------
 
+@undo.recorded
 def update_memo(profile, memo_id, data):
     """Edits a memo's fields and returns the ``Memo`` (R-MEMO-4, R-DATA-4).
 
@@ -527,6 +532,7 @@ def update_memo(profile, memo_id, data):
     validate_memo_input(data, is_draft=memo.is_draft)
 
     with transaction.atomic():
+        undo.note(memo)
         before = history_changes.snapshot_of(memo, _HISTORY_LABELS)
         if "date" in data:
             memo.date = data["date"] or None
@@ -569,6 +575,7 @@ def update_memo(profile, memo_id, data):
 # Write-off (bad debt)
 # ---------------------------------------------------------------------------
 
+@undo.recorded
 def set_memo_written_off(profile, memo_id, written_off):
     """Toggles a memo's written-off flag and returns the ``Memo`` (R-MEMO-5).
 
@@ -591,6 +598,7 @@ def set_memo_written_off(profile, memo_id, written_off):
             )
 
     with transaction.atomic():
+        undo.note(memo)
         memo.written_off = flag
         memo.save(update_fields=["written_off", "updated_at"])
         history.record(
@@ -606,6 +614,7 @@ def set_memo_written_off(profile, memo_id, written_off):
 # Delete (does NOT decrement the sequence)
 # ---------------------------------------------------------------------------
 
+@undo.recorded
 def delete_memo(profile, memo_id):
     """Deletes a memo, its allocations and any payment left orphaned by it (R-MEMO-6).
 
@@ -635,6 +644,7 @@ def delete_memo(profile, memo_id):
             .values_list("payment_id", flat=True)
             .distinct()
         )
+        undo.note(memo, Payment.objects.filter(pk__in=payment_ids))
         Allocation.objects.filter(memo=memo).delete()
         if payment_ids:
             orphan_ids = [
@@ -653,6 +663,7 @@ def delete_memo(profile, memo_id):
 # Move to another matter
 # ---------------------------------------------------------------------------
 
+@undo.recorded
 def move_memo(profile, memo_id, target_matter_id):
     """Moves a memo to another matter of the same profile and returns the ``Memo``.
 
@@ -671,6 +682,7 @@ def move_memo(profile, memo_id, target_matter_id):
     if target.is_archived:
         raise FeesError("MATTER_ARCHIVED", "A memo can only be moved to an Active Matter")
     with transaction.atomic():
+        undo.note(memo)
         memo.matter = target
         memo.firm_id = target.firm_id
         memo.group_id = target.group_id
