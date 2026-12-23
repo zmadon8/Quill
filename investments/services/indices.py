@@ -75,7 +75,7 @@ def add_index(user, name, code, currency="INR", today=None):
     try:   # ask Yahoo first: an unknown symbol is refused before anything is created
         result = yahoo.fetch(code, None, years=HISTORY_YEARS, today=today)
     except FetchError as exc:
-        raise InvestmentsError("FETCH_FAILED", f"Yahoo has no prices for {code} ({exc}). Check the symbol; nothing was added.", 409)
+        raise InvestmentsError("FETCH_FAILED", f"Yahoo has no prices for {code} ({exc}). Check the symbol; nothing was added.", 409) from exc
     if not result.rows:
         raise InvestmentsError("NO_ROWS", f"Yahoo sent no prices for {code}. Check the symbol; nothing was added.", 409)
     with transaction.atomic():

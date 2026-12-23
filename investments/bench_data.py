@@ -56,7 +56,7 @@ def build(ctx):
     for inst in instruments:
         held = {}
         when = start + datetime.timedelta(days=rng.randint(0, 200))
-        for n in range(per):
+        for _n in range(per):
             when += datetime.timedelta(days=rng.randint(1, max(2, (today - start).days // per)))
             if when >= today:
                 break

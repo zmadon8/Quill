@@ -13,6 +13,7 @@ import datetime
 from django.test import override_settings
 from django.urls import reverse
 
+from fees.errors import FeesError
 from fees.models import FeesSettings
 from fees.services import memos, settings as settings_service
 from fees.services.settings import HEADER_LABEL_KEYS, MAX_HEADER_LABEL, update_settings
@@ -129,9 +130,9 @@ class HeaderLabelTests(UiPageBase):
 
     def test_service_validation(self):
         """Only known pages can be renamed, and a name is at most 40 characters."""
-        with self.assertRaises(Exception):
+        with self.assertRaises(FeesError):
             update_settings(self.profile, {"header_labels": {"nope": "X"}})
-        with self.assertRaises(Exception):
+        with self.assertRaises(FeesError):
             update_settings(self.profile, {"header_labels": {"feebook": "P" * (MAX_HEADER_LABEL + 1)}})
         # A valid rename stores, and the read shows it back.
         update_settings(self.profile, {"header_labels": {key: "" for key in HEADER_LABEL_KEYS} | {"firms": "Clients"}})

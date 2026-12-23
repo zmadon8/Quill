@@ -41,5 +41,5 @@ class Command(BaseCommand):
                 restored, differences, unknown = archive.restore_pins(path)
                 self.stdout.write(f"pinned prices: {restored} restored, {len(differences)} differ from existing pins (kept), {unknown} for unknown investments")
         except InvestmentsError as err:
-            raise CommandError(err.message)
+            raise CommandError(err.message) from err
         self.stdout.write(self.style.SUCCESS(f"{written} prices written."))

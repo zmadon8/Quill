@@ -139,14 +139,6 @@ def _admin_field():
     )
 
 
-def _landing_field(programs=None):
-    return forms.ChoiceField(
-        choices=landing.program_choices(programs),
-        required=False,
-        label="Open after login",
-    )
-
-
 def _live_profiles(program=suite.KEY_DIARY):
     """Live profiles of ``program`` in name order (the default program is the diary, as before)."""
     return Profile.objects.filter(program=program, deleted_at__isnull=True).order_by("name")
@@ -744,4 +736,3 @@ class UsernamePasswordResetForm(PasswordResetForm):
             message = EmailMultiAlternatives(subject, message.body, message.from_email, [to_email], reply_to=message.reply_to)
             message.attach_alternative(loader.render_to_string(html_email_template_name, context), "text/html")
         message.send()
-

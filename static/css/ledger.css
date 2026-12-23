@@ -36,7 +36,7 @@ body.ledger.w-3xl main { max-width: 54.857rem; }  /* 768px */
 @media (min-width:1400px){body.ledger:is(.w-6xl,.w-5xl) main{max-width:min(94vw,130rem)}} /* lists and tables use a large screen */
 body.ledger main > * + * { margin-top: 16px; }
 body.ledger main > h1 + *, body.ledger main > .page-head + * { margin-top: 16px; }
-body.ledger main h1, body.ledger .page-title { margin: 0; padding: 0; border: 0; font-size: 1.75rem; font-weight: 400; line-height: 1.25; }
+body.ledger main h1 { margin: 0; padding: 0; border: 0; font-size: 1.75rem; font-weight: 400; line-height: 1.25; }
 body.ledger main h2 { margin: 0; font-size: 1.286rem; font-weight: 500; }
 body.ledger main h3 { margin: 0; font-size: 1.07rem; font-weight: 500; }
 body.ledger .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
@@ -53,21 +53,21 @@ body.ledger main :is(button, .button), body.ledger .search-pop button, body.ledg
   transition: background-color .15s, border-color .15s, color .15s;
 }
 body.ledger main :is(button, .button):hover, body.ledger .btn:hover { border-color: var(--ink); background: var(--paper-2); text-decoration: none; }
-body.ledger main :is(button.small, .button.small, .btn-sm), body.ledger :is(.btn-sm, .btn.sm, .page-actions .btn) { min-height: 0; padding: 4px 10px; font-size: .857rem; }
-body.ledger main :is(button.primary, .button.primary, button[type=submit]:not(.link):not(.danger):not(.secondary):not(.ghost):not(.success):not(.dng):not(.q)), body.ledger .search-pop button, body.ledger :is(.btn-primary, .btn.p) {
+body.ledger main :is(button.small, .button.small), body.ledger :is(.btn.sm, .page-actions .btn) { min-height: 0; padding: 4px 10px; font-size: .857rem; }
+body.ledger main :is(button.primary, .button.primary, button[type=submit]:not(.link):not(.danger):not(.secondary):not(.ghost):not(.success):not(.dng):not(.q)), body.ledger .search-pop button, body.ledger :is(.btn.p) {
   background: var(--accent); border-color: var(--accent); color: var(--paper);
 }
-body.ledger main :is(button.primary, .button.primary, button[type=submit]:not(.link):not(.danger):not(.secondary):not(.ghost):not(.success):not(.dng):not(.q)):hover, body.ledger .search-pop button:hover, body.ledger :is(.btn-primary, .btn.p):hover {
+body.ledger main :is(button.primary, .button.primary, button[type=submit]:not(.link):not(.danger):not(.secondary):not(.ghost):not(.success):not(.dng):not(.q)):hover, body.ledger .search-pop button:hover, body.ledger :is(.btn.p):hover {
   background: var(--accent-hover); border-color: var(--accent-hover); color: var(--paper);
 }
-body.ledger main :is(button.secondary, .button.secondary), body.ledger :is(.btn-secondary, .btn.q) { background: transparent; border-color: var(--line-strong); color: var(--ink); }
-body.ledger main :is(button.ghost, .button.ghost), body.ledger .btn-ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+body.ledger main :is(button.secondary, .button.secondary), body.ledger :is(.btn.q) { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+body.ledger main :is(button.ghost, .button.ghost) { background: transparent; border-color: transparent; color: var(--ink-2); }
 body.ledger main :is(button.ghost, .button.ghost):hover { background: var(--paper-2); border-color: transparent; }
-body.ledger main :is(button.success, .button.success), body.ledger .btn-success { background: transparent; border-color: var(--line-strong); color: #166534; }
-body.ledger main :is(button.success, .button.success):hover, body.ledger .btn-success:hover { border-color: #166534; background: #F0FDF4; }
-body.ledger main :is(button.danger, .button.danger), body.ledger :is(.btn-danger, .btn.dng) { background: #991B1B; border-color: #991B1B; color: var(--paper); }
-body.ledger main :is(button.danger, .button.danger):hover, body.ledger :is(.btn-danger, .btn.dng):hover { background: #7F1D1D; border-color: #7F1D1D; color: var(--paper); }
-body.ledger main :is(button.ink, .button.ink), body.ledger .btn-ink { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+body.ledger main :is(button.success, .button.success) { background: transparent; border-color: var(--line-strong); color: #166534; }
+body.ledger main :is(button.success, .button.success):hover { border-color: #166534; background: #F0FDF4; }
+body.ledger main :is(button.danger, .button.danger), body.ledger :is(.btn.dng) { background: #991B1B; border-color: #991B1B; color: var(--paper); }
+body.ledger main :is(button.danger, .button.danger):hover, body.ledger :is(.btn.dng):hover { background: #7F1D1D; border-color: #7F1D1D; color: var(--paper); }
+body.ledger main :is(button.ink, .button.ink) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 body.ledger main :is(button.ink, .button.ink):hover { background: #000; color: var(--paper); }
 body.ledger main button.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--accent-hover); font-weight: 400; }
 body.ledger main button.link:hover { background: none; text-decoration: underline; }
@@ -94,13 +94,11 @@ body.ledger main :is(.filters, .fees-form, .memo-form) label:has(> input[type=ch
 
 /* ---- 5. Cards, alerts, notices ---- */
 body.ledger .card { padding: 16px; }
-body.ledger .card.tint, body.ledger .inset { background: var(--paper); }
-body.ledger .inset { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
 body.ledger legend { font-family: var(--font-serif); font-weight: 500; padding: 0 4px; }
 body.ledger .empty { padding: 24px; text-align: center; color: var(--muted); }
 body.ledger .notice { margin: 0; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink-3); font-family: var(--font-sans); }
 body.ledger .notice.warning, body.ledger .warning-box { background: #FFFBEB; border-color: #FCD34D; color: #92400E; }
-body.ledger .form-errors, body.ledger .alert-error { margin: 0 0 16px; padding: 12px 16px 12px 32px; background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: var(--radius); color: #B91C1C; }
+body.ledger .form-errors { margin: 0 0 16px; padding: 12px 16px 12px 32px; background: #FEF2F2; border: 1px solid #FCA5A5; border-radius: var(--radius); color: #B91C1C; }
 body.ledger .messages li { padding: 8px 16px; background: var(--white); border: 1px solid var(--line-strong); border-left: 3px solid var(--muted); border-radius: var(--radius); box-shadow: var(--shadow-float); }
 body.ledger .messages li.success { border-left-color: var(--ok); color: var(--ink); }
 body.ledger .messages li.error { border-left-color: var(--bad); color: var(--ink); }
@@ -117,7 +115,6 @@ body.ledger :is(.ledger-table, table.ledger) thead th { position: sticky; top: 0
 body.ledger :is(.ledger-table, table.ledger) tbody th[scope=row] { position: static; font-size: 1rem; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--ink); background: transparent; }
 body.ledger :is(.ledger-table, table.ledger) td { padding: 8px 12px; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26rem; }
 body.ledger :is(.ledger-table, table.ledger) tbody th[scope=row] { padding: 8px 12px; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26rem; }
-body.ledger :is(.ledger-table, table.ledger) :is(td, th).allow-wrap { white-space: normal; }
 body.ledger :is(.ledger-table, table.ledger) tbody tr + tr :is(td, th) { border-top: 1px solid var(--line); }
 body.ledger :is(.ledger-table, table.ledger) tbody tr:hover { background: var(--paper-2); }
 body.ledger :is(.ledger-table, table.ledger) :is(th, td).money, body.ledger :is(.ledger-table, table.ledger) :is(th, td).num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -131,7 +128,7 @@ body.ledger .ledger-table .subtotal :is(td, th) { font-weight: 600; background: 
 body.ledger .ledger-table td:has(> input[type=checkbox]) { min-width: 32px; text-align: center; }
 body.ledger .ledger-table input[type=checkbox] { width: 16px; height: 16px; }
 body.ledger .ledger-table td input[type=text], body.ledger .ledger-table td input[type=number] { min-height: 0; padding: 3px 8px; }
-body.ledger .ledger-table .amount-hand, body.ledger .ledger-table td.hand { font-style: italic; color: var(--accent-hover); }
+body.ledger .ledger-table td.hand { font-style: italic; color: var(--accent-hover); }
 body.ledger .ledger-table .current-col { background: var(--paper-2); }
 body.ledger .ledger-table .future-col { color: var(--faint); }
 body.ledger .ledger-table .total-col { background: var(--paper-2); font-weight: 600; }
@@ -179,7 +176,7 @@ body.ledger .confirm ul { margin: 0; padding-left: 1.25rem; }
 body.ledger .confirm.warning-box { padding: 12px 16px; border: 1px solid; border-radius: var(--radius); }
 
 /* ---- 10. Fees forms ---- */
-body.ledger .inline-forms form.inline, body.ledger form.inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 8px 4px 0; }
+body.ledger form.inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 8px 4px 0; }
 
 /* ---- 11. Statistics extras ---- */
 body.ledger .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

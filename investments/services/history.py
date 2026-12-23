@@ -101,13 +101,6 @@ def record(profile, user, obj, kind, group=None, summary=""):
     return row
 
 
-def previous_snapshot(profile, obj):
-    """The snapshot before the newest version of ``obj`` (used to show old and new values), or None."""
-    rtype = record_type_of(obj)
-    rows = list(InvestmentHistory.objects.filter(profile=profile, record_type=rtype, record_id=obj.pk).order_by("-version")[:2])
-    return rows[1].snapshot if len(rows) == 2 else None
-
-
 def diff(old, new):
     """``[(field, old, new)]`` for the fields that differ between two snapshots."""
     out = []

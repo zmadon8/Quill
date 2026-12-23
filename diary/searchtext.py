@@ -197,7 +197,7 @@ def match_fields(fields, terms, norms=None):
     for term in positive:
         hit_keys.update(hits(term))
     result = {}
-    for key, text, norm in norms:
+    for key, text, _norm in norms:
         if key not in hit_keys:
             continue
         mapped_norm, idx_map = normalise_with_map(text)

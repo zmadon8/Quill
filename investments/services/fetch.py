@@ -462,7 +462,7 @@ def one_day_moves(instrument, threshold=Decimal("0.40"), limit=5):
     """Dates where the close moved by more than ``threshold`` in a day (plan 21.1 highlights these; a recorded corporate action explains one)."""
     rows = list(Price.objects.filter(instrument=instrument).order_by("date").values_list("date", "close"))
     out = []
-    for (d0, c0), (d1, c1) in zip(rows, rows[1:]):
+    for (_d0, c0), (d1, c1) in zip(rows, rows[1:]):
         if c0 and abs(c1 - c0) / c0 > threshold:
             out.append((d1, c0, c1))
     return out[-limit:]

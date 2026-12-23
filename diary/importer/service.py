@@ -63,7 +63,7 @@ def run_import(data, filename, profile, user=None, expected_sha256=None):
     try:
         before = backup_services.create_backup("pre_import", user)
     except Exception as exc:  # the import must not start without a safety copy
-        raise ImportRefused(f"The backup before the import could not be made, so nothing was changed. ({exc})")
+        raise ImportRefused(f"The backup before the import could not be made, so nothing was changed. ({exc})") from exc
     notes.append(
         f"Backup before the import: {before.filename}. Download it from the Backups screen and keep it; it is "
         "kept until an Admin deletes it."

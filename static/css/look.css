@@ -33,9 +33,9 @@ body.look .program-nav .icon-tool, body.look .program-nav .home-button, body.loo
 
 /* ---- Titles, labels, links ---- */
 :where(.look) :is(h1, h2, h3) { font-family: var(--font-serif); letter-spacing: -.005em; }
-:where(.look) main h1, :where(.look) .page-title { font-weight: 400; font-size: 1.6rem; line-height: 1.25; margin: 0 0 1rem; padding: 0; border: 0; }
+:where(.look) main h1 { font-weight: 400; font-size: 1.6rem; line-height: 1.25; margin: 0 0 1rem; padding: 0; border: 0; }
 :where(.look) main h2 { font-weight: 500; }
-body.look .label, body.look .panel-label, body.look .subtopic-heading, body.look .stack label, body.look .settings-form legend { font-size: .8125rem; font-weight: 600; letter-spacing: .07em; }
+body.look .label, body.look .panel-label, body.look .subtopic-heading, body.look .stack label { font-size: .8125rem; font-weight: 600; letter-spacing: .07em; }
 body.look .subtopic-heading { padding-bottom: .25rem; border-bottom: 1px solid var(--line); color: var(--ink-3); }
 body.look .hrow.sub .subtopic-heading { border-bottom: 0; padding-bottom: 0; }
 body.look .hrow.sub { border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
@@ -45,8 +45,8 @@ body.look .hint, body.look .field-help { color: var(--muted); }
 body.look .error, body.look .errorlist { color: var(--bad); }
 
 /* ---- Buttons: secondary by default, filled maroon for primary, flat 2px corners ---- */
-body.look :is(main, .search-pop, .crumb-row, .undo-bar, .card-bar) :is(.button, button:not([class]), button.small, button.secondary), body.look .edit-btn { border-color: var(--line-strong); font-weight: 500; transition: background-color .15s, border-color .15s; }
-body.look :is(main, .search-pop, .crumb-row, .undo-bar, .card-bar) :is(.button, button:not([class]), button.small, button.secondary):not(.primary):not([type=submit]):hover, body.look .edit-btn:not(.danger):hover { border-color: var(--ink); background: var(--paper-2); }
+body.look :is(main, .search-pop, .crumb-row, .card-bar) :is(.button, button:not([class]), button.small, button.secondary), body.look .edit-btn { border-color: var(--line-strong); font-weight: 500; transition: background-color .15s, border-color .15s; }
+body.look :is(main, .search-pop, .crumb-row, .card-bar) :is(.button, button:not([class]), button.small, button.secondary):not(.primary):not([type=submit]):hover, body.look .edit-btn:not(.danger):hover { border-color: var(--ink); background: var(--paper-2); }
 body.look button.primary, body.look .button.primary, body.look button[type=submit]:not(.link):not(.danger):not(.secondary):not(.program-link) { background: var(--accent); border-color: var(--accent); color: var(--paper); font-weight: 500; }
 body.look button.primary:hover, body.look .button.primary:hover, body.look button[type=submit]:not(.link):not(.danger):not(.secondary):not(.program-link):hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--paper); }
 body.look button.danger, body.look .edit-btn.danger { background: #991B1B; border-color: #991B1B; color: var(--paper); }
@@ -65,7 +65,7 @@ body.look .stack label { color: var(--muted); }
 body.look .notice { border-radius: var(--radius); background: var(--card); color: var(--ink-3); }
 body.look .notice.warning { background: var(--amber-bg); border-color: var(--amber-line); color: var(--amber-ink); }
 body.look .warning-box, body.look .banner-warning { border-radius: var(--radius); }
-body.look :is(.case-row, .trash-entry, .conflict-choice, .link-row, .original-line, .undo-bar, .format-preview-box, .conv-side, .search-subjects) { border-radius: var(--radius); }
+body.look :is(.case-row, .trash-entry, .conflict-choice, .link-row, .original-line, .format-preview-box, .search-subjects) { border-radius: var(--radius); }
 body.look .addform, body.look .editcard { border-top-width: 1px; border-radius: var(--radius); box-shadow: none; background: var(--card); }
 body.look :is(.menu, .profile-menu, .export-menu, .search-history-pop) { border-radius: var(--radius); border-color: var(--line-strong); box-shadow: 0 2px 0 var(--line-strong); }
 body.look .menu { background: var(--white); }

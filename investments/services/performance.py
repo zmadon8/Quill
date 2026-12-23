@@ -184,12 +184,6 @@ def cagr_span(instrument, start, end):
     return growth_rate(p0, p1, d0, d1), d0, d1
 
 
-def cagr_of(instrument, start, end):
-    """The investment's own price growth and the date it started from (see :func:`cagr_span`)."""
-    cagr, d0, _d1 = cagr_span(instrument, start, end)
-    return cagr, d0
-
-
 def index_cagr(series, d0, d1):
     """The index's CAGR between the same two dates as the investment's (pinned or stored levels, as for the XIRR comparison)."""
     if series is None or d0 is None or d1 is None:

@@ -43,8 +43,12 @@ def workbook(sheets):
         for row in rows:
             ws.append([_cell(v) for v in row])
     handle = tempfile.TemporaryFile()
-    wb.save(handle)
-    handle.seek(0)
+    try:
+        wb.save(handle)
+        handle.seek(0)
+    except BaseException:
+        handle.close()
+        raise
     return handle
 
 

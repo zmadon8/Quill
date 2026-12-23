@@ -61,13 +61,6 @@ def chart_links(request, chosen, anchor=""):
     return out
 
 
-def toggled_href(request, name, value, anchor=""):
-    """The page's query string with ``name`` set to ``value`` (the other choices, such as ``?chart=`` and ``?range=``, are kept)."""
-    query = request.GET.copy()
-    query[name] = value
-    return "?" + query.urlencode() + anchor
-
-
 def markers_for(profile, instrument, start, end):
     """Purchases and sales as chart markers: ``[(date, label, "buy" or "sell")]``."""
     out = []

@@ -225,9 +225,9 @@ def compare(original, export, plan):
     # 3. The whole file: every line exactly as many times as in the original.
     count_o = Counter(_sequence([ln for c in original.order for ln in original.containers[c]]))
     count_e = Counter(_sequence([ln for c in export.order for ln in export.containers[c]]))
-    for line, n in (count_o - count_e).items():
+    for line, _n in (count_o - count_e).items():
         unexpected.append(f"Appears {count_o[line]} time(s) in the original but {count_e[line]} in the export: {line[1][:120]!r}")
-    for line, n in (count_e - count_o).items():
+    for line, _n in (count_e - count_o).items():
         unexpected.append(f"Appears {count_e[line]} time(s) in the export but {count_o[line]} in the original: {line[1][:120]!r}")
     unexpected = list(dict.fromkeys(unexpected))  # the same message once
 

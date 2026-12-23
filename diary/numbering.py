@@ -95,11 +95,6 @@ def number_children(kinds, item_format="(1)", section_format="(a)"):
     return labels
 
 
-def multi_item_labels(count):
-    """Multi-Item citations: (a), (b), (c) inside the item."""
-    return number_siblings(count, "(a)")
-
-
 def display_label(label):
     """A label as the reading page shows it: 'A' -> 'A.', '1' -> '1.', 'Section 1' -> 'Section 1.'.
 

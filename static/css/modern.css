@@ -25,13 +25,12 @@ body:is(.ledger, .look) .crumb-row { background: var(--bg); }
 body:is(.ledger, .look) .banner-warning { border-radius: 0; border-width: 0 0 1px 4px; }
 
 /* ---- Headings and labels: sans titles, sentence case, no wide letter-spacing ---- */
-body:is(.ledger, .look) main :is(h1, .page-title) { font-family: var(--font-sans); font-weight: 600; letter-spacing: -.01em; }
+body:is(.ledger, .look) main h1 { font-family: var(--font-sans); font-weight: 600; letter-spacing: -.01em; }
 body:is(.ledger, .look) main :is(h2, h3) { font-family: var(--font-sans); font-weight: 600; letter-spacing: 0; }
 body.look :is(.label, .panel-label, .stack label, legend, th, dt, .meta) {
   text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: var(--muted);
 }
 body:is(.ledger, .look) main :is(.memo-form label.check) { font-size: 14px; }
-body.inv table.led tr.grp td { letter-spacing: .04em; font-size: 12px; font-weight: 600; background: var(--paper-2); border-bottom: 1px solid var(--line); }
 
 /* ---- Buttons and fields: rounded, white secondary, filled accent primary ---- */
 body:is(.ledger, .look) main :is(button, .button):not(.link):not(.linklike):not(.program-link), body.ledger .btn, body.inv .btn { border-radius: var(--radius); box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
@@ -47,7 +46,7 @@ body:is(.ledger, .look) :is(input[type=checkbox], input[type=radio]) { accent-co
 
 /* ---- Cards and surfaces ---- */
 body.ledger :is(.card, .settings-box, .fees-form fieldset, .memo-form fieldset, .filters, .table-wrap:not(.plain), .table-card, .notice),
-body.look :is(.notice, .addform, .editcard, .search-result.card, .settings-form fieldset, .program-link),
+body.look :is(.notice, .addform, .editcard, .search-result.card, .program-link),
 body.inv :is(.tw, .ban) { border-radius: var(--radius-card); box-shadow: var(--shadow-card); border-color: var(--line); }
 body.ledger .table-card > .table-wrap { box-shadow: none; }
 body.ledger .table-wrap :is(.ledger-table, table.ledger) thead th { background: var(--paper-2); box-shadow: inset 0 -1px 0 var(--line); }
@@ -142,13 +141,13 @@ body:is(.ledger, .look) .program-nav .nav-links { display: contents; }
 th:last-child>.col-resizer{right:14px!important}
 body.ledger{--tap-sm:28px}@media (max-width:599px),(pointer:coarse){body.ledger{--tap-sm:36px}}
 body.ledger main :is(button,.button,.btn):not(.link,.linklike,.chip,.alloc-remove,.kpi-arrow,.alloc-default-submit){min-height:var(--tap);padding:0 14px;font-size:14px;line-height:1.2}
-body.ledger main :is(button.small,.button.small,.btn.sm,.btn-sm,.page-actions :is(.btn,.button,button),td :is(button,.button,.btn),.table-tools :is(button,.button,.btn)):not(.link,.linklike,.chip,.alloc-remove,.kpi-arrow,.alloc-default-submit),body.ledger .col-menu>summary{min-height:var(--tap-sm);padding:0 10px;font-size:13px;line-height:1.2}
+body.ledger main :is(button.small,.button.small,.btn.sm,.page-actions :is(.btn,.button,button),td :is(button,.button,.btn),.table-tools :is(button,.button,.btn)):not(.link,.linklike,.chip,.alloc-remove,.kpi-arrow,.alloc-default-submit),body.ledger .col-menu>summary{min-height:var(--tap-sm);padding:0 10px;font-size:13px;line-height:1.2}
 .search-word{min-height:30px;padding:0 12px;border:1px solid var(--accent);border-radius:var(--radius);color:var(--accent);font-weight:600}
 
 /* ---- Case Law Diary body text in serif (D253). Scoped to body.diary (templates/base.html), so Home, Fee Register, Investments, Settings and sign-in stay as they are.
    Only the family changes; sizes, weights and italics (citations stay italic) come from the rules above. The header, menus, buttons, forms, History tables stay sans. ---- */
-body.look.diary main :is(h1, h2, h3, .page-title),
-body.look.diary :is(.subtopic-heading, .flag-text, .review-marker, .note, .linked-from, .toc ul .row-link, .subject-index .count, .contents-panel h2),
+body.look.diary main :is(h1, h2, h3),
+body.look.diary :is(.subtopic-heading, .flag-text, .review-marker, .note, .linked-from, .subject-index .count, .contents-panel h2),
 body.look.diary :is(.item .num, .topic-heading .num, .citation, a.cite-link .citation, .cite-bubble, .case-comment, .case-line-comment),
 body.look.diary .subjects-cards .subject-index li::before { font-family: var(--font-serif); }
 body.look.diary :is(.history-table, .conflict-table) :is(.citation, .note, .linked-from, .flag-text, .num, .case-comment) { font-family: var(--font-sans); }

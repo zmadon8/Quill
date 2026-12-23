@@ -109,24 +109,6 @@ def ensure_default_profile(profile_model=Profile, program=KEY_DIARY, name=DEFAUL
     return profile_model.objects.create(program=program, name=name)
 
 
-def assign_unassigned_users(user_model, membership_model, profile, role=ROLE_READER):
-    """Give every user who has no profile in ``profile.program`` access to ``profile``.
-
-    Users who already have a profile in that program are left alone (one per program).
-    Returns the number of users assigned.
-    """
-    memberships = membership_model.objects.filter(program=profile.program)
-    if any(field.name == "suspended" for field in membership_model._meta.get_fields()):
-        # Memberships of deleted profiles do not count (older migrations run before this column exists).
-        memberships = memberships.filter(suspended=False)
-    already = memberships.values_list("user_id", flat=True)
-    count = 0
-    for user_id in user_model.objects.exclude(pk__in=list(already)).values_list("pk", flat=True):
-        membership_model.objects.create(user_id=user_id, profile=profile, program=profile.program, role=role)
-        count += 1
-    return count
-
-
 def request_profile(request, program=KEY_DIARY):
     """The signed-in user's profile for ``program``, looked up once per request (None if none)."""
     attr = f"_profile_{program}"

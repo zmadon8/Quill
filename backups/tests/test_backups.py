@@ -464,7 +464,7 @@ class OldFileWithoutTrashBatchesTests(BackupBase):
         doc = services.parse_backup(services.create_backup("manual").data, MAX)
         del doc["models"]["diary.TrashBatch"]
         del doc["counts"]["diary.TrashBatch"]
-        for label, records in doc["models"].items():
+        for _label, records in doc["models"].items():
             for record in records:
                 record["fields"].pop("delete_batch", None)
                 record["fields"].pop("group", None)

@@ -3,7 +3,6 @@ Pure Python. ``line_chart`` returns a dict the template draws: the polylines, ax
 import json
 import math
 from datetime import date
-from decimal import Decimal
 
 from accounts import shortletters
 from investments.money_auto import format_indian
@@ -138,10 +137,6 @@ def _fmt(v, places=0):
     if abs(v) >= 1e5:
         return f"{v / 1e5:.{max(1, places)}f} {shortletters.lac()}"
     return format_indian(v, places)
-
-
-def as_float(v):
-    return float(v) if isinstance(v, Decimal) else v
 
 
 def sparkline(values, width=72, height=22, pad=2):

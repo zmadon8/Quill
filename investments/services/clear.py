@@ -40,7 +40,7 @@ def clear(profile, user, confirm_name, include_history=False):
     try:
         backup_services.create_backup("pre_clear", user)
     except Exception as exc:
-        raise InvestmentsError("BACKUP_FAILED", f"The safety backup could not be made, so nothing was deleted. ({exc})", 500)
+        raise InvestmentsError("BACKUP_FAILED", f"The safety backup could not be made, so nothing was deleted. ({exc})", 500) from exc
     counts = {}
     with transaction.atomic():
         Transaction.objects.filter(profile=profile).update(switch=None)

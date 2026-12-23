@@ -105,8 +105,8 @@ def set_manual_price(profile, user, instrument, day, close, note=""):
         raise not_found("investment")
     try:
         close = Decimal(str(close).replace(",", "").strip())
-    except Exception:
-        raise InvestmentsError("BAD_NUMBER", "Price is not a number.")
+    except Exception as exc:
+        raise InvestmentsError("BAD_NUMBER", "Price is not a number.") from exc
     if close <= 0:
         raise InvestmentsError("BAD_NUMBER", "A price must be more than zero.")
     obj, _ = ManualPrice.objects.update_or_create(

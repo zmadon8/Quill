@@ -165,7 +165,7 @@ def year_columns_svg(years, title, money=True, unit="full"):
     width = (W - PAD_L - PAD_R) / max(len(years), 1) * 0.5
     body = ['<defs><pattern id="pc-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
             '<line class="pc-hatch-line" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>', plot.grid(money)]
-    for i, (name, actual, projected) in enumerate(years):
+    for i, (_name, actual, projected) in enumerate(years):
         x = plot.x(i) - width / 2
         y_actual, base = plot.y(actual), plot.y(0)
         cls = "pc-actual-bar" if projected is not None else "pc-past-bar"

@@ -197,7 +197,6 @@ body.ledger .payment-form .alloc-due { align-self: flex-end; padding: 0 0 9px; w
 
 /* ---- Table toolbars and content-width tables (the Columns menu joins the row it is given; see columns.js) ---- */
 /* .table-full: a table, its .table-wrap or its .table-card that should still fill the page (the default is as wide as the contents). */
-body.ledger :is(.ledger-table, table.ledger, .table-wrap, .table-card).table-full { width: 100%; }
 /* In a list card the table's caption only repeats the Total row; it stays for screen readers. */
 body.ledger .table-card .ledger-table > caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Rows that host the Columns menu (columns.js looks for data-columns-for="<table id>"): the menu sits at the right end of the row, so it needs no row of its own. */
@@ -222,7 +221,6 @@ body.ledger .filters > .push:empty { display: none; }
 body.ledger .memo-picker-new[hidden] { display: none; }
 /* Pay Ticked Memos pressed with nothing ticked: the line beside the buttons says so. */
 body.ledger .bulk-bar [data-pay-summary].pay-error { color: var(--danger, #b00020); font-weight: 600; }
-
 
 /* Projected Totals (owner round 2026-11): the projected part of a month sits hatched on top of what was billed. */
 body.ledger .bar-extra { display: block; width: 100%; box-sizing: border-box; border: 1px dashed var(--accent); border-bottom: 0; border-radius: 6px 6px 0 0;

@@ -54,8 +54,8 @@ def undo_group(profile, user, group, force=False):
         for key in keys:
             try:
                 obj = get_record(ctx, key[0], key[1], include_deleted=True)
-            except NotFound:
-                raise Refused("Something in this action has since been deleted permanently, so it cannot be undone.")
+            except NotFound as exc:
+                raise Refused("Something in this action has since been deleted permanently, so it cannot be undone.") from exc
             records[key] = obj
             if obj.version != last[key].version:
                 later = VersionHistory.objects.filter(

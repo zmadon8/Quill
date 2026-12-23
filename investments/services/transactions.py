@@ -49,8 +49,8 @@ def _dec(value, name, allow_none=False, minimum=None):
         raise InvestmentsError("REQUIRED", f"{name} is required.")
     try:
         number = Decimal(str(value).replace(",", "").strip())
-    except Exception:
-        raise InvestmentsError("BAD_NUMBER", f"{name} is not a number.")
+    except Exception as exc:
+        raise InvestmentsError("BAD_NUMBER", f"{name} is not a number.") from exc
     if not number.is_finite():
         raise InvestmentsError("BAD_NUMBER", f"{name} is not a number.")
     if minimum is not None and number < minimum:

@@ -33,7 +33,6 @@ body:is(.ledger, .look) .program-nav .signout-button:hover { background: var(--p
 body:is(.ledger, .look) .program-nav .icon-tool, body:is(.ledger, .look) .program-nav .home-button { align-self: center; height: 30px; min-width: 30px; width: auto; border: 0; background: transparent; color: var(--ink-2); border-radius: var(--radius); }
 body:is(.ledger, .look) .program-nav .home-button { padding: 0 8px; color: var(--muted); }
 body:is(.ledger, .look) .program-nav .icon-tool:hover, body:is(.ledger, .look) .program-nav .home-button:hover { background: var(--paper-2); color: var(--ink); text-decoration: none; }
-body:is(.ledger, .look) .program-nav .word-tool { align-self: center; color: var(--muted); }
 
 /* Search bar under the header: an underlined field, not a boxed one. */
 body:is(.ledger, .look) .search-pop { background: var(--white); border: 1px solid var(--line-strong); border-top: 0; box-shadow: 0 2px 0 var(--line-strong); padding: 8px 24px; }

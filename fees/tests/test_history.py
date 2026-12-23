@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from accounts.models import ROLE_EDITOR, ROLE_READER, Profile, ProfileMembership
 from accounts.suite import KEY_FEES
+from fees.errors import FeesError
 from fees.models import FeesHistory
 from fees.services import firms, history, matters, memos, payments, settings as settings_service
 
@@ -63,7 +64,7 @@ class ServiceWritesTests(HistoryBase):
         )
 
     def test_a_refused_change_leaves_no_line(self):
-        with self.assertRaises(Exception):
+        with self.assertRaises(FeesError):
             firms.create_firm(self.profile, "")
         self.assertEqual(self.lines(), [])
 

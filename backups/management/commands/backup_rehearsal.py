@@ -34,7 +34,7 @@ class Command(BaseCommand):
         try:
             backup, rows, problems = rehearse()
         except Exception as exc:
-            raise CommandError(f"Backup rehearsal FAILED: {exc}")
+            raise CommandError(f"Backup rehearsal FAILED: {exc}") from exc
         self.stdout.write(f"Backup: {backup.filename} ({backup.size_bytes} bytes, sha256 {backup.sha256[:12]}...)")
         self.stdout.write(f"{'Model':<28}{'In backup':>10}{'In database':>13}")
         for label, in_file, in_database in rows:

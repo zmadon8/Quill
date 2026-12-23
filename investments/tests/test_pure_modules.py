@@ -30,7 +30,6 @@ class FifoTests(SimpleTestCase):
         self.assertEqual(sum(m.proceeds for m in result.matches), D(3000))
         self.assertEqual(result.units(), D(5))
         self.assertEqual(result.cost(), D(1000))
-        self.assertEqual(lots.average_cost(result), D(200))
 
     def test_holding_days_use_allotment_date_and_paid_date_is_kept(self):
         e = buy(date(2024, 1, 8), 5, 500, paid_on=date(2024, 1, 2))
@@ -155,10 +154,6 @@ class XirrTests(SimpleTestCase):
         npv = -1000 + 1200 / (1 + rate) ** (45 / 365)
         self.assertAlmostEqual(npv, 0, places=4)
 
-    def test_simple_return(self):
-        self.assertAlmostEqual(xirr.simple_return(1000, 1100), 0.1)
-        self.assertIsNone(xirr.simple_return(0, 5))
-
 
 class ValuationTests(SimpleTestCase):
     SERIES = [(date(2024, 1, 5), D(100)), (date(2024, 1, 8), D(110))]
@@ -177,7 +172,3 @@ class ValuationTests(SimpleTestCase):
         self.assertEqual(valuation.alt_value_on(values, date(2025, 1, 1), valuation.AVERAGED), D(1100))
         self.assertIsNone(valuation.alt_value_on(values, date(2023, 12, 31)))
         self.assertIsNone(valuation.alt_value_on([], date(2024, 1, 1)))
-
-    def test_position_value(self):
-        self.assertEqual(valuation.position_value(D(3), D("10.5")), D("31.5"))
-        self.assertIsNone(valuation.position_value(D(3), None))

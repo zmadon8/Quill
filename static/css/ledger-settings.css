@@ -1,8 +1,6 @@
 /* Settings page only: sub-tabs, section cards, grids, bank chips, filename builder, adjustment grid. Loaded after ledger.css and fees.css through the page's extra_css block (docs/FEES_DESIGN_SYSTEM.md). */
 body.ledger .adjust-grid input { text-align: right; font-variant-numeric: tabular-nums; max-width: 100%; }
 body.ledger [data-filename-result] { min-height: 1.4em; }
-body.ledger .settings-tabs { margin: 0 0 16px; }
-body.ledger .settings-panel[hidden] { display: none; }
 body.ledger .settings-card { margin: 0 0 16px; padding: 16px 20px; }
 body.ledger .settings-card > h2 { margin: 0 0 12px; font-family: var(--font-sans); font-size: 1.15rem; font-weight: 600; }
 body.ledger .settings-card label { display: block; margin: 0 0 8px; }

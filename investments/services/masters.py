@@ -459,7 +459,7 @@ def delete_instrument(profile, user, instrument, confirm_name=None):
         try:
             backup_services.create_backup("pre_inv_delete", user)
         except Exception as exc:
-            raise InvestmentsError("BACKUP_FAILED", f"The safety backup could not be made, so nothing was deleted. ({exc})", 500)
+            raise InvestmentsError("BACKUP_FAILED", f"The safety backup could not be made, so nothing was deleted. ({exc})", 500) from exc
         from investments.models import new_group
 
         delete_profile_records(profile, user, instrument, new_group(), f"Deleted with investment {instrument.name}")
@@ -507,26 +507,6 @@ def add_folio(profile, user, *, instrument, portfolio, number, notes="", confirm
                                    {"existing_id": f.pk, "existing": f.number})
     obj = Folio.objects.create(profile=profile, instrument=instrument, portfolio=portfolio, number=number, notes=(notes or "")[:200])
     history.record(profile, user, obj, "create", summary=f"Folio {number}")
-    core.touch(profile)
-    return obj
-
-
-@transaction.atomic
-def edit_folio(profile, user, pk, *, number=None, notes=None):
-    obj = Folio.objects.filter(pk=pk, profile=profile).first()
-    if obj is None:
-        raise not_found("folio")
-    if number is not None:
-        number = number.strip()
-        if not number:
-            raise InvestmentsError("REQUIRED", "Folio number is required.")
-        if Folio.objects.filter(profile=profile, instrument=obj.instrument, portfolio=obj.portfolio, number=number).exclude(pk=pk).exists():
-            raise InvestmentsError("DUPLICATE", "That folio already exists.", 409)
-        obj.number = number
-    if notes is not None:
-        obj.notes = notes[:200]
-    obj.save()
-    history.record(profile, user, obj, "edit", summary=f"Folio {obj.number}")
     core.touch(profile)
     return obj
 

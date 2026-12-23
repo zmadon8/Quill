@@ -1,0 +1,17 @@
+# Tool settings only; the project is installed from requirements.txt.
+
+[tool.ruff]
+target-version = "py312"
+line-length = 160
+extend-exclude = ["design"]
+
+[tool.ruff.lint]
+# F: pyflakes (unused imports and names, undefined names). E9: syntax errors. B: bugbear (likely bugs).
+select = ["F", "E9", "B"]
+ignore = [
+    "B905",  # zip() without strict=: adding it changes behaviour, so it is left to each call site
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tools/analyze_docx.py" = ["B007"]  # a one-off analysis script
+"investments/services/alerts.py" = ["B023"]  # add() is called only inside the loop iteration that defines it
