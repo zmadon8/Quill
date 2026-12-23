@@ -101,13 +101,19 @@
   }
 
   // ---- small messages ----
-  var toastNode = null, toastTimer = null;
+  var toastNode = null, toastText = null, toastTimer = null;
   function toast(text) {
     if (!toastNode) {
       toastNode = el("div", { "class": "edit-toast", role: "status" });
+      toastText = el("span", {});
+      var close = el("button", { type: "button", "class": "edit-toast-close", "aria-label": "Dismiss" });
+      close.textContent = "\u00d7";
+      close.addEventListener("click", function () { window.clearTimeout(toastTimer); toastNode.hidden = true; });
+      toastNode.appendChild(toastText);
+      toastNode.appendChild(close);
       document.body.appendChild(toastNode);
     }
-    toastNode.textContent = text;
+    toastText.textContent = text;
     toastNode.hidden = false;
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () { toastNode.hidden = true; }, 5000);

@@ -89,6 +89,9 @@ td a { display: inline-block; min-height: var(--tap); line-height: var(--tap); p
 .toasts li { pointer-events: auto; position: relative; padding-right: 2.2rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); transition: opacity .3s ease, transform .3s ease; }
 .toasts li.toast-out { opacity: 0; transform: translateY(-6px); }
 .toasts .toast-close { position: absolute; top: .2rem; right: .35rem; border: 0; background: transparent; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; padding: .1rem .3rem; }
+.dismissible { position: relative; padding-right: 2.2rem; transition: opacity .3s ease, transform .3s ease; }
+.dismissible.toast-out { opacity: 0; transform: translateY(-6px); }
+.dismissible .toast-close { position: absolute; top: .2rem; right: .35rem; border: 0; background: transparent; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; padding: .1rem .3rem; }
 .toasts--top-right { left: auto; right: 12px; transform: none; }
 .toasts--bottom-right { top: auto; bottom: 12px; left: auto; right: 12px; transform: none; }
 .toasts--bottom-center { top: auto; bottom: 12px; }
