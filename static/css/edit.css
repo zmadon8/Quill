@@ -218,6 +218,8 @@ summary.ra::-webkit-details-marker { display: none; }
 .inline-li { list-style: none; }
 .edit-toast { position: fixed; z-index: 80; left: 50%; bottom: 1rem; transform: translateX(-50%); max-width: 90vw; padding: .6rem 1rem; background: var(--ink); color: #fff; border-radius: 3px; font-family: var(--font-sans); box-shadow: 0 4px 14px rgba(0,0,0,.3); }
 .edit-toast[hidden] { display: none; }
+.edit-toast { display: flex; align-items: flex-start; gap: .6rem; }
+.edit-toast-close { border: 0; background: transparent; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; padding: 0 .2rem; }
 .row-flash { animation: row-flash 1.6s ease-out; }
 @keyframes row-flash { from { background: var(--amber-bg); } to { background: transparent; } }
 .cite-row .rt-toolbar { display: none; }

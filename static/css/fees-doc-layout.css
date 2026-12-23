@@ -25,7 +25,7 @@ body.ledger.doc-layout {
   .doc-addr .doc-addr-line2 { margin-top: 5px; }
   .doc-addr .doc-addr-line2 input[type=text] { font-size: 13px; font-weight: 400; }
   .doc-caption { margin: 10px 0 8px; }
-  .doc-caption textarea { width: 100%; text-align: center; font-size: 13px; border: 1px dashed var(--line-strong) !important; border-radius: 2px; padding: 6px; min-height: 72px; }
+  .doc-caption textarea { width: 100%; text-align: center; font-size: 13px; border: 1px dashed var(--line-strong) !important; border-radius: 2px; padding: 6px; min-height: 72px !important; }
   .doc-party-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
   .doc-party-row input[type=text] { flex: 1; font-size: 13px; }
   .doc-party-dots { color: var(--muted); font-size: 13px; white-space: nowrap; }
