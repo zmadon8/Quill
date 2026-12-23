@@ -107,9 +107,6 @@ class User(AbstractUser):
     # a minute; ``can_see_active`` lets an Admin show this user the Active Now panel on Home (Admins always see it).
     last_seen_at = models.DateTimeField(null=True, blank=True)
     can_see_active = models.BooleanField("Can See Who Is Active", default=False)
-    # The Journal is private and off for everyone until an Admin ticks this (Settings > Users & Profiles > Users). Off hides the Journal card
-    # and links and makes every /journal/ address a 404 for that user; it never deletes the journal. The Admin sees only this tick.
-    journal_enabled = models.BooleanField("Can use the Journal", default=False)
     # Round 18 (D94): a deleted user is kept for USER_RETENTION_DAYS so an Admin can restore them. While deleted they
     # cannot sign in (is_active is off) and keep their username and email address; ``was_active`` is what Restore puts
     # back. Who deleted them is kept as a name (not a link), so a backup file never depends on the order users load in.

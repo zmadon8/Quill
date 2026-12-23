@@ -86,8 +86,6 @@ SETTINGS = (
        "Settings > Display > Names", EVERYONE, "settings", vis=ADMIN, words="rename home"),
     _s("display", "Program names", "The names of the Case Law Diary, the Fee Register and Investments, everywhere they are shown.",
        "Settings > Display > Names", EVERYONE, "settings", vis=ADMIN, words="rename case law diary fee register investments"),
-    _s("display", "Journal name", "The Journal's name (Journal unless you change it), on its Home card, header, page titles, lock screens, settings and weekly backup email. Only the name is shown here.",
-       "Settings > Display > Names", EVERYONE, "settings", vis=ADMIN, words="rename journal diary"),
 
     # ---- Start Screens ------------------------------------------------------------------------------------------------
     _s("start", "Open after login", "The screen that opens when you sign in: Home, or one program.",
@@ -104,8 +102,6 @@ SETTINGS = (
        "Settings > Users & Profiles > Users", ADMIN_SETS, "user_list", vis=ADMIN, words="accounts roles admin editor reader"),
     _s("users", "Can see who is active", "Shows the Active Now and Earlier Today panel on Home for that person.",
        "Settings > Users & Profiles > Users (edit)", ADMIN_SETS, "user_list", vis=ADMIN, words="active now"),
-    _s("users", "Can use the Journal", "Lets that person use their own private Journal. Off by default; turning it off hides the Journal and keeps what was written.",
-       "Settings > Users & Profiles > Users (edit)", ADMIN_SETS, "user_list", vis=ADMIN, words="journal diary private access"),
     _s("users", "Profiles", "Add, rename, delete and restore profiles; set each profile's Home Page Name and Header Name; clear its data.",
        "Settings > Users & Profiles > Profiles", ADMIN_SETS, "profile_list", vis=ADMIN, words="notebook display name header name"),
     _s("users", "Offline link", "A secret address that downloads the offline copy of a diary profile without signing in. Switch off or renew it.",

@@ -21,6 +21,7 @@ from django.db import connection, transaction
 from django.db.migrations.loader import MigrationLoader
 from django.utils import timezone
 
+from accounts import legacy_journal
 from fees.services.heavy import Busy, heavy_operation
 
 from . import policy, registry, storage as offsite_storage
@@ -525,9 +526,10 @@ def restore_backup(document, user):
             for model, _objects in reversed(batches):
                 doomed = model._default_manager.all()
                 if model._meta.label == "accounts.User":
-                    # A user who owns a Journal is never deleted by a restore (the Journal's owner link is PROTECT, and a backup file
-                    # never holds journal data). The row is kept and, if the file has the same user, overwritten below.
-                    doomed = doomed.filter(journal_settings__isnull=True)
+                    # A user who owned rows in the removed Journal's leftover tables is never deleted by a restore (those
+                    # rows still point at the user, accounts/legacy_journal.py). The row is kept and, if the file has the
+                    # same user, overwritten below.
+                    doomed = doomed.exclude(pk__in=legacy_journal.owner_ids())
                 doomed.delete()
             for _model, objects in batches:
                 for obj in objects:

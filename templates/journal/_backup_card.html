@@ -1,5 +1,0 @@
-<section class="card settings-card"><h2>Backup</h2>
-<p class="setting-help">Download a copy of your whole journal to this device whenever you like: every entry, every earlier version, your tags, the Library and the journal settings, as one zip. It also holds each entry and Library item as a Markdown file you can read in any text editor. Nothing is emailed, and nothing is sent anywhere except your own browser.</p>
-<p class="setting-help"><b>The zip has no password and is not encrypted: anyone who gets the file can read your journal.</b> Keep it somewhere safe.</p>
-<p class="setting-help">Last downloaded: <b>{% if last_downloaded %}{{ last_downloaded|date:"j M Y, H:i" }}{% else %}never{% endif %}</b>.</p>
-<form method="post" action="{% url 'journal_backup_download' %}">{% csrf_token %}<div class="section-actions"><button type="submit" class="primary">Download backup</button></div></form></section>

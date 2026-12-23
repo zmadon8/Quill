@@ -1,5 +1,0 @@
-{% extends "journal/base_journal.html" %}
-{% block journal_main %}<div class="j-lock"><div class="j-card" style="text-align:left"><h1 style="font-size:1.3rem">Move this item to the Bin?</h1>
-<p style="margin:8px 0 0"><i>{{ item.title|default:"Untitled" }}</i></p>
-<p class="muted" style="margin:8px 0 16px;font-size:.95rem">It stays in the Bin for 30 days and can be restored from there. After that it is removed for good.</p>
-<form method="post" style="display:flex;gap:8px;justify-content:flex-end">{% csrf_token %}<a class="btn q" href="{% url 'journal_library_item' item.pk %}">Cancel</a><button type="submit" class="btn dng">Move to Bin</button></form></div></div>{% endblock %}

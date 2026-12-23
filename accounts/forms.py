@@ -165,7 +165,7 @@ class UserCreateForm(ProfileAccessMixin, UserCreationForm):
 
     class Meta:
         model = User
-        fields = ("username", "email", "can_see_active", "journal_enabled")
+        fields = ("username", "email", "can_see_active")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -211,7 +211,7 @@ class UserEditForm(ProfileAccessMixin, forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ("username", "email", "is_active", "can_see_active", "journal_enabled")
+        fields = ("username", "email", "is_active", "can_see_active")
 
     def clean_email(self):
         return _clean_unique_email(self)
@@ -634,7 +634,6 @@ class ProfileForm(forms.ModelForm):
 SUITE_NAME_LABELS = {
     suite.KEY_HOME: ("Home page name", "Home page"),
     suite.KEY_DIARY: ("Case law diary name", "Case law diary"),
-    suite.KEY_JOURNAL: ("Journal name", "Journal"),
 }
 
 
@@ -665,17 +664,13 @@ class SuiteNamesForm(forms.Form):
             self.fields[field_name] = forms.CharField(
                 label=label, max_length=suite.MAX_NAME_LENGTH, initial=names.get(key, ""),
                 # Investments (added later) may be left out of a post: its name then stays as it is.
-                required=key not in (suite.KEY_INVESTMENTS, suite.KEY_JOURNAL),
+                required=key != suite.KEY_INVESTMENTS,
             )
 
     @staticmethod
     def _name_keys():
-        """The Home page followed by every registered program key. The Journal is not a profile program, so it is added
-        here (while it is switched on) and is saved on its own."""
-        keys = [suite.KEY_HOME, *programs.program_keys()]
-        if getattr(settings, "JOURNAL_ENABLED", False):
-            keys.append(suite.KEY_JOURNAL)
-        return keys
+        """The Home page followed by every registered program key."""
+        return [suite.KEY_HOME, *programs.program_keys()]
 
     @staticmethod
     def _field_name(key):
@@ -708,12 +703,8 @@ class SuiteNamesForm(forms.Form):
         if "site_name" in self.data:  # an older form without the box leaves the name as it is
             suite.set_site_name(self.cleaned_data.get("site_name", ""))
         suite.set_names(
-            {key: " ".join(self.cleaned_data[self._field_name(key)].split()) for key in self.name_keys
-             if key != suite.KEY_JOURNAL}
+            {key: " ".join(self.cleaned_data[self._field_name(key)].split()) for key in self.name_keys}
         )
-        journal = self._field_name(suite.KEY_JOURNAL)
-        if journal in self.fields and journal in self.data:  # left out of a post: the name stays as it is
-            suite.set_names({suite.KEY_JOURNAL: " ".join(self.cleaned_data[journal].split()) or suite.DEFAULT_NAMES[suite.KEY_JOURNAL]})
 
 
 class UsernamePasswordResetForm(PasswordResetForm):
