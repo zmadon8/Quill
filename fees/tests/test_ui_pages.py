@@ -1020,17 +1020,24 @@ class DashboardScreenTests(UiPageBase):
         self.assertIn('aria-label="Dashboard boxes"', text)
         self.assertIn('aria-labelledby="recent-heading"', text)
         self.assertIn("<dt>Total Outstanding</dt>", text)
-        self.assertIn("<dt>Appearances This Year</dt>", text)
+        # The default layout: four headline boxes, then the period figures in one table (views_dashboard._kpi_layout).
+        self.assertIn('<caption>Figures by period</caption>', text)
+        self.assertIn('<th scope="row">Appearances</th>', text)
         self.assertIn('<th scope="col" class="money">Memos</th>', text)
         self.assertIn("<caption>", text)
 
     def test_boxes_show_every_figure_when_the_saved_list_is_empty_or_unknown(self):
         self.settings_on(dashboard_kpis="")
         text = self.html(self.page("fees_dashboard"))
-        self.assertIn("<dt>Billed (Last 30 Days)</dt>", text)
+        periods = text[text.index("<caption>Figures by period</caption>"):]
+        periods = periods[:periods.index("</table>")]
+        for row in ("Billed", "Received", "Memos", "Appearances", "Conferences", "Drafts (documents)"):
+            self.assertIn('<th scope="row">%s</th>' % row, periods)
+        self.assertIn('<th scope="col" class="money">Last 30 days</th>', periods)
         self.assertIn("<dt>Memos Awaiting Payment</dt>", text)
+        self.assertIn("<dt>Written Off</dt>", text)  # not a period figure: a box after the table
         self.settings_on(dashboard_kpis="nonsense")
-        self.assertIn("<dt>Billed (Last 30 Days)</dt>", self.html(self.page("fees_dashboard")))
+        self.assertIn("<caption>Figures by period</caption>", self.html(self.page("fees_dashboard")))
 
     def test_boxes_follow_the_saved_selection_and_order(self):
         self.settings_on(dashboard_kpis="drafts_last30,billed_this_year")

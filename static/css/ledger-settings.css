@@ -9,7 +9,7 @@ body.ledger .settings-card :is(input[type=text], input[type=number], select, tex
 body.ledger .settings-card .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
 body.ledger .settings-card .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; }
 body.ledger .settings-card .hint { color: var(--muted); font-size: .857rem; }
-body.ledger .settings-card .small-caps { margin: 12px 0 4px; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+body.ledger .settings-card .small-caps { margin: 12px 0 4px; font-size: .8125rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 body.ledger .bank-chips { list-style: none; padding: 0; }
 body.ledger .bank-add { display: flex; gap: 8px; }
 body.ledger .bank-add input { flex: 1; }

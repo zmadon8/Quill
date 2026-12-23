@@ -466,3 +466,35 @@
     a.addEventListener("blur", hide);
   });
 })();
+
+// Tables wider than their box (Investments .tw, the Fee Register's .table-wrap): a box that really scrolls gets a keyboard stop
+// and a name (so the arrow keys can scroll it), and "more-left" / "more-right" classes that draw a shadow on the side with more
+// columns. A box that fits gets none of these.
+(function () {
+  "use strict";
+  var boxes = document.querySelectorAll(".tw, .table-wrap");
+  if (!boxes.length) { return; }
+  function label(box) {
+    var caption = box.querySelector("caption");
+    var text = caption ? caption.textContent.trim() : "";
+    return (text || "Table") + " (scrolls sideways)";
+  }
+  function mark(box) {
+    var scrolls = box.scrollWidth > box.clientWidth + 1;
+    if (scrolls) {
+      if (!box.hasAttribute("tabindex")) { box.setAttribute("tabindex", "0"); box.setAttribute("data-scroll-box", ""); }
+      if (!box.hasAttribute("role")) { box.setAttribute("role", "region"); box.setAttribute("aria-label", label(box)); }
+    } else if (box.hasAttribute("data-scroll-box")) {
+      box.removeAttribute("tabindex"); box.removeAttribute("data-scroll-box"); box.removeAttribute("role"); box.removeAttribute("aria-label");
+    }
+    box.classList.toggle("more-left", scrolls && box.scrollLeft > 1);
+    box.classList.toggle("more-right", scrolls && box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+  }
+  function all() { for (var i = 0; i < boxes.length; i++) { mark(boxes[i]); } }
+  for (var i = 0; i < boxes.length; i++) {
+    boxes[i].addEventListener("scroll", function (event) { mark(event.currentTarget); }, { passive: true });
+  }
+  window.addEventListener("resize", all);
+  window.addEventListener("load", all);
+  all();
+})();

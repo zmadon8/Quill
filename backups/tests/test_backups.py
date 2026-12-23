@@ -825,6 +825,18 @@ class BannerTests(BackupBase):
         self.assertNotContains(resp, "FAILED")
         self.assertNotContains(resp, "No successful backup")
 
+    def test_full_bar_on_home_and_backups_and_a_header_flag_elsewhere(self):
+        self.login_admin()
+        for url in (reverse("home"), reverse("backup_list")):
+            page = self.client.get(url).content.decode()
+            self.assertIn('class="banner-warning"', page, url)
+            self.assertNotIn('class="backup-flag"', page, url)
+        page = self.client.get(reverse("help")).content.decode()
+        self.assertNotIn('class="banner-warning"', page)
+        self.assertIn('class="backup-flag"', page)
+        self.assertIn("No successful backup", page)  # the same words, for screen readers and as the tooltip
+        self.assertNotIn('role="alert"', page.split("<main")[0])
+
     def test_no_banner_for_non_admin(self):
         self.client.login(username="alice", password=PASSWORD)
         resp = self.client.get(reverse("home"))

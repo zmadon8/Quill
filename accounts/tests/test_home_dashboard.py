@@ -43,6 +43,14 @@ class HomeDashboardTests(TestCase):
             self.assertIn(label, html)
         self.assertIn("Good ", html)
 
+    def test_everyday_actions_come_first_and_backup_now_is_not_one_of_them(self):
+        html = self.home(self.editor)
+        actions = html[html.index('id="quick-actions"'):]
+        actions = actions[:actions.index("</section>")]
+        self.assertLess(actions.index("New memo"), actions.index("Record a payment"))
+        self.assertLess(actions.index("Add to the diary"), actions.index("Record a payment"))
+        self.assertNotIn("Back up now", actions)
+
     def test_editor_gets_quick_actions_and_recent_activity(self):
         html = self.home(self.editor)
         self.assertIn('href="%s">New memo</a>' % reverse("fees_memo_new"), html)

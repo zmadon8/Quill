@@ -16,14 +16,16 @@ body.ledger {
   --text-size: 1rem; --small-size: .875rem; --tap: 32px;
   --data-size: 1rem;
   background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5;
-  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "calt" 1; -webkit-font-smoothing: antialiased;
+  /* Tabular figures only where numbers are compared in columns (.money, .num, the figures); body-wide they widen the
+     hyphen in "2016-17/17" and "Matter 1-5". */
+  font-feature-settings: "calt" 1; -webkit-font-smoothing: antialiased;
 }
 @media (max-width: 599px), (pointer: coarse) { body.ledger { --tap: 44px; } }
 body.ledger h1, body.ledger h2, body.ledger h3 { font-family: var(--font-serif); font-weight: 500; letter-spacing: -.005em; color: var(--ink); }
 body.ledger a { color: var(--accent-hover); text-decoration: none; }
 body.ledger a:hover { text-decoration: underline; }
 body.ledger .muted, body.ledger .hint { color: var(--muted); }
-body.ledger .hint { font-size: .857rem; color: var(--faint); }
+body.ledger .hint { font-size: .857rem; color: var(--muted); }
 
 /* ---- 2. Shell: top bar, tabs, back bar, page widths ---- */
 body.ledger .crumb-row { position: static; background: var(--paper); border-bottom: 1px solid var(--line); padding: 6px 24px; min-height: 0; }
@@ -81,7 +83,7 @@ body.ledger main :is(input:not([type=checkbox]):not([type=radio]):not([type=subm
   border: 1px solid var(--line-strong); border-radius: var(--radius); font: inherit; font-size: 1rem; text-transform: none; letter-spacing: normal; font-weight: 400;
 }
 body.ledger main :is(input, select, textarea):focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
-body.ledger main :is(input, select, textarea)::placeholder { color: var(--faint); }
+body.ledger main :is(input, select, textarea)::placeholder { color: var(--muted); }
 body.ledger main :is(input, select, textarea):disabled, body.ledger main :is(input, textarea)[readonly] { background: var(--paper-2); color: var(--muted); cursor: not-allowed; }
 body.ledger main input[type=checkbox], body.ledger main input[type=radio] { width: 16px; height: 16px; accent-color: var(--accent); }
 body.ledger main textarea { width: 100%; max-width: 100%; }
@@ -130,7 +132,7 @@ body.ledger .ledger-table input[type=checkbox] { width: 16px; height: 16px; }
 body.ledger .ledger-table td input[type=text], body.ledger .ledger-table td input[type=number] { min-height: 0; padding: 3px 8px; }
 body.ledger .ledger-table td.hand { font-style: italic; color: var(--accent-hover); }
 body.ledger .ledger-table .current-col { background: var(--paper-2); }
-body.ledger .ledger-table .future-col { color: var(--faint); }
+body.ledger .ledger-table .future-col { color: var(--muted); }
 body.ledger .ledger-table .total-col { background: var(--paper-2); font-weight: 600; }
 body.ledger .table-card { width: fit-content; min-width: min(100%, 24rem); max-width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
 body.ledger .table-card > .table-wrap { border: 0; border-radius: 0; }
@@ -162,7 +164,7 @@ body.ledger .chips { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; }
 body.ledger :is(.chip, .chips .chip) { display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); color: var(--ink); font-size: .857rem; cursor: pointer; }
 body.ledger main .chips button.chip { min-height: 0; padding: 2px 8px; font-weight: 400; }
 body.ledger .chip.on, body.ledger .chip[aria-pressed=true], body.ledger .chip.selected { border-color: var(--accent); background: var(--accent-tint); color: var(--accent-hover); }
-body.ledger .chip .count { color: var(--faint); }
+body.ledger .chip .count { color: var(--muted); }
 body.ledger .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 16px 0 0; }
 body.ledger .pager-status { color: var(--muted); }
 

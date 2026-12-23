@@ -12,11 +12,17 @@ BACKUP_KINDS = ["daily", "manual", "pre_restore", "pre_migration", "pre_import",
 
 
 def backup_banner(request):
+    """``backup_warning`` (the text, or None) and ``backup_banner_full``: the full-width bar shows on Home and the Backups pages
+    only; every other page carries the same text in a small "Backup" flag in the header (base_suite.html), so a standing
+    warning does not push every page down."""
     try:
-        return _backup_banner(request)
+        context = _backup_banner(request)
     except Exception:
         logger.exception("Could not work out the backup warning banner")
-        return {"backup_warning": None}
+        context = {"backup_warning": None}
+    path = getattr(request, "path", "") or ""
+    context["backup_banner_full"] = path == "/" or path.startswith("/backups/")
+    return context
 
 
 def _backup_banner(request):

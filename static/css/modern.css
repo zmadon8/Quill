@@ -70,12 +70,12 @@ body.ledger .kpi-grid { gap: 8px; overflow: visible; border: 0; }
 body.ledger .kpi { margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-card); }
 body.ledger .kpi dd, body.inv .fig { font-family: var(--font-sans); font-weight: 600; letter-spacing: -.01em; }
 /* Owner round 2026-11: Fee Register cards smaller still, phones included (two a line on a phone, not one) */
-body.ledger .kpi dt { font-size: 12px; }
+body.ledger .kpi dt { font-size: 13px; }
 body.ledger .kpi dd { margin-top: 1px; font-size: 1.05rem; line-height: 1.2; }
-body.ledger .kpi .kpi-projected { margin-top: 0; font-size: 11.5px; }
+body.ledger .kpi .kpi-projected { margin-top: 0; font-size: 13px; }
 body.ledger .ageing-cards { gap: 8px; }
 body.ledger .ageing-card { gap: 0; padding: 6px 10px; }
-body.ledger .ageing-label, body.ledger .ageing-count { font-size: 11.5px; }
+body.ledger .ageing-label, body.ledger .ageing-count { font-size: 13px; }
 body.ledger .ageing-amount { font-size: 15px; }
 body.ledger .dash-panel { padding: 10px 14px; }
 body.ledger .dash-panel-head { margin-bottom: 6px; }
@@ -86,7 +86,7 @@ body.inv .strip .f, body.inv .strip .f:first-child { padding: 14px 16px; border:
 
 /* ---- Badges: tinted pills ---- */
 body.inv .tag, body.ledger :is(.chip, .chips .chip), body.look :is(.flag-text, .review-marker, .search-kind.badge) { border-radius: var(--radius-pill); text-transform: none; letter-spacing: 0; font-weight: 600; padding: 1px 9px; }
-body.inv .tag { font-size: 12px; background: var(--paper-2); border-color: transparent; color: var(--ink-3); }
+body.inv .tag { font-size: 13px; background: var(--paper-2); border-color: transparent; color: var(--ink-3); }
 body.inv .tag.amb { background: var(--amber-bg); border-color: transparent; color: var(--amber-ink); }
 body.inv .tag.ox { background: var(--danger-tint); border-color: transparent; color: var(--danger); }
 body.look .flag-text { background: var(--danger-tint); border-color: transparent; }
@@ -133,6 +133,8 @@ body:is(.ledger, .look) .program-nav .nav-links { display: contents; }
   body:is(.ledger, .look) .program-nav { flex-wrap: wrap; }
   body:is(.ledger, .look) .program-nav .nav-links { display: flex; flex: 1 1 100%; min-width: 0; max-width: 100%; order: 1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   body:is(.ledger, .look) .program-nav .nav-links::-webkit-scrollbar { display: none; }
+  /* A fade at the right edge says more tabs are off-screen (the row scrolls sideways). */
+  body:is(.ledger, .look) .program-nav .nav-links { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 24px; }
   body:is(.ledger, .look) .program-nav .nav-links a { flex: 0 0 auto; white-space: nowrap; }
   body.inv .program-nav .buy-sell { order: 2; align-self: center; margin: 0; }
   body:is(.ledger, .look) .program-nav .header-end { order: 3; flex-wrap: nowrap; }
@@ -147,7 +149,39 @@ body.ledger main :is(button.small,.button.small,.btn.sm,.page-actions :is(.btn,.
 /* ---- Case Law Diary body text in serif (D253). Scoped to body.diary (templates/base.html), so Home, Fee Register, Investments, Settings and sign-in stay as they are.
    Only the family changes; sizes, weights and italics (citations stay italic) come from the rules above. The header, menus, buttons, forms, History tables stay sans. ---- */
 body.look.diary main :is(h1, h2, h3),
-body.look.diary :is(.subtopic-heading, .flag-text, .review-marker, .note, .linked-from, .subject-index .count, .contents-panel h2),
+body.look.diary :is(.subtopic-heading, .flag-text, .review-marker, .note, .linked-from, .contents-panel h2),
 body.look.diary :is(.item .num, .topic-heading .num, .citation, a.cite-link .citation, .cite-bubble, .case-comment, .case-line-comment),
 body.look.diary .subjects-cards .subject-index li::before { font-family: var(--font-serif); }
 body.look.diary :is(.history-table, .conflict-table) :is(.citation, .note, .linked-from, .flag-text, .num, .case-comment) { font-family: var(--font-sans); }
+
+/* Fee Register Dashboard, default layout (views_dashboard._kpi_layout): four large figures, then the period table, then the rest. */
+body.ledger .kpi-headline .kpi { padding: 14px 16px; }
+body.ledger .kpi-headline .kpi dd { margin-top: 4px; font-size: 1.6rem; line-height: 1.15; }
+body.ledger .kpi-periods { margin-top: 12px; }
+body.ledger .kpi-periods table { width: 100%; }
+body.ledger .kpi-periods caption { text-align: left; }
+body.ledger .kpi-periods td.money { font-weight: 600; }
+body.ledger .kpi-periods th[scope=row] { width: 40%; }
+body.ledger .kpi-periods .kpi-projected { display: block; font-size: 13px; font-weight: 400; color: var(--accent); }
+body.ledger .kpi-other { margin-top: 12px; }
+body:is(.ledger, .look) :is(.money, .kpi dd, .program-stats dd) { font-variant-numeric: tabular-nums; }
+body.ledger .bar-empty { margin: 8px 0 0; font-size: 14px; }
+
+/* A table wider than its box (site.js marks it): a shadow on the side with more columns, and a visible focus ring. */
+body:is(.ledger, .look) :is(.tw, .table-wrap).more-right { box-shadow: var(--shadow-card), inset -16px 0 14px -14px rgba(16, 24, 40, .28); }
+body:is(.ledger, .look) :is(.tw, .table-wrap).more-left { box-shadow: var(--shadow-card), inset 16px 0 14px -14px rgba(16, 24, 40, .28); }
+body:is(.ledger, .look) :is(.tw, .table-wrap).more-left.more-right { box-shadow: var(--shadow-card), inset 16px 0 14px -14px rgba(16, 24, 40, .28), inset -16px 0 14px -14px rgba(16, 24, 40, .28); }
+body:is(.ledger, .look) :is(.tw, .table-wrap)[data-scroll-box]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Investments: when Name is the first column it stays in view while the table scrolls sideways; long names wrap less. */
+body.inv table.led td.nm { min-width: 11rem; }
+body.inv table.led:has(tbody td.nm:first-child) tbody td.nm:first-child { position: sticky; left: 0; z-index: 1; background-color: var(--card); }
+body.inv table.led:has(tbody td.nm:first-child) thead th:first-child { position: sticky; left: 0; z-index: 3; background-color: var(--paper-2); }
+body.inv table.led:has(tbody td.nm:first-child) tbody tr:hover td.nm:first-child { background-color: #FAFBFC; }
+@media (max-width: 599px) { body.inv table.led td.nm { min-width: 8.5rem; } }
+
+/* Settings rows: the "who it affects" tag sits on the label's line as quiet text (it used to sit between the label and the field). */
+body:is(.ledger, .look) .setting-row > :is(label:not(.search-check), .setting-label) { display: inline-block; margin: 0 0 4px; }
+body:is(.ledger, .look) .setting-row .who-tag { margin-left: 8px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; font-weight: 400; color: var(--muted); }
+body:is(.ledger, .look) .setting-row .who-tag::before { content: "\00B7\00A0"; }
+body:is(.ledger, .look) .setting-row .who-tag.who-you { color: var(--accent); }
+body:is(.ledger, .look) .setting-row > .search-check { display: inline-flex; }

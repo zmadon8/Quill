@@ -396,6 +396,9 @@ def build(request, diary_profile, fees_profile, investments_profile, names):
         if profile is None:
             continue
         cards[key] = {"key": key, "icon": icon, "figures": (_safe(figures, profile, user) or []) if show_figures else []}
+        if key == KEY_INVESTMENTS and cards[key]["figures"] and all(value == DASH for _label, value in cards[key]["figures"]):
+            # Home reads the cache only, so before Investments has worked its figures out every one is a dash: say why.
+            cards[key]["note"] = "Not worked out yet. Open Investments once to fill these in."
         if show_figures and key in DETAIL_PROGRAMS:
             sections = _safe(_fees_details if key == KEY_FEES else _investments_details, profile, user) or []
             if sections:
@@ -412,12 +415,13 @@ def build(request, diary_profile, fees_profile, investments_profile, names):
     recent = recent[:RECENT_LIMIT]
 
     if fees_profile is not None and request_role(request, KEY_FEES) == ROLE_EDITOR:
-        actions.append({"label": "New memo", "url": reverse("fees_memo_new"), "icon": "plus"})
+        actions.append({"label": "New memo", "url": reverse("fees_memo_new"), "icon": "plus", "primary": True})
         actions.append({"label": "Record a payment", "url": reverse("fees_payment_new"), "icon": "plus"})
     if diary_profile is not None and request_role(request, KEY_DIARY) == ROLE_EDITOR:
-        actions.append({"label": "Add to the diary", "url": reverse("diary_home") + "?edit=1", "icon": "edit"})
+        actions.append({"label": "Add to the diary", "url": reverse("diary_home") + "?edit=1", "icon": "edit", "primary": True})
     if investments_profile is not None and request_role(request, KEY_INVESTMENTS) == ROLE_EDITOR:
         actions.append({"label": "Update prices", "url": reverse("investments_dashboard"), "icon": "refresh"})
     if cards:
         actions.append({"label": "Search everything", "url": reverse("suite_search"), "icon": "search"})
+    actions.sort(key=lambda action: not action.get("primary"))  # the everyday actions first (a stable sort keeps the rest in order)
     return {"cards": cards, "recent": recent, "quick_actions": actions, "details": details, "backup_action": bool(user.is_admin)}

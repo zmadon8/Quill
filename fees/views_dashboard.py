@@ -39,6 +39,31 @@ def _kpi_rows(values, chosen, projected=None):
     return rows
 
 
+#: The default Dashboard (nobody chose boxes): these figures large, then one table of the period figures, then the rest.
+HEADLINE_KPIS = ("billed_this_month", "received_this_month", "total_outstanding", "memos_awaiting_payment")
+PERIOD_ROWS = (("Billed", "billed"), ("Received", "received"), ("Memos", "memos"), ("Appearances", "appearances"),
+               ("Conferences", "conferences"), ("Drafts (documents)", "drafts"))
+PERIOD_COLUMNS = (("This month", "this_month"), ("This year", "this_year"), ("Last 30 days", "last30"))
+
+
+def _kpi_layout(rows, explicit):
+    """How the boxes are laid out. A saved choice keeps its boxes in its own order (``{"boxes": rows}``). The default keeps
+    every figure but groups them: ``headline`` boxes, a ``table`` of metric rows by period columns, and the ``other`` boxes."""
+    if explicit:
+        return {"boxes": rows}
+    by_id = {row["id"]: row for row in rows}
+    headline = [by_id[k] for k in HEADLINE_KPIS if k in by_id]
+    placed = {row["id"] for row in headline}
+    table = []
+    for label, stem in PERIOD_ROWS:
+        cells = [by_id.get(f"{stem}_{suffix}") for _heading, suffix in PERIOD_COLUMNS]
+        if any(cells):
+            table.append({"label": label, "cells": cells})
+            placed.update(cell["id"] for cell in cells if cell)
+    other = [row for row in rows if row["id"] not in placed]
+    return {"headline": headline, "table": table, "columns": [heading for heading, _suffix in PERIOD_COLUMNS], "other": other}
+
+
 @fees_reader
 @require_safe
 def landing(request):
@@ -74,14 +99,19 @@ def dashboard_page(request):
     if not written_off_on(config):
         chosen = [k for k in chosen if k != "written_off_total"]  # no Written Off box when Written off memos is off
     shown = {k: kpis[k] for k in chosen if k in kpis}
+    panels = dashboard_panels.get_panels(profile, chart=request.GET.get("chart", "billed"))
+    rows = _kpi_rows(kpis, chosen, dashboard.projected_kpis(profile, shown) if config.get("statistics_enabled", True) else {})
+    explicit = any(k.strip() in dashboard.KPI_GROUPS for k in str(config.get("dashboard_kpis") or "").split(","))
     return render_page(
         request,
         "fees/dashboard.html",
         {
-            "kpi_rows": _kpi_rows(kpis, chosen, dashboard.projected_kpis(profile, shown) if config.get("statistics_enabled", True) else {}),
+            "kpi_rows": rows,
+            "kpi_layout": _kpi_layout(rows, explicit),
             "kpis_enabled": bool(config.get("statistics_enabled", True)),
             "recent_matters": memo_lists.list_recent_matters(profile),
-            "panels": dashboard_panels.get_panels(profile, chart=request.GET.get("chart", "billed")),
+            "panels": panels,
+            "chart_empty": not any(m.get("amount") or m.get("extra") for m in panels.get("months", [])),
             "money_unit": config.get("money_unit", "full"),
             "today_counts": config.get("working_today_elapsed", True),
         },
