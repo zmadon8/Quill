@@ -26,7 +26,7 @@ services:
       - key: BACKUP_KEEP_COUNT
         value: "30"
       # Fee Register: "1" shows it. "0" hides it and makes every /fees/ URL a 404, but keeps the data and
-      # the backups working. Switched on for the rebuilt site; after the first deploy, run create_fees_user once (README).
+      # the backups working. Switched on for the rebuilt site; after the first deploy, run create_fees_user once (docs/FEATURES_AND_HISTORY.md, "Fee Register").
       - key: FEES_ENABLED
         value: "1"
       # Investments: "1" shows it. "0" hides it and makes every /investments/ URL a 404, but keeps the data and the

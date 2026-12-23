@@ -442,12 +442,7 @@
   });
   syncFlags(document);
 
-  // A drop-down or choice marked data-autosubmit shows its choice at once (the Flags and Hyperlinks pages).
-  document.addEventListener("change", function (e) {
-    var field = e.target.closest && e.target.closest("[data-autosubmit]");
-    if (!field || !field.form) { return; }
-    if (field.form.requestSubmit) { field.form.requestSubmit(); } else { field.form.submit(); }
-  });
+  // A field marked data-autosubmit sends its form at once: static/js/behaviours.js.
 
   // The header name (a program page): its full Home page name shows at once on hover. The title moves to data-tip while the
   // pointer is over the name (so the slow browser tooltip does not show too) and is put back after.

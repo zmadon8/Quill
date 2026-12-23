@@ -244,7 +244,7 @@ class MemoScreenTests(UiPageBase):
             self.assertLess(bar.index('name="firm"'), bar.index('name="group"'))
             self.assertLess(bar.index('name="group"'), bar.index('name="matter"'))
             self.assertEqual(bar.count(' class="capped"'), 3, name)
-            self.assertEqual(bar.count("this.form.submit()"), 5 if name == "fees_memos" else 4, name)   # each applies at once
+            self.assertEqual(len(re.findall(r"data-autosubmit(?!-)", bar)), 5 if name == "fees_memos" else 4, name)   # each applies at once
 
     def test_outstanding_all_memos_filters_apply_at_once_with_capped_lists(self):
         text = self.html(self.page("fees_outstanding_detail"))
@@ -252,9 +252,9 @@ class MemoScreenTests(UiPageBase):
         bar = text[start:text.index("</form>", start)]
         self.assertEqual(bar.count('<button type="submit">Filter</button>'), bar.count('<noscript><button type="submit">Filter</button></noscript>'))
         for name in ("firm", "group", "client"):
-            self.assertRegex(bar, r'<select name="%s" class="capped" onchange="' % name)
+            self.assertRegex(bar, r'<select name="%s" class="capped" data-autosubmit' % name)
         for name in ("view", "sort"):
-            self.assertIn('<select name="%s" onchange="this.form.submit()"' % name, bar)
+            self.assertIn('<select name="%s" data-autosubmit' % name, bar)
 
     def test_editor_ticks_memos_to_pay_instead_of_a_payment_button(self):
         editor = self.html(self.page("fees_memos", user=self.editor))
@@ -525,7 +525,7 @@ class FirmScreenTests(UiPageBase):
         i = self.ids()
         text = self.assert_page(self.page("fees_matter_detail", {"matter_id": i["matter"]}), "matter")
         self.assertIn('data-fees-columns="matter-memos"', text)
-        self.assertIn('name="outstanding" value="1" form="matter-filter" onchange="this.form.submit()"> Outstanding Only</label>', text)   # a tick in the table toolbar (it belongs to the matter-filter form)
+        self.assertIn('name="outstanding" value="1" form="matter-filter" data-autosubmit> Outstanding Only</label>', text)   # a tick in the table toolbar (it belongs to the matter-filter form)
         self.assertNotIn('class="list-filter" aria-label="Show memos"', text)
         self.assertIn('<th scope="col" class="money">Apps</th>', text)
         self.assertIn('<th scope="col" class="money">Confs</th>', text)

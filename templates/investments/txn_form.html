@@ -17,7 +17,7 @@
   {% if is_sell %}<p class="hint">A tentative sale reserves nothing and is not checked against what you hold until you finalise it.</p>{% endif %}
   <div class="acts-row"><button class="btn p" type="submit">{{ submit_label }}</button><a class="btn q" href="{% if next_url %}{{ next_url }}{% else %}{% url 'investments_transactions' %}{% endif %}">Cancel</a></div>
 </form>
-{% if can_delete and txn %}<form method="post" action="{% url 'investments_txn_delete' txn.pk %}{% if next_url %}?next={{ next_url|urlencode:'' }}{% endif %}" onsubmit="return confirm('Delete this entry? It can be brought back from History.')">{% csrf_token %}<button class="btn dng" type="submit">Delete this entry</button></form>{% endif %}
+{% if can_delete and txn %}<form method="post" action="{% url 'investments_txn_delete' txn.pk %}{% if next_url %}?next={{ next_url|urlencode:'' }}{% endif %}" data-confirm="Delete this entry? It can be brought back from History.">{% csrf_token %}<button class="btn dng" type="submit">Delete this entry</button></form>{% endif %}
 {{ default_brokers|json_script:"inv-default-brokers" }}
 {{ folios|json_script:"inv-folios" }}
 {% endblock %}

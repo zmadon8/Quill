@@ -9,7 +9,7 @@
   {% if short_letters %}<meta name="short-letters" content="{{ short_letters }}">{% endif %}
   <title>{% block title %}{% block program_title %}{{ site_name }}{% endblock %}{% endblock %}</title>
   {# Hyperlinks on citations on/off (D87): read before the page is drawn, so switching never needs a reload. #}
-  <script>try{if(localStorage.getItem("quill.links")==="off"){document.documentElement.classList.add("links-off");}}catch(e){}</script>
+  <script src="{% static 'js/early.js' %}"></script>
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# design.css is the shared look (top bar, tabs, links). look.css is the Home and Diary page layer: base.html and base_suite_home.html #}
@@ -60,6 +60,7 @@
   {% block order_js %}{% endblock %}
   <script src="{% static 'js/resizable-columns.js' %}"></script>
   {% block extra_js %}{% endblock %}
+  <script src="{% static 'js/behaviours.js' %}"></script>
   <script src="{% static 'js/toasts.js' %}"></script>
   <script src="{% static 'js/keep-place.js' %}"></script>
   <script src="{% static 'js/site.js' %}" data-home="{% url 'home' %}?home=1" data-search="{% url 'search' %}" data-find="{% url 'suite_search' %}"></script>

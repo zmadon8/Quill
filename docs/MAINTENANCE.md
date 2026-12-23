@@ -2,7 +2,7 @@
 
 Written for the owner, who does not code. Use it when something goes wrong, when you want to move the site to a new Render project (or another host), or when you need to set up the emailed backups or the memo PDF again from nothing. Kiro can do any step marked **Kiro** if you ask in plain words; the rest you do yourself in a web page.
 
-Related guides (this one points to them rather than repeating them): `docs/HOSTING_AND_DEPLOY.md` (first set-up, deploys, rollback, off-site copy, disk space), `docs/EMAIL.md` (every email step and error), `docs/FEES_PDF_EXPORT.md` (memo PDFs through Microsoft 365), `docs/SETTINGS.md` (every setting, including the server ones), `README.md` (commands and variables).
+Related guides (this one points to them rather than repeating them): `docs/HOSTING_AND_DEPLOY.md` (first set-up, deploys, rollback, off-site copy, disk space), `docs/EMAIL.md` (every email step and error), `docs/FEES_PDF_EXPORT.md` (memo PDFs through Microsoft 365), `docs/SETTINGS.md` (every setting, including the server ones), `README.md` (running and checks), `docs/FEATURES_AND_HISTORY.md` (commands and variables).
 
 **Names.** `render.yaml` calls the three Render pieces **diary-web** (the website), **diary-daily-backup** (the nightly job) and **diary-db** (the database). Some older guides say "judgment-diary". Use whatever names your Render dashboard actually shows, and check that the two services carry the same variables.
 

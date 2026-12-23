@@ -15,7 +15,7 @@
 <p class="hint">The timers refresh the list at 7 am and send prices at 7 pm and 11 pm, India time. If a run fails, Google emails the sheet's owner, and the run shows on Price sources. Last sheet upload: {% if last_run %}{{ last_run.finished|date:"j M Y, g:i a" }} ({{ last_run.updated }} price{{ last_run.updated|pluralize }} stored{% if last_run.failures %}, {{ last_run.failures|length }} refused{% endif %}){% else %}never{% endif %}.</p>
 <div class="sec"><h2>The script</h2></div>
 <p class="hint">This site's address ({{ site }}) is already filled in. The same file is <code>tools/google_sheet_prices.gs</code> in the program's code.</p>
-<textarea readonly rows="24" style="width:100%;font-family:monospace;font-size:12px" onclick="this.select()">{{ script }}</textarea>
+<textarea readonly rows="24" style="width:100%;font-family:monospace;font-size:12px" data-select-on-click>{{ script }}</textarea>
 {% if helper_on %}<div class="sec"><h2>What the sheet will list</h2></div>
 <div class="tw"><table data-table-id="inv-sheet-list" class="led"><thead><tr><th>App code</th><th>Name</th><th>Suggested Google ticker</th><th>Newest stored price</th></tr></thead><tbody>
 {% for r in rows %}<tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.google|default:"(type it in the sheet)" }}</td><td>{{ r.last|default:"none" }}</td></tr>{% empty %}<tr><td colspan="4" class="na">No shares or indices are tracked.</td></tr>{% endfor %}

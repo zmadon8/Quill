@@ -1,14 +1,15 @@
-"""Content-Security-Policy, in REPORT-ONLY mode: the browser tells us what a policy would block, and blocks nothing.
+"""Content-Security-Policy: scripts run only from this site's own files.
 
-Why: if a page ever put someone's text on the page unescaped, a Content-Security-Policy would stop that text from running as a
-script. Switching a policy on before every page is ready would break features (an inline handler that is refused simply does
-nothing), so this first step only collects reports. Each report is written to the log as one "CSP report" line.
+Every page is sent ``Content-Security-Policy`` (enforced) by default: if a page ever put someone's text on the page unescaped,
+the browser would refuse to run it as a script. The templates carry no inline <script> and no on...= handlers (behaviours set
+by data- attributes are in static/js/behaviours.js), so nothing of the site's own is blocked. Styles keep ``'unsafe-inline'``:
+scripts are what a policy protects, and the pages carry inline style attributes for bar heights and widths.
 
-When the reports have stayed quiet for a while, the policy can be sent as ``Content-Security-Policy`` instead (change
-``HEADER`` below). Styles keep ``'unsafe-inline'`` for now: scripts are what a policy protects, and the pages carry about 40
-inline style attributes that are not worth the noise yet.
+Browsers still send a report for anything blocked, logged as one "CSP report" line.
 
-Switch off with ``CSP_REPORT_ONLY=0`` in the environment.
+``CSP_ENFORCE=0`` sends the same policy as ``Content-Security-Policy-Report-Only`` instead (nothing blocked, reports only),
+and ``CSP_REPORT_ONLY=0`` switches the header off entirely. Downloads (``Content-Disposition: attachment``, such as the
+Offline copy) are left alone: a saved file is opened from disk, where this header does not apply.
 """
 import json
 import logging
@@ -24,7 +25,10 @@ from django.views.decorators.http import require_POST
 logger = logging.getLogger("csp")
 
 REPORT_PATH = "/csp-report/"
-HEADER = "Content-Security-Policy-Report-Only"
+ENFORCED_HEADER = "Content-Security-Policy"
+REPORT_ONLY_HEADER = "Content-Security-Policy-Report-Only"
+#: The header name in use (settings.CSP_ENFORCE).
+HEADER = ENFORCED_HEADER
 POLICY = "; ".join([
     "default-src 'self'",
     "script-src 'self'",
@@ -43,8 +47,13 @@ MAX_REPORT_BYTES = 8 * 1024
 MAX_REPORTS_PER_MINUTE = 60  # per server process; more are dropped, so a broken page cannot flood the log
 
 
-class CspReportOnlyMiddleware:
-    """Adds the report-only policy to every HTML page."""
+def header_name():
+    from django.conf import settings
+    return ENFORCED_HEADER if getattr(settings, "CSP_ENFORCE", True) else REPORT_ONLY_HEADER
+
+
+class CspMiddleware:
+    """Adds the policy to every HTML page (not to downloads)."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -52,9 +61,15 @@ class CspReportOnlyMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         content_type = (response.get("Content-Type", "") or "").split(";")[0].strip().lower()
-        if content_type == "text/html" and HEADER not in response:
-            response[HEADER] = POLICY
+        attachment = (response.get("Content-Disposition", "") or "").lower().startswith("attachment")
+        name = header_name()
+        if content_type == "text/html" and not attachment and ENFORCED_HEADER not in response and REPORT_ONLY_HEADER not in response:
+            response[name] = POLICY
         return response
+
+
+#: The old name, kept so a settings file that names it still loads.
+CspReportOnlyMiddleware = CspMiddleware
 
 
 def _clean(value, limit=200):

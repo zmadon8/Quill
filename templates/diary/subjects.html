@@ -3,7 +3,7 @@
 {% block title %}{{ program_label }}{% endblock %}
 {% block content %}
 <div class="home-column subjects-page{% if not edit_mode %} subjects-cards{% endif %}" data-subjects-page>
-  {% if not edit_mode %}<script>try{if(localStorage.getItem("quill.subjects.view")==="list"){document.querySelector("[data-subjects-page]").classList.remove("subjects-cards");}}catch(e){}</script>{% endif %}
+  {% if not edit_mode %}<script src="{% static 'js/subjects-view-early.js' %}"></script>{% endif %}
   <div class="subjects-head">
   <h1>Index of Subjects</h1>
   {% if not edit_mode and subject_total %}<div class="view-switch" role="group" aria-label="Show the Subjects as"><button type="button" class="small" data-subjects-view="cards">Cards</button><button type="button" class="small" data-subjects-view="list">List</button></div>{% endif %}

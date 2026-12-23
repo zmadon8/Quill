@@ -356,7 +356,7 @@ class HomeFiguresSwitchTests(HomeDashboardTests):
     def test_the_switch_on_home_turns_the_figures_off_and_on(self):
         page = self.home(self.editor)
         self.assertIn('action="%s"' % reverse("home_figures"), page)
-        self.assertRegex(page, r'<input type="checkbox" checked onchange="this.form.submit\(\)"> Show figures')
+        self.assertRegex(page, r'<input type="checkbox" checked data-autosubmit> Show figures')
         # On the greeting's line, not a row of its own.
         self.assertRegex(page, r'class="home-welcome-row"><p class="home-greeting">[^<]*</p><form[^>]*home-figures-switch')
         self.client.post(reverse("home_figures"), {"show": "0"})

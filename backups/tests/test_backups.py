@@ -265,7 +265,7 @@ class RestoreServiceTests(BackupBase):
 
     def test_round_trip(self):
         # Note: the sequence reset after a restore (connection.ops.sequence_reset_sql) is a no-op
-        # on SQLite, so this test cannot verify it. Only PostgreSQL does (README rehearsal step 5).
+        # on SQLite, so this test cannot verify it. Only PostgreSQL does (docs/FEATURES_AND_HISTORY.md, restore rehearsal step 5).
         self.alice.is_active = False
         self.alice.save()
         original = {u.username: (u.password, u.is_superuser, u.is_active) for u in User.objects.all()}

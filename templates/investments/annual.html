@@ -3,7 +3,7 @@
 {% load investments_money %}
 {% block inv_content %}
 <h1 class="visually-hidden">Annual Report {{ label }}</h1>
-<form method="get" class="sec" style="justify-content:flex-start;gap:16px;align-items:flex-end"><div class="sel"><span>Financial year</span><select name="fy" onchange="this.form.submit()">{% for y in years %}<option value="{{ y }}"{% if y == label %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+<form method="get" class="sec" style="justify-content:flex-start;gap:16px;align-items:flex-end"><div class="sel"><span>Financial year</span><select name="fy" data-autosubmit>{% for y in years %}<option value="{{ y }}"{% if y == label %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
 <a class="chk" href="?fy={{ label }}&div={% if include_div %}0{% else %}1{% endif %}" role="switch" aria-checked="{{ include_div|yesno:'true,false' }}"><i class="{% if include_div %}on{% endif %}"></i> Include dividends in XIRR</a>
 <a class="btn q" href="?fy={{ label }}&export=xlsx">Export to Excel</a></form>
 <p class="hint">{% if r.completed %}Values as at 31 March.{% else %}Values to date.{% endif %} A record-keeping aid, not tax advice. Check the treatment of gains, bonus shares, grandfathered holdings and foreign investments with your CA.</p>

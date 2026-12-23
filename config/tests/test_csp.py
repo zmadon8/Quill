@@ -1,4 +1,4 @@
-"""Content-Security-Policy in report-only mode: the header is sent, nothing is blocked, and reports are logged safely."""
+"""Content-Security-Policy: enforced by default (report-only with CSP_ENFORCE=0), and reports are logged safely."""
 import json
 
 from django.conf import settings
@@ -10,16 +10,32 @@ from django.urls import reverse
 from config import csp
 
 
-class HeaderTests(SimpleTestCase):
-    def run_middleware(self, content_type):
-        middleware = csp.CspReportOnlyMiddleware(lambda request: HttpResponse("x", content_type=content_type))
-        return middleware(RequestFactory().get("/"))
+TEMPLATES_DIR = settings.BASE_DIR / "templates"
 
-    def test_html_pages_get_the_report_only_header_and_never_the_blocking_one(self):
+
+class HeaderTests(SimpleTestCase):
+    def run_middleware(self, content_type, disposition=None):
+        def view(request):
+            response = HttpResponse("x", content_type=content_type)
+            if disposition:
+                response["Content-Disposition"] = disposition
+            return response
+        return csp.CspMiddleware(view)(RequestFactory().get("/"))
+
+    @override_settings(CSP_ENFORCE=False)
+    def test_report_only_when_switched(self):
         response = self.run_middleware("text/html; charset=utf-8")
-        policy = response[csp.HEADER]
-        self.assertEqual(csp.HEADER, "Content-Security-Policy-Report-Only")
+        self.assertTrue(response.has_header("Content-Security-Policy-Report-Only"))
         self.assertFalse(response.has_header("Content-Security-Policy"))
+
+    def test_an_attachment_is_left_alone(self):
+        response = self.run_middleware("text/html; charset=utf-8", 'attachment; filename="Offline copy.html"')
+        self.assertFalse(response.has_header("Content-Security-Policy"))
+
+    def test_html_pages_get_the_enforced_header(self):
+        response = self.run_middleware("text/html; charset=utf-8")
+        policy = response["Content-Security-Policy"]
+        self.assertFalse(response.has_header("Content-Security-Policy-Report-Only"))
         self.assertIn("script-src 'self'", policy)
         self.assertIn("report-uri /csp-report/", policy)
         self.assertIn("object-src 'none'", policy)
@@ -27,14 +43,14 @@ class HeaderTests(SimpleTestCase):
 
     def test_downloads_and_json_are_left_alone(self):
         for kind in ("application/json", "application/octet-stream", "text/plain"):
-            self.assertFalse(self.run_middleware(kind).has_header(csp.HEADER), kind)
+            self.assertFalse(self.run_middleware(kind).has_header("Content-Security-Policy"), kind)
 
 
 class SentWithPagesTests(TestCase):
     def test_a_real_page_carries_the_header(self):
         response = self.client.get(reverse("login"), secure=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn("script-src 'self'", response[csp.HEADER])
+        self.assertIn("script-src 'self'", response["Content-Security-Policy"])
 
 
 class ReportTests(TestCase):
@@ -78,3 +94,17 @@ class ReportTests(TestCase):
 class SwitchedOffTests(TestCase):
     def test_without_the_middleware_no_header_is_sent(self):
         self.assertFalse(self.client.get(reverse("login"), secure=True).has_header(csp.HEADER))
+
+
+class NoInlineScriptTests(SimpleTestCase):
+    """The enforced policy blocks inline scripts and on...= handlers, so the templates must carry none."""
+
+    def test_no_template_has_an_inline_script_or_handler(self):
+        import re
+        offenders = []
+        for path in TEMPLATES_DIR.rglob("*.html"):
+            text = path.read_text(encoding="utf-8")
+            text = re.sub(r"\{#.*?#\}", "", text, flags=re.S)  # template comments may name a tag
+            if re.search(r"<script>|<script\s+(?![^>]*\bsrc=)[^>]*>", text) or re.search(r"\son(click|change|submit|input|load|keydown|keyup|focus|blur)=", text):
+                offenders.append(str(path.relative_to(TEMPLATES_DIR)))
+        self.assertEqual(offenders, [])

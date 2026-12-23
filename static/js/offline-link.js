@@ -17,10 +17,5 @@
       }
     });
   }
-  // Ask before a form that says so (Make a new link).
-  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
-    form.addEventListener("submit", function (e) {
-      if (!window.confirm(form.getAttribute("data-confirm"))) { e.preventDefault(); }
-    });
-  });
+  // "Make a new link" asks first through data-confirm (static/js/behaviours.js).
 })();
