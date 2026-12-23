@@ -615,8 +615,12 @@ def set_memo_written_off(profile, memo_id, written_off):
 # ---------------------------------------------------------------------------
 
 @undo.recorded
-def delete_memo(profile, memo_id):
+def delete_memo(profile, memo_id, release_number=False):
     """Deletes a memo, its allocations and any payment left orphaned by it (R-MEMO-6).
+
+    ``release_number=True`` also gives the memo's number back, so the next memo takes it again (the "I created it
+    twice" case). It is allowed only for the newest automatic number of the year (anything else would leave a
+    gap or clash); otherwise ``INVALID_MEMO`` and nothing is deleted.
 
     ``MEMO_NOT_FOUND`` if missing / not in profile. In one
     ``transaction.atomic()``:
@@ -629,7 +633,7 @@ def delete_memo(profile, memo_id):
        still allocated to another memo keeps its other allocations and survives;
     4. delete the memo.
 
-    The number sequence is NOT decremented (numbers are never reused).
+    Unless ``release_number`` is set, the number sequence is NOT decremented (numbers are not reused).
     ``data_version`` is bumped once. Returns nothing.
     """
     memo = Memo.objects.filter(profile=profile, pk=memo_id).first()
@@ -655,7 +659,15 @@ def delete_memo(profile, memo_id):
             if orphan_ids:
                 Payment.objects.filter(pk__in=orphan_ids).delete()
         memo.delete()
-        history.record(profile, "delete", "memo", memo_id, f"Deleted {name}", changes=gone)
+        reuse = ""
+        if release_number:
+            if memo.is_draft or not memo_numbers.release_number(profile, memo.financial_year, memo.seq):
+                raise FeesError(
+                    "INVALID_MEMO",
+                    "This number cannot be reused: only the newest automatic number of a year can be, and a newer one has been issued.",
+                )
+            reuse = f" (number {memo.memo_number} can be used again)"
+        history.record(profile, "delete", "memo", memo_id, f"Deleted {name}{reuse}", changes=gone)
         touch(profile)
 
 

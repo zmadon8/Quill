@@ -8,8 +8,8 @@ from django.urls import reverse
 from accounts.models import ROLE_EDITOR, ROLE_READER, Profile, ProfileMembership
 from accounts.suite import KEY_FEES
 from fees.errors import FeesError
-from fees.models import Allocation, FeesHistory, Matter, Memo, Payment
-from fees.services import firms, matters, memos, payments, undo
+from fees.models import Allocation, FeesHistory, Matter, Memo, NumberSequence, Payment
+from fees.services import firms, matters, memo_numbers, memos, payments, undo
 
 User = get_user_model()
 PASSWORD = "x-Test-Pw-1"
@@ -297,3 +297,80 @@ class UndoViewTests(UndoBase):
         other_line = FeesHistory.objects.create(profile=self.other, action="create", object_type="memo", undo_data={"v": 1})
         self.client.force_login(self.editor)
         self.assertEqual(self.client.post(reverse("fees_history_undo", args=[other_line.pk])).status_code, 404)
+
+
+class NumberWindBackTests(UndoBase):
+    def counter(self, memo):
+        return NumberSequence.objects.get(profile=self.profile, financial_year=memo.financial_year).last_seq
+
+    def test_delete_with_reuse_gives_the_number_to_the_next_memo(self):
+        first, second = self.make_memo(), self.make_memo()
+        self.assertEqual(second.seq, first.seq + 1)
+        memos.delete_memo(self.profile, second.pk, release_number=True)
+        self.assertEqual(self.counter(first), first.seq)
+        third = self.make_memo()
+        self.assertEqual(third.memo_number, second.memo_number)
+        self.assertIn("can be used again", FeesHistory.objects.filter(action="delete", object_type="memo").first().summary)
+
+    def test_delete_without_reuse_keeps_the_gap(self):
+        first, second = self.make_memo(), self.make_memo()
+        memos.delete_memo(self.profile, second.pk)
+        self.assertEqual(self.make_memo().seq, second.seq + 1)
+
+    def test_only_the_newest_number_can_be_reused_and_nothing_is_deleted_otherwise(self):
+        first, second = self.make_memo(), self.make_memo()
+        with self.assertRaises(FeesError) as caught:
+            memos.delete_memo(self.profile, first.pk, release_number=True)
+        self.assertEqual(caught.exception.code, "INVALID_MEMO")
+        self.assertTrue(Memo.objects.filter(pk=first.pk).exists())
+        self.assertEqual(self.counter(second), second.seq)
+
+    def test_a_draft_has_no_number_to_reuse(self):
+        draft = memos.save_draft(self.profile, memo_data(self.matter.pk))
+        with self.assertRaises(FeesError):
+            memos.delete_memo(self.profile, draft.pk, release_number=True)
+        self.assertTrue(Memo.objects.filter(pk=draft.pk).exists())
+
+    def test_is_latest_number(self):
+        first, second = self.make_memo(), self.make_memo()
+        self.assertFalse(memo_numbers.is_latest_number(self.profile, first.financial_year, first.seq))
+        self.assertTrue(memo_numbers.is_latest_number(self.profile, second.financial_year, second.seq))
+        self.assertFalse(memo_numbers.is_latest_number(self.profile, second.financial_year, 0))
+
+    def test_undoing_an_add_gives_the_number_back(self):
+        first, second = self.make_memo(), self.make_memo()
+        undo.undo_line(self.profile, self.last_line("create", "memo").pk)
+        self.assertEqual(self.counter(first), first.seq)
+        self.assertEqual(self.make_memo().memo_number, second.memo_number)
+
+    def test_undoing_an_add_that_is_not_the_newest_keeps_the_counter(self):
+        first = self.make_memo()
+        line = self.last_line("create", "memo")
+        second = self.make_memo()
+        undo.undo_line(self.profile, line.pk)
+        self.assertEqual(self.counter(second), second.seq)
+
+    def test_undoing_a_finalise_gives_the_number_back(self):
+        draft = memos.save_draft(self.profile, memo_data(self.matter.pk))
+        memos.finalize_draft(self.profile, draft.pk)
+        number = Memo.objects.get(pk=draft.pk).memo_number
+        undo.undo_line(self.profile, self.last_line("finalise").pk)
+        self.assertEqual(self.make_memo().memo_number, number)
+
+    def test_undoing_a_delete_with_reuse_takes_the_number_again(self):
+        first, second = self.make_memo(), self.make_memo()
+        memos.delete_memo(self.profile, second.pk, release_number=True)
+        undo.undo_line(self.profile, self.last_line("delete", "memo").pk)
+        self.assertEqual(self.counter(second), second.seq)
+        self.assertEqual(self.make_memo().seq, second.seq + 1)
+
+    def test_delete_view_reuse_checkbox(self):
+        first, second = self.make_memo(), self.make_memo()
+        self.client.force_login(self.editor)
+        page = self.client.get(reverse("fees_memo_detail", args=[first.pk])).content.decode()
+        self.assertNotIn("reuse_number", page)
+        page = self.client.get(reverse("fees_memo_detail", args=[second.pk])).content.decode()
+        self.assertIn("reuse_number", page)
+        self.client.post(reverse("fees_memo_delete", args=[second.pk]), {"confirm": "1", "reuse_number": "1"})
+        self.assertFalse(Memo.objects.filter(pk=second.pk).exists())
+        self.assertEqual(self.make_memo().memo_number, second.memo_number)

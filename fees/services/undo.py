@@ -14,7 +14,8 @@ anything has changed it since (another edit, a later payment, a deletion). So th
 undone first, and an undo can never overwrite newer work. Undoing is itself written to History (as "Undid"),
 and a line is undone at most once.
 
-Limits: the memo number counter is not wound back (numbers are never reused, as with Delete), and only memo and
+The memo number counter follows: undoing an add (or a finalise) gives the number back when it is the newest of its
+year, and undoing a delete raises the counter to that memo's number again. Limits: only memo and
 payment lines carry undo data. Rows are copied with Django's serializer, so decimals, dates and ids come back
 as they were (a time is kept to the millisecond, which is how Django writes it to JSON).
 """
@@ -32,7 +33,7 @@ from django.utils import timezone
 
 from fees.errors import FeesError
 from fees.models import Allocation, FeesHistory, Memo, Payment
-from fees.services import history
+from fees.services import history, memo_numbers
 
 MEMO = "fees.memo"
 PAYMENT = "fees.payment"
@@ -199,6 +200,15 @@ def _restore(profile, data):
     payment_ids = data.get("payments") or []
     new = data.get("new") or []
 
+    # Numbers to give back: a memo the action created, or whose number the action assigned (finalise), is going away.
+    before_memos = {r["pk"]: r["fields"] for r in rows if r["model"] == MEMO}
+    new_memo_ids = [pk for label, pk in new if label == MEMO]
+    given_back = []
+    for memo in Memo.objects.filter(profile=profile, pk__in=new_memo_ids + list(before_memos)):
+        was = before_memos.get(memo.pk)
+        if not memo.is_draft and memo.seq and (was is None or was.get("seq") != memo.seq):
+            given_back.append((memo.financial_year, memo.seq))
+
     Allocation.objects.filter(profile=profile, payment_id__in=payment_ids).delete()
     Payment.objects.filter(profile=profile, pk__in=[pk for label, pk in new if label == PAYMENT]).delete()
     try:
@@ -206,6 +216,7 @@ def _restore(profile, data):
     except ProtectedError as exc:
         raise FeesError("UNDO_CONFLICT", CHANGED_AFTERWARDS) from exc
 
+    restored_numbers = []
     for item in serializers.deserialize("json", json.dumps(rows)):
         obj = item.object
         for field in obj._meta.concrete_fields:
@@ -220,6 +231,12 @@ def _restore(profile, data):
                     )
                 setattr(obj, field.attname, None)
         item.save()
+        if item.object.__class__ is Memo and not item.object.is_draft and item.object.seq:
+            restored_numbers.append((item.object.financial_year, item.object.seq))
+    for financial_year, seq in given_back:
+        memo_numbers.release_number(profile, financial_year, seq)
+    for financial_year, seq in restored_numbers:  # a deleted memo comes back: its number counts as used again
+        memo_numbers.raise_counter(profile, financial_year, seq)
 
 
 def undo_line(profile, line_id):

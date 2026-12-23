@@ -12,7 +12,7 @@ from fees.pages import drafts_on, int_or_none, json_ok, memo_filters, page_numbe
 from fees.models import Group
 from fees.services import clients as clients_service
 from fees.services import firms as firms_service
-from fees.services import filter_options, fy_options, matters, memo_fees, memo_lists, memos, payments, prefs
+from fees.services import filter_options, fy_options, matters, memo_fees, memo_lists, memo_numbers, memos, payments, prefs
 from fees.services.fees_in_words import fees_in_words
 from fees.services import settings as settings_service
 from fees.services import word_template
@@ -116,6 +116,8 @@ def memo_detail(request, memo_id):
             "payments": payments.list_payments_for_memo(profile, memo_id),
             "money_unit": settings.money_unit,
             "pdf_on": pdf_on(request),
+            # Only the newest automatic number of a year can be given back by Delete.
+            "can_reuse_number": not memo.is_draft and memo_numbers.is_latest_number(profile, memo.financial_year, memo.seq),
         },
     )
 
@@ -446,8 +448,9 @@ def memo_delete(request, memo_id):
     if request.POST.get("confirm") != "1":
         messages.error(request, "Tick the box to confirm that you want to delete this memo.")
         return redirect("fees_memo_detail", memo_id=memo_id)
-    memos.delete_memo(profile, memo_id)
-    messages.success(request, "Memo deleted.")
+    reuse = request.POST.get("reuse_number") == "1"
+    memos.delete_memo(profile, memo_id, release_number=reuse)
+    messages.success(request, "Memo deleted. Its number will be used by the next memo." if reuse else "Memo deleted.")
     return redirect("fees_memos")
 
 
