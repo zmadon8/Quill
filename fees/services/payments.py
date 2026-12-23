@@ -68,7 +68,7 @@ from django.db.models import Sum
 
 from fees.errors import FeesError
 from fees.models import Allocation, Matter, Memo, Payment
-from fees.services import history, history_changes
+from fees.services import history, history_changes, undo
 from fees.services.memos import touch
 from fees.services.money import round2
 
@@ -238,6 +238,7 @@ def recompute_paid(memo_ids) -> None:
         # Lock the memos (in a fixed order, so two payments cannot wait on each other) before summing their allocations: otherwise
         # two payments saved at the same moment each miss the other's allocation and the later write leaves a wrong total.
         list(Memo.objects.select_for_update().filter(pk__in=ids).order_by("pk").values_list("pk", flat=True))
+    undo.note(Memo.objects.filter(pk__in=ids))  # the stored paid columns are about to be rewritten
     for memo_id in sorted(ids):
         agg = Allocation.objects.filter(memo_id=memo_id).aggregate(
             net=Sum("amount"), tds=Sum("tds_amount")
@@ -276,6 +277,7 @@ def _write_allocations(profile, payment, rows) -> None:
     just LOST its allocation is reset too. Must run inside the caller's
     ``transaction.atomic()``.
     """
+    undo.note(payment)  # its allocations are about to be replaced
     previous_memo_ids = set(
         Allocation.objects.filter(payment=payment).values_list("memo_id", flat=True)
     )
@@ -362,6 +364,7 @@ def _insert_payment(profile, data, tds_amount) -> Payment:
         payment_details=(_get(data, "payment_details") or ""),
     )
     payment.save()
+    undo.note_new(payment)
     return payment
 
 
@@ -423,6 +426,7 @@ def _payment_name(payment) -> str:
     return f"payment of {payment.amount} on {payment.date_of_payment}"
 
 
+@undo.recorded
 def add_payment_to_memo(profile, memo_id, data) -> dict:
     """Adds a payment allocated wholly to one memo (the memo Payment modal, R-PAY-3).
 
@@ -451,6 +455,7 @@ def add_payment_to_memo(profile, memo_id, data) -> dict:
     return get_payment(profile, payment.pk)
 
 
+@undo.recorded
 def add_payment(profile, data) -> dict:
     """Adds a payment with explicit allocations across 0..n memos (Feebook, R-PAY-3).
 
@@ -474,6 +479,7 @@ def add_payment(profile, data) -> dict:
     return get_payment(profile, payment.pk)
 
 
+@undo.recorded
 def add_unaccounted_payment(profile, data) -> dict:
     """Creates an unaccounted payment (always zero allocations, R-PAY-3).
 
@@ -494,6 +500,7 @@ def add_unaccounted_payment(profile, data) -> dict:
     return get_payment(profile, payment.pk)
 
 
+@undo.recorded
 def assign_payment_to_memo(profile, payment_id, memo_id) -> dict:
     """Attaches a payment to a memo by REPLACING all allocations with one (R-PAY-3).
 
@@ -590,6 +597,7 @@ def get_payment(profile, payment_id) -> dict:
 # Update (R-PAY-4, incl. the Q3 fix)
 # ---------------------------------------------------------------------------
 
+@undo.recorded
 def update_payment(profile, payment_id, data) -> dict:
     """Updates a payment and re-derives its allocations (R-PAY-4, Q3 fix).
 
@@ -619,6 +627,7 @@ def update_payment(profile, payment_id, data) -> dict:
     allocations_in = data.get("allocations", _OMITTED)
 
     with transaction.atomic():
+        undo.note(payment)
         before = _history_snapshot(payment)
         _apply_payment_fields(payment, data, tds_amount)
         payment.save()
@@ -658,6 +667,7 @@ def update_payment(profile, payment_id, data) -> dict:
 # Delete
 # ---------------------------------------------------------------------------
 
+@undo.recorded
 def delete_payment(profile, payment_id) -> None:
     """Deletes a payment and its allocations, recomputing the memos it touched (R-PAY-3).
 
@@ -670,6 +680,7 @@ def delete_payment(profile, payment_id) -> None:
     if payment is None:
         raise FeesError("INVALID_PAYMENT", f"Payment {payment_id} not found")
     with transaction.atomic():
+        undo.note(payment)
         memo_ids = set(
             Allocation.objects.filter(payment=payment).values_list(
                 "memo_id", flat=True

@@ -565,7 +565,8 @@ class FeesHistory(models.Model):
     """One line per action in a profile, for the History tab (who did what and when).
 
     Written by the services (``fees.services.history.record``) in the same transaction as the change. It is a
-    short log, not a version store: ``summary`` says what was done and nothing here can restore a record. Rows
+    short log: ``summary`` says what was done. A memo or payment line also carries ``undo_data`` so the History tab
+    can undo it (``fees.services.undo``); every other kind of line has none. Rows
     older than ``HISTORY_RETENTION_DAYS`` (30) are removed by the nightly job (D248).
     ``changes`` lists ``[label, old, new]`` for an edit (display strings, or null) and the main values of a deleted
     record; it is empty for an addition and for rows written before the column existed. ``user`` is empty for work
@@ -582,6 +583,11 @@ class FeesHistory(models.Model):
     object_id = models.BigIntegerField(null=True, blank=True)
     summary = models.CharField(max_length=300, blank=True, default="")
     changes = models.JSONField(default=list, blank=True)
+    #: What Undo needs (``fees.services.undo``): the rows as they were before the action and a fingerprint of how
+    #: they were just after it. Null for a line that cannot be undone (every kind of record except memos and payments).
+    undo_data = models.JSONField(null=True, blank=True)
+    #: When the line was undone (null while it can still be). A line is undone at most once.
+    undone_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-at", "-id"]

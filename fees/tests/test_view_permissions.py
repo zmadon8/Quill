@@ -24,7 +24,7 @@ from django.urls import reverse
 from accounts.models import ROLE_EDITOR, ROLE_READER, Profile, ProfileMembership
 from accounts.suite import KEY_FEES
 from fees import urls as fees_urls
-from fees.models import Client, Group, SavedView
+from fees.models import Client, FeesHistory, Group, SavedView
 from fees.services import word_template
 from fees.tests import xlsx_support as xs
 
@@ -114,6 +114,7 @@ ROUTES = {
     "fees_search": (R, "?q=alpha"),
     "fees_search_page": (R, "?q=alpha"),
     "fees_history": (R, ""),
+    "fees_history_undo": (W, ""),
     "fees_settings": (RW, ""),
     "fees_bank_account_add": (W, ""),
     "fees_bank_account_rename": (W, ""),
@@ -190,6 +191,8 @@ def id_kwargs(seed, profile):
         "payment_id": seed["single"]["id"],
         "account_id": seed["bank"].pk,
         "view_id": SavedView.objects.get(profile=profile).pk,
+        # A line with nothing to undo, so the permission tests' empty POSTs change no data (Undo itself: test_undo.py).
+        "line_id": FeesHistory.objects.create(profile=profile, action="create", object_type="firm", summary="Perm line").pk,
         "client_id": Client.objects.get_or_create(profile=profile, firm=seed["firm_a"], name="Perm Client")[0].pk,
     }
 
@@ -207,7 +210,7 @@ class RouteTableTests(TestCase):
             self.assertIn(access, (R, RW, E, W, U, A, AW), name)
 
     def test_every_id_param_is_known(self):
-        known = {"memo_id", "firm_id", "group_id", "matter_id", "payment_id", "account_id", "view_id", "client_id"}
+        known = {"memo_id", "firm_id", "group_id", "matter_id", "payment_id", "account_id", "view_id", "client_id", "line_id"}
         for name, params in route_params().items():
             self.assertLessEqual(set(params), known, name)
 

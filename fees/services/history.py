@@ -13,6 +13,7 @@ from contextvars import ContextVar
 from datetime import timedelta
 
 from django.conf import settings
+from django.db.models import BooleanField, ExpressionWrapper, Q
 from django.utils import timezone
 
 from fees.models import FeesHistory
@@ -35,6 +36,7 @@ ACTION_LABELS = {
     "restore": "Restored",
     "import": "Imported",
     "clear": "Cleared",
+    "undo": "Undid",
 }
 
 OBJECT_LABELS = {
@@ -61,6 +63,11 @@ def quiet():
         yield
     finally:
         _quiet.reset(token)
+
+
+def is_quiet():
+    """True inside ``quiet()``: nothing is recorded, and nothing is collected for Undo either."""
+    return _quiet.get()
 
 
 def set_request(request):
@@ -102,10 +109,15 @@ def record(profile, action, object_type, object_id=None, summary="", changes=Non
     """Add one line to the History of ``profile``.
 
     ``changes`` is a list of ``[label, old, new]`` (see ``fees.services.history_changes``). Call this inside the
-    transaction of the change.
+    transaction of the change. A memo or payment line also stores what Undo needs (``fees.services.undo``).
     """
     if _quiet.get():
         return None
+    undo_data = None
+    if action != "undo" and object_type in ("memo", "payment"):
+        from fees.services import undo  # imported here: undo imports this module
+
+        undo_data = undo.payload()
     return FeesHistory.objects.create(
         profile=profile,
         user=current_user(),
@@ -114,6 +126,7 @@ def record(profile, action, object_type, object_id=None, summary="", changes=Non
         object_id=object_id,
         summary=(summary or "")[:300],
         changes=_clean_changes(changes),
+        undo_data=undo_data,
     )
 
 
@@ -137,4 +150,8 @@ def recent(profile, limit=LIMIT, object_type=None):
     rows = FeesHistory.objects.filter(profile=profile, at__gte=window_start())
     if object_type:
         rows = rows.filter(object_type=object_type)
+    # The undo copies can be large and the list does not show them: leave them out and only flag which lines have some.
+    rows = rows.defer("undo_data").annotate(
+        has_undo=ExpressionWrapper(Q(undo_data__isnull=False), output_field=BooleanField())
+    )
     return list(rows.select_related("user").order_by("-at", "-id")[:limit])
