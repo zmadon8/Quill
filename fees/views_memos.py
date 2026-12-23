@@ -117,7 +117,7 @@ def memo_detail(request, memo_id):
             "money_unit": settings.money_unit,
             "pdf_on": pdf_on(request),
             # Only the newest automatic number of a year can be given back by Delete.
-            "can_reuse_number": not memo.is_draft and memo_numbers.is_latest_number(profile, memo.financial_year, memo.seq),
+            "can_reuse_number": not memo["is_draft"] and memo_numbers.is_latest_number(profile, memo["financial_year"], memo["seq"]),
         },
     )
 
