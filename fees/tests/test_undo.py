@@ -313,7 +313,7 @@ class NumberWindBackTests(UndoBase):
         self.assertIn("can be used again", FeesHistory.objects.filter(action="delete", object_type="memo").first().summary)
 
     def test_delete_without_reuse_keeps_the_gap(self):
-        first, second = self.make_memo(), self.make_memo()
+        _first, second = self.make_memo(), self.make_memo()
         memos.delete_memo(self.profile, second.pk)
         self.assertEqual(self.make_memo().seq, second.seq + 1)
 
@@ -344,7 +344,7 @@ class NumberWindBackTests(UndoBase):
         self.assertEqual(self.make_memo().memo_number, second.memo_number)
 
     def test_undoing_an_add_that_is_not_the_newest_keeps_the_counter(self):
-        first = self.make_memo()
+        self.make_memo()
         line = self.last_line("create", "memo")
         second = self.make_memo()
         undo.undo_line(self.profile, line.pk)
@@ -358,7 +358,7 @@ class NumberWindBackTests(UndoBase):
         self.assertEqual(self.make_memo().memo_number, number)
 
     def test_undoing_a_delete_with_reuse_takes_the_number_again(self):
-        first, second = self.make_memo(), self.make_memo()
+        _first, second = self.make_memo(), self.make_memo()
         memos.delete_memo(self.profile, second.pk, release_number=True)
         undo.undo_line(self.profile, self.last_line("delete", "memo").pk)
         self.assertEqual(self.counter(second), second.seq)
