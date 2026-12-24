@@ -169,7 +169,7 @@
       <span role="radiogroup" aria-labelledby="email-recipients-h">{% for value, label in email_recipient_modes %}<label><input type="radio" name="email_recipients" value="{{ value }}"{% if config.email_recipients == value %} checked{% endif %}> {{ label }}</label><br>{% endfor %}</span>
       <span class="setting-help">A Partner or Contact with no email address has no button. A matter that has a Partner but no Contact still gets the Partner's button under the second choice.</span></div>
     <h3 class="small-caps">Subject and body</h3>
-    <div class="setting-row"><label>Subject <input type="text" name="email_subject" value="{{ config.email_subject }}" maxlength="200" size="60"></label>{% include "_who_tag.html" with who="profile" %}</div>
+    <div class="setting-row"><label>Subject <input type="text" name="email_subject" value="{{ config.email_subject }}" maxlength="200" size="60"></label>{% include "_who_tag.html" with who="profile" %}<span class="setting-help">One line, at most 200 characters. The same tags as the body can be used.</span></div>
     <div class="setting-row"><label>Body <textarea name="email_body" rows="7" maxlength="{{ email_max_body }}" cols="60">{{ config.email_body }}</textarea></label>{% include "_who_tag.html" with who="profile" %}
       <span class="setting-help">Tags you can type: {% for t in email_tags %}<code>&#123;{{ t }}&#125;</code> {% endfor %}. <code>&#123;nickname&#125;</code> is the nickname of the person being emailed, <code>&#123;matter&#125;</code> the matter's name, <code>&#123;memo_number&#125;</code> the memo's number ("(draft)" for a draft). Plain text only; at most {{ email_max_body }} characters, because mail programs cut a longer link.</span></div>
   </fieldset>
