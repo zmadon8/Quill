@@ -63,6 +63,7 @@
   </form>{% endif %}
   <form method="post" action="{% url 'fees_memo_delete' memo.id %}">{% csrf_token %}
     <label><input type="checkbox" name="confirm" value="1" required> Yes, delete this memo{% if payments %} and the payments made only to it{% endif %}</label>
+    {% if can_reuse_number %}<label><input type="checkbox" name="reuse_number" value="1"> Let the next memo use number {{ memo.memo_number }} again (for a memo made twice by mistake)</label>{% endif %}
     <button type="submit">Delete Memo</button>
   </form>
 </details>{% endif %}

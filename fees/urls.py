@@ -115,6 +115,7 @@ urlpatterns = [
     path("outstanding/summary-export/", views_exports.outstanding_summary_export, name="fees_outstanding_summary_export"),
     # History
     path("history/", views_history.history_page, name="fees_history"),
+    path("history/<int:line_id>/undo/", views_history.history_undo, name="fees_history_undo"),
     # Search
     path("search/", views_search.search_json, name="fees_search"),
     path("search/page/", views_search.search_page, name="fees_search_page"),

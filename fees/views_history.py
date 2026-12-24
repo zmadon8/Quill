@@ -1,18 +1,22 @@
 """The History tab: the actions of the last ``HISTORY_RETENTION_DAYS`` days in the open profile, by any user, with who did them and what changed.
 
-Any Fee Register role may read it (Reader or Editor), like every other list. It has no Restore: the log is
-a short account of what was done, and a deleted memo or payment is brought back from a backup. ``?type=`` narrows
-the page to one kind of record (a value that is not a known kind is ignored).
+Any Fee Register role may read it (Reader or Editor), like every other list. An Editor can **Undo** a memo or
+payment line (``fees.services.undo``): it puts the record back as it was before that action, as long as nothing has
+changed it since, and writes an "Undid" line. Other kinds of line (firms, matters, settings...) cannot be undone, and
+a record deleted long ago is brought back from a backup. ``?type=`` narrows the page to one kind of record (a value
+that is not a known kind is ignored).
 """
 from django.conf import settings
+from django.contrib import messages
+from django.shortcuts import redirect
 from django.urls import reverse
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_POST, require_safe
 
 from fees import scope
-from fees.decorators import fees_reader
+from fees.decorators import fees_editor, fees_reader, handle_fees_errors, safe_back
 from fees.models import Firm, Matter, Memo
 from fees.pages import render_page
-from fees.services import history
+from fees.services import history, undo
 
 #: The kinds the Record filter offers (a subset of ``history.OBJECT_LABELS``), with the label shown in the select.
 TYPE_LABELS = {
@@ -42,6 +46,7 @@ def _rows(profile, object_type=None):
         row.what = history.ACTION_LABELS.get(row.action, row.action.capitalize())
         row.kind = history.OBJECT_LABELS.get(row.object_type, row.object_type)
         link = _LINKS.get(row.object_type)
+        row.can_undo = row.has_undo and row.undone_at is None
         row.url = reverse(link[1], args=[row.object_id]) if link and row.object_id in alive[row.object_type] else None
     return rows
 
@@ -55,3 +60,13 @@ def history_page(request):
         record_type = ""
     context = {"rows": _rows(profile, record_type or None), "days": settings.HISTORY_RETENTION_DAYS, "type_labels": TYPE_LABELS, "record_type": record_type}
     return render_page(request, "fees/history.html", context)
+
+
+@fees_editor
+@handle_fees_errors(fallback="fees_history")
+@require_POST
+def history_undo(request, line_id):
+    profile, _settings = scope.context(request)
+    line = undo.undo_line(profile, line_id)
+    messages.success(request, f"{line.summary}.")
+    return redirect(safe_back(request, reverse("fees_history")))

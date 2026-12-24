@@ -21,7 +21,9 @@ Public API:
   equal the memo's financial year, it must be unused in the profile, it is stored
   with ``seq = N``, and the ``NumberSequence`` counter for that FY becomes
   ``max(last_seq, N)``. Gaps are never filled by the counter, and the counter is
-  never lowered (editing a number away from its auto number leaves it alone).
+  never lowered by an edit (editing a number away from its auto number leaves it alone).
+  The only way down is ``release_number``: the newest number of a year is given back when its memo is
+  deleted on purpose ("reuse this number") or when Undo removes it.
 * ``is_custom_number(memo)`` - the brief-5.6 predicate: not a draft, has a
   number, and ``seq == 0``.
 * ``find_memo_id_by_number(profile, raw)`` - case-insensitive exact match on
@@ -141,6 +143,34 @@ def preview_next_number(profile, date_or_fy) -> str:
     if last_seq is None:
         last_seq = 0
     return f"{fy}/{last_seq + 1}"
+
+
+def is_latest_number(profile, financial_year, seq) -> bool:
+    """True when ``seq`` is the newest auto number issued for the year, so giving it back leaves no gap."""
+    from fees.models import NumberSequence
+
+    if not seq or seq < 1:
+        return False
+    return NumberSequence.objects.filter(profile=profile, financial_year=financial_year, last_seq=seq).exists()
+
+
+def release_number(profile, financial_year, seq) -> bool:
+    """Winds the counter back from ``seq`` to ``seq - 1`` so the next memo gets ``seq`` again; True if it did.
+
+    Only the newest number can be given back (the counter must equal ``seq``); otherwise nothing changes and the
+    result is False. The caller has already deleted (or renumbered) the memo that held the number. Same locking
+    as ``next_number``. Call inside the caller's ``transaction.atomic()``.
+    """
+    from fees.models import NumberSequence
+
+    if not seq or seq < 1:
+        return False
+    with transaction.atomic():
+        row = NumberSequence.objects.select_for_update().filter(profile=profile, financial_year=financial_year).first()
+        if row is None or row.last_seq != seq:
+            return False
+        NumberSequence.objects.filter(pk=row.pk, last_seq=seq).update(last_seq=seq - 1)
+    return True
 
 
 def parse_auto_number(raw):
