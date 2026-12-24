@@ -43,6 +43,14 @@ class HomeDashboardTests(TestCase):
             self.assertIn(label, html)
         self.assertIn("Good ", html)
 
+    def test_everyday_actions_come_first_and_backup_now_is_not_one_of_them(self):
+        html = self.home(self.editor)
+        actions = html[html.index('id="quick-actions"'):]
+        actions = actions[:actions.index("</section>")]
+        self.assertLess(actions.index("New memo"), actions.index("Record a payment"))
+        self.assertLess(actions.index("Add to the diary"), actions.index("Record a payment"))
+        self.assertNotIn("Back up now", actions)
+
     def test_editor_gets_quick_actions_and_recent_activity(self):
         html = self.home(self.editor)
         self.assertIn('href="%s">New memo</a>' % reverse("fees_memo_new"), html)
@@ -348,7 +356,7 @@ class HomeFiguresSwitchTests(HomeDashboardTests):
     def test_the_switch_on_home_turns_the_figures_off_and_on(self):
         page = self.home(self.editor)
         self.assertIn('action="%s"' % reverse("home_figures"), page)
-        self.assertRegex(page, r'<input type="checkbox" checked onchange="this.form.submit\(\)"> Show figures')
+        self.assertRegex(page, r'<input type="checkbox" checked data-autosubmit> Show figures')
         # On the greeting's line, not a row of its own.
         self.assertRegex(page, r'class="home-welcome-row"><p class="home-greeting">[^<]*</p><form[^>]*home-figures-switch')
         self.client.post(reverse("home_figures"), {"show": "0"})

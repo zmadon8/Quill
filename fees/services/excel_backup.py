@@ -583,6 +583,10 @@ def export_workbook(profile):
     ))
 
     out = tempfile.TemporaryFile()
-    workbook.save(out)
-    out.seek(0)
+    try:
+        workbook.save(out)
+        out.seek(0)
+    except BaseException:
+        out.close()
+        raise
     return out

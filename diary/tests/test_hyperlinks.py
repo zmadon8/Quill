@@ -75,7 +75,11 @@ class HyperlinkEditingTests(ItemEditorTestCase):
         self.assertIn("C v D", html)
         self.assertEqual(html.count('class="cite-link"'), 1)  # the citation without an address is plain text
         self.assertNotIn('data-links-toggle', html)  # the chain icon moved into Settings
-        self.assertIn('localStorage.getItem("quill.links")', html)  # applied before the page is drawn: no reload
+        # Applied before the page is drawn (no reload): a script in <head>, loaded from a file (Content-Security-Policy).
+        head = html[:html.index("</head>")]
+        self.assertIn("js/early.js", head)
+        early = (Path(__file__).resolve().parents[2] / "static" / "js" / "early.js").read_text()
+        self.assertIn('localStorage.getItem("quill.links")', early)
         self.assertIn("js/keep-place.js", html)
 
     def test_the_edit_bar_holds_only_edit_and_a_reader_has_no_bar(self):

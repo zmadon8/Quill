@@ -12,7 +12,6 @@ import uuid
 from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
-from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
@@ -69,8 +68,8 @@ def record_type(obj):
 def model_for(kind):
     try:
         return MODELS[kind]
-    except KeyError:
-        raise NotFound(f"Unknown record type {kind!r}.")
+    except KeyError as exc:
+        raise NotFound(f"Unknown record type {kind!r}.") from exc
 
 
 _shared_group = contextvars.ContextVar("diary_action_group", default=None)
@@ -171,8 +170,8 @@ def get_record(ctx, kind, record_id, *, lock=True, include_deleted=False):
     model = model_for(kind)
     try:
         record_id = int(record_id)
-    except (TypeError, ValueError):
-        raise NotFound("That record does not exist.")
+    except (TypeError, ValueError) as exc:
+        raise NotFound("That record does not exist.") from exc
     qs = model._base_manager.filter(pk=record_id, profile_id=ctx.profile_id)
     if lock:
         qs = qs.select_for_update()
@@ -294,7 +293,7 @@ def validate(ctx, obj):
         try:
             obj.clean()
         except ValidationError as exc:
-            raise ValidationFailed("; ".join(exc.messages))
+            raise ValidationFailed("; ".join(exc.messages)) from exc
 
 
 # ---------------------------------------------------------------- tree walking
@@ -358,11 +357,6 @@ def children_of_many(parents, live_only=False, lock=False):
     return found
 
 
-def children_of(obj, live_only=False, lock=False):
-    """Records that structurally belong to ``obj`` (Items sit in their container, not under a Section)."""
-    return [child for _, child in children_of_many([obj], live_only, lock)]
-
-
 def descendants(obj, live_only=False, lock=False):
     """Every record below ``obj``, parents before their children (one query per model per level)."""
     found = []
@@ -391,8 +385,3 @@ def next_free_name(model, profile_id, name, **scope):
         candidate = f"{name} (restored {n})"
         n += 1
     return candidate
-
-
-def q_target(kind, pks):
-    """NoteLink filter: links whose target of type ``kind`` is one of ``pks``."""
-    return Q(**{f"{kind}_id__in": list(pks)})

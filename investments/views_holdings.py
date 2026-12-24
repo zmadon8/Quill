@@ -27,17 +27,6 @@ def _instrument_or_404(profile, pk):
     return inst
 
 
-def _sparks(instruments, as_of=None):
-    """{instrument id: sparkline} of the last 90 days of closes (owner round 2026-11). Alternatives have no price feed: none."""
-    from datetime import date as _date
-
-    from .svgchart import sparkline
-
-    ids = [i.pk for i in instruments if i.kind != KIND_ALTERNATIVE]
-    closes = prices.recent_closes(ids, as_of or _date.today())
-    return {iid: sparkline(vals) for iid, vals in closes.items()}
-
-
 def _first_price_date(inst):
     from django.db.models import Min
 
@@ -303,7 +292,7 @@ def investment(request, pk):
     brokers = {b.pk: b.name for b in profile_brokers(profile)}
     folios_qs = list(Folio.objects.filter(profile=profile, instrument=inst).select_related("portfolio"))
     folio_units = {}
-    for (pf, br, fo), units in h.buckets.items():
+    for (_pf, _br, fo), units in h.buckets.items():
         folio_units[fo] = folio_units.get(fo, Decimal(0)) + units
     held_money = {}
     if inst.lump_sum:       # the money still held in each place: the cost of its lots (a Lump Sum's units are bookkeeping)

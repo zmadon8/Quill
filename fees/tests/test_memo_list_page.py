@@ -22,7 +22,7 @@ def build_register(profile, seed=7, count=70, rate="7.5"):
     rng = random.Random(seed)
     matters = [seed_matter(profile, f"Firm {n}", f"Matter {n}")[2] for n in range(3)]
     made = []
-    for n in range(count):
+    for _n in range(count):
         data = base_input(
             rng.choice(matters).pk,
             date=f"{rng.choice([2024, 2025, 2026])}-{rng.choice(['04', '08', '11', '02'])}-{rng.randint(10, 28)}",

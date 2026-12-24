@@ -205,7 +205,7 @@ def _add_relationship(rels_xml, target):
     rels_xml = re.sub(r'<Relationship\b[^>]*\bId="' + _SIGNATURE_REL_ID + r'"[^>]*/>', "", rels_xml)
     if "</Relationships>" in rels_xml:
         return rels_xml.replace("</Relationships>", entry + "</Relationships>", 1)
-    return re.sub(r"<Relationships\b([^>]*)/>", r"<Relationships\1>" + entry + "</Relationships>", rels_xml, 1)
+    return re.sub(r"<Relationships\b([^>]*)/>", r"<Relationships\1>" + entry + "</Relationships>", rels_xml, count=1)
 
 
 def _add_content_type(types_xml, extension, content_type):
@@ -213,7 +213,7 @@ def _add_content_type(types_xml, extension, content_type):
     if re.search(r'<Default\b[^>]*\bExtension="' + re.escape(extension) + '"', types_xml, re.I):
         return types_xml
     entry = f'<Default Extension="{extension}" ContentType="{content_type}"/>'
-    return re.sub(r"(<Types\b[^>]*>)", lambda m: m.group(1) + entry, types_xml, 1)
+    return re.sub(r"(<Types\b[^>]*>)", lambda m: m.group(1) + entry, types_xml, count=1)
 
 
 def _decode(raw):

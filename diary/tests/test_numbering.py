@@ -60,7 +60,6 @@ class FormatTests(unittest.TestCase):
     def test_siblings(self):
         self.assertEqual(n.number_siblings(3, "A"), ["A", "B", "C"])
         self.assertEqual(n.number_siblings(0, "1"), [])
-        self.assertEqual(n.multi_item_labels(3), ["(a)", "(b)", "(c)"])
 
 
 class DisplayLabelTests(unittest.TestCase):

@@ -265,7 +265,7 @@ def refetch_range(user, instrument, start, end):
                 else:   # AMFI's daily file has no history; mfapi.in serves a fund's whole history by its AMFI scheme code
                     result = mfapi.fetch(fetch.symbol_for(instrument, "mfapi"), start)
             except FetchError as exc:
-                raise InvestmentsError("FETCH_FAILED", f"The price source did not answer ({exc}). Nothing was changed; try again later.", 502)
+                raise InvestmentsError("FETCH_FAILED", f"The price source did not answer ({exc}). Nothing was changed; try again later.", 502) from exc
             rows = [(d, c) for d, c in result.rows if start <= d <= end]
             if not rows:
                 raise InvestmentsError("NO_ROWS", f"The price source has no prices from {start:%-d %b %Y} to {end:%-d %b %Y}. Nothing was changed.", 409)
@@ -273,8 +273,8 @@ def refetch_range(user, instrument, start, end):
                 Price.objects.filter(instrument=instrument, date__range=(start, end), source__in=["api", "helper"]).delete()
                 added, _changed, kept = fetch.upsert_prices(instrument, rows, "api", fetch.default_basis(instrument.price_source))
                 log(user, instrument, "refetch", None, f"{start}..{end}", "", f"{added} rows", f"{kept} uploaded rows kept")
-    except locks.Busy:
-        raise InvestmentsError("BUSY", "Prices are being updated or imported just now. Try again in a minute.", 503)
+    except locks.Busy as exc:
+        raise InvestmentsError("BUSY", "Prices are being updated or imported just now. Try again in a minute.", 503) from exc
     fetch.bump_version()
     return added
 
@@ -343,8 +343,8 @@ def trim_before_first_purchase(user, instrument, reason=""):
             for i in range(0, len(ids), 5000):
                 with transaction.atomic():
                     removed += Price.objects.filter(pk__in=ids[i:i + 5000]).delete()[0]
-    except locks.Busy:
-        raise InvestmentsError("BUSY", "Prices are being updated or imported just now. Try again in a minute.", 503)
+    except locks.Busy as exc:
+        raise InvestmentsError("BUSY", "Prices are being updated or imported just now. Try again in a minute.", 503) from exc
     log(user, instrument, "prices_trimmed", None, f"before {preview['cutoff']}", f"{removed} rows", "", reason or "before the first purchase")
     fetch.bump_version()
     return removed
@@ -395,8 +395,8 @@ def clear_price_history(user, instrument, include_uploaded=False, include_manual
             if include_manual:
                 with transaction.atomic():
                     removed += ManualPrice.objects.filter(instrument=instrument).delete()[0]
-    except locks.Busy:
-        raise InvestmentsError("BUSY", "Prices are being updated or imported just now. Try again in a minute.", 503)
+    except locks.Busy as exc:
+        raise InvestmentsError("BUSY", "Prices are being updated or imported just now. Try again in a minute.", 503) from exc
     what = ", ".join(["fetched"] + (["uploaded"] if include_uploaded else []) + (["hand-entered"] if include_manual else []))
     log(user, instrument, "prices_cleared", None, what, f"{removed} rows", "", reason or "price history cleared")
     fetch.bump_version()
@@ -411,7 +411,7 @@ def _backup(user):
     try:
         return backup_services.create_backup("pre_catalogue", user)
     except Exception as exc:
-        raise InvestmentsError("BACKUP_FAILED", f"The safety backup could not be made, so nothing was changed. ({exc})", 500)
+        raise InvestmentsError("BACKUP_FAILED", f"The safety backup could not be made, so nothing was changed. ({exc})", 500) from exc
 
 
 def merge_preview(keep, drop):

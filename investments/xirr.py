@@ -6,7 +6,6 @@ closing value counted as received today) is positive. It returns a yearly rate a
 ``MIN_DAYS`` (too short to annualise, proposed default 30 days), or no root in -0.99 to 10 (a loss of 99 percent to a
 gain of 1,000 percent).
 """
-from datetime import date
 
 MIN_DAYS = 30
 LOW, HIGH = -0.99, 10.0
@@ -75,14 +74,3 @@ def xirr(flows, min_days=MIN_DAYS):
         else:
             hi = mid
     return (lo + hi) / 2.0
-
-
-def simple_return(cost, value):
-    """Plain percentage return as a fraction, for periods under a year (None when there was no cost)."""
-    cost = float(cost)
-    return (float(value) - cost) / cost if cost else None
-
-
-def as_of_date(value):
-    """A ``date`` from a date or an ISO ``YYYY-MM-DD`` string (helper for callers)."""
-    return value if isinstance(value, date) else date.fromisoformat(str(value)[:10])

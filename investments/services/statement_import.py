@@ -361,7 +361,7 @@ def review(profile, source, aliases=None, portfolio=None, broker=None, origins=N
                                            "Catalogue > Price sources > Data source formats.")
                 continue
             cells = cells + [""] * (len(header) - len(cells))
-            get = lambda k: cells[out.mapping[k]] if k in out.mapping else ""  # noqa: E731
+            get = lambda k: cells[out.mapping[k]] if k in out.mapping else ""  # noqa: E731, B023 (used at once, in this iteration)
             line = Line(number, dict(zip(header, cells)))
             iso, _bad = imports.parse_date(get("date"))
             line.day = datetime.date.fromisoformat(iso) if iso else None

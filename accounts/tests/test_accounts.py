@@ -17,7 +17,7 @@ from django.utils import timezone
 from accounts.forms import THROTTLE_MESSAGE
 from accounts import suite
 from accounts.models import FailedLogin, Profile, ProfileMembership, SuiteName
-from accounts.profiles import assign_unassigned_users, live_memberships, delete_profile, ensure_default_profile, get_profile_for
+from accounts.profiles import live_memberships, delete_profile, ensure_default_profile, get_profile_for
 from accounts.permissions import (
     admin_required,
     program_editor_required,
@@ -269,7 +269,7 @@ class SuiteSettingsTests(BaseCase):
         # T1.3: the Fee Register default joins the suite. Home and the diary are unchanged.
         self.assertEqual(
             suite.get_names(),
-            {"home": "Home", "diary": "Case Law Diary", "fees": "Fee Register", "investments": "Investments", "journal": "Journal"},
+            {"home": "Home", "diary": "Case Law Diary", "fees": "Fee Register", "investments": "Investments"},
         )
         self.client.force_login(self.admin)
         resp = self.client.get(reverse("home"))
@@ -309,7 +309,7 @@ class SuiteSettingsTests(BaseCase):
         self.assertRedirects(resp, reverse("settings"))
         self.assertEqual(
             suite.get_names(),
-            {"home": "Start Page", "diary": "Judgments", "fees": "Fee Register", "investments": "Investments", "journal": "Journal"},
+            {"home": "Start Page", "diary": "Judgments", "fees": "Fee Register", "investments": "Investments"},
         )
         home = self.client.get(reverse("home"))
         self.assertContains(home, ">Start Page</a>")
@@ -354,7 +354,7 @@ class SuiteSettingsTests(BaseCase):
         # The Site name comes first, then one name per program.
         self.assertEqual(
             list(form.fields),
-            ["site_name", "home_name", "diary_name", "fees_name", "investments_name", "journal_name"],
+            ["site_name", "home_name", "diary_name", "fees_name", "investments_name"],
         )
         self.assertEqual(form.fields["fees_name"].initial, "Fee Register")
         self.assertEqual(form.fields["fees_name"].label, "Fee Register name")
@@ -834,18 +834,6 @@ class DefaultProfileLogicTests(TestCase):
         Profile.objects.all().delete()
         created = ensure_default_profile()
         self.assertEqual((created.program, created.name), ("diary", "Main"))
-
-    def test_assign_unassigned_users_respects_one_per_program(self):
-        main = ensure_default_profile()
-        junior = Profile.objects.create(program="diary", name="Junior")
-        alice = User.objects.create_user("alice", password=PASSWORD)
-        bob = User.objects.create_user("bob", password=PASSWORD)
-        ProfileMembership.objects.create(user=alice, profile=junior)
-        assigned = assign_unassigned_users(User, ProfileMembership, main)
-        self.assertEqual(assigned, User.objects.count() - 1)
-        self.assertEqual(get_profile_for(alice), junior)
-        self.assertEqual(get_profile_for(bob), main)
-        self.assertEqual(assign_unassigned_users(User, ProfileMembership, main), 0)
 
     def test_create_first_admin_joins_main(self):
         User.objects.all().delete()

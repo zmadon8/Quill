@@ -1,6 +1,5 @@
 """What every price adapter returns (plan 15.2): `(date, close)` pairs and, where the source offers them, split and dividend events."""
 from dataclasses import dataclass, field
-from datetime import date
 from decimal import Decimal
 
 
@@ -59,7 +58,3 @@ def parse_day(text, formats=DAY_FORMATS):
         except ValueError:
             continue
     return None
-
-
-def too_old(day: date, since):
-    return since is not None and day < since

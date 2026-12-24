@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
+from . import legacy_journal
 from .models import PurgeLog
 
 
@@ -67,9 +68,9 @@ def purge_expired_users(now=None):
     from .purge import todays_backup_ok  # lazy: purge imports the backups app
 
     now = now or timezone.now()
-    # A user who owns a Journal is never removed here: the Journal's owner link is PROTECT, so an Admin's delete can never destroy a private
-    # journal. Removing such an account needs the owner's journal dealt with first (docs/MAINTENANCE.md, "Journal").
-    users = list(expired_users(now).filter(journal_settings__isnull=True).order_by("pk"))
+    # A user who owned rows in the removed Journal's leftover tables is skipped: those rows still point at the user
+    # (accounts/legacy_journal.py). Nobody is skipped once ``drop_journal_tables`` has run.
+    users = list(expired_users(now).exclude(pk__in=legacy_journal.owner_ids()).order_by("pk"))
     if not users:
         return None
     names = ", ".join(f"{u.username} (#{u.pk})" for u in users)

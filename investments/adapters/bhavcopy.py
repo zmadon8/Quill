@@ -158,7 +158,7 @@ def sample_equity(lines, nse=True, fmt=None, limit=10):
         close, day = clean_close(cells[col["close"]]), _day(cells[col["date"]], fmt["date_formats"])
         if close is None or day is None:
             continue
-        pick = lambda f: cells[col[f]].strip() if col[f] is not None and len(cells) > col[f] else ""   # noqa: E731
+        pick = lambda f: cells[col[f]].strip() if col[f] is not None and len(cells) > col[f] else ""   # noqa: E731, B023 (used at once, in this iteration)
         out.append((pick("symbol"), pick("isin"), pick("series"), str(close), day.isoformat()))
         if len(out) >= limit:
             break

@@ -100,7 +100,7 @@ def _guarded(methods):
                 try:
                     response = view(request, *args, **kwargs)
                 except NotFound as exc:
-                    raise Http404(exc.message)
+                    raise Http404(exc.message) from exc
                 except Conflict as exc:
                     if is_fetch(request):
                         # ``conflict_url``: send the same form again to it without the fetch header and the existing

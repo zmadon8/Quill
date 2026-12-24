@@ -79,10 +79,3 @@ def alt_or_interest_value(values, on, mode, lots, rate_pct=None, interest_type="
     base_on, base = values[index - 1]
     later = [lot for lot in lots if lot[0] > base_on]
     return interest_value([(base_on, base)] + later, on, rate_pct, interest_type)
-
-
-def position_value(units, price):
-    """Units times price (``None`` when either is unknown)."""
-    if price is None or units is None:
-        return None
-    return units * price

@@ -9,7 +9,7 @@
   {% if short_letters %}<meta name="short-letters" content="{{ short_letters }}">{% endif %}
   <title>{% block title %}{% block program_title %}{{ site_name }}{% endblock %}{% endblock %}</title>
   {# Hyperlinks on citations on/off (D87): read before the page is drawn, so switching never needs a reload. #}
-  <script>try{if(localStorage.getItem("quill.links")==="off"){document.documentElement.classList.add("links-off");}}catch(e){}</script>
+  <script src="{% static 'js/early.js' %}"></script>
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# design.css is the shared look (top bar, tabs, links). look.css is the Home and Diary page layer: base.html and base_suite_home.html #}
@@ -40,11 +40,14 @@
           {% include "_signout_button.html" %}
         </div>
       </nav>
+      {# The backup warning on pages other than Home and Backups: a status, not navigation, so it sits outside the nav. #}
+      {% if backup_warning and not backup_banner_full %}<a class="backup-flag" href="{% url 'backup_list' %}" title="{{ backup_warning }}"><span class="backup-flag-dot" aria-hidden="true"></span>Backup<span class="visually-hidden">: {{ backup_warning }}</span></a>{% endif %}
       {% endif %}
     </header>
     {% block search_panel %}{% endblock %}
     {% block crumb_nav %}{% endblock %}
-    {% if backup_warning %}<div class="banner-warning" role="alert"><a href="{% url 'backup_list' %}">{{ backup_warning }}</a></div>{% endif %}
+    {# A standing condition, not a new event: no live-region role, so a screen reader does not announce it on every page. #}
+    {% if backup_warning and backup_banner_full %}<div class="banner-warning"><a href="{% url 'backup_list' %}">{{ backup_warning }}</a>{% block banner_action %}{% endblock %}</div>{% endif %}
     <main id="main">
       {% if messages %}
       <ul class="messages toasts" data-toasts aria-label="Notifications">
@@ -57,6 +60,7 @@
   {% block order_js %}{% endblock %}
   <script src="{% static 'js/resizable-columns.js' %}"></script>
   {% block extra_js %}{% endblock %}
+  <script src="{% static 'js/behaviours.js' %}"></script>
   <script src="{% static 'js/toasts.js' %}"></script>
   <script src="{% static 'js/keep-place.js' %}"></script>
   <script src="{% static 'js/site.js' %}" data-home="{% url 'home' %}?home=1" data-search="{% url 'search' %}" data-find="{% url 'suite_search' %}"></script>

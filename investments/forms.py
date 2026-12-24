@@ -586,10 +586,6 @@ class DefaultBrokersForm(forms.Form):
             self.fields[f"default_broker_{key}"] = forms.ModelChoiceField(queryset=qs, required=False, label=label, empty_label="None (choose each time)")
 
 
-class NameForm(forms.Form):
-    name = forms.CharField(max_length=80)
-
-
 class PortfolioForm(forms.Form):
     name = forms.CharField(max_length=80)
 

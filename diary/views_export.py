@@ -39,8 +39,8 @@ def _scope(request, kind, pk):
         raise Http404
     try:
         path = service.scope_path(request.profile, kind, pk)
-    except service.ExportError:
-        raise Http404
+    except service.ExportError as exc:
+        raise Http404 from exc
     return kind, pk, path
 
 
@@ -111,8 +111,8 @@ def export_download(request):
                 result = service.offline_copy(request.profile, request.user, include_review, kind, pk)
             else:
                 result = service.current_view(request.profile, request.user, kind, pk, include_review)
-        except service.ExportError:
-            raise Http404
+        except service.ExportError as exc:
+            raise Http404 from exc
     else:
         raise Http404
     logger.info("Export %s by user %s in profile %s: %d Items, %d bytes, %.2f s", which, request.user.pk,

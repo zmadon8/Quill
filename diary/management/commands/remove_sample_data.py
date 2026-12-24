@@ -27,5 +27,5 @@ class Command(BaseCommand):
         try:
             count = remove_sample_data(profile)
         except SampleDataError as exc:
-            raise CommandError(str(exc))
+            raise CommandError(str(exc)) from exc
         self.stdout.write(self.style.SUCCESS(f"Removed {count} sample Subject(s) from profile '{profile.name}'."))

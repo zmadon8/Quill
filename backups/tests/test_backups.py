@@ -265,7 +265,7 @@ class RestoreServiceTests(BackupBase):
 
     def test_round_trip(self):
         # Note: the sequence reset after a restore (connection.ops.sequence_reset_sql) is a no-op
-        # on SQLite, so this test cannot verify it. Only PostgreSQL does (README rehearsal step 5).
+        # on SQLite, so this test cannot verify it. Only PostgreSQL does (docs/FEATURES_AND_HISTORY.md, restore rehearsal step 5).
         self.alice.is_active = False
         self.alice.save()
         original = {u.username: (u.password, u.is_superuser, u.is_active) for u in User.objects.all()}
@@ -464,7 +464,7 @@ class OldFileWithoutTrashBatchesTests(BackupBase):
         doc = services.parse_backup(services.create_backup("manual").data, MAX)
         del doc["models"]["diary.TrashBatch"]
         del doc["counts"]["diary.TrashBatch"]
-        for label, records in doc["models"].items():
+        for _label, records in doc["models"].items():
             for record in records:
                 record["fields"].pop("delete_batch", None)
                 record["fields"].pop("group", None)
@@ -824,6 +824,18 @@ class BannerTests(BackupBase):
         resp = self.client.get(reverse("home"))
         self.assertNotContains(resp, "FAILED")
         self.assertNotContains(resp, "No successful backup")
+
+    def test_full_bar_on_home_and_backups_and_a_header_flag_elsewhere(self):
+        self.login_admin()
+        for url in (reverse("home"), reverse("backup_list")):
+            page = self.client.get(url).content.decode()
+            self.assertIn('class="banner-warning"', page, url)
+            self.assertNotIn('class="backup-flag"', page, url)
+        page = self.client.get(reverse("help")).content.decode()
+        self.assertNotIn('class="banner-warning"', page)
+        self.assertIn('class="backup-flag"', page)
+        self.assertIn("No successful backup", page)  # the same words, for screen readers and as the tooltip
+        self.assertNotIn('role="alert"', page.split("<main")[0])
 
     def test_no_banner_for_non_admin(self):
         self.client.login(username="alice", password=PASSWORD)

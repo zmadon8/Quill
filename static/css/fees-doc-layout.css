@@ -3,7 +3,6 @@
 body.ledger.doc-layout {
   & main { background: var(--paper-2); padding: 16px; border-radius: 0; }
   .memo-form { background: var(--white); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.12); overflow: hidden; }
-  .memo-form fieldset.memo-card { background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0; box-shadow: none; }
   .doc-letterhead { padding: 18px 24px 12px; text-align: center; border-bottom: 1px solid var(--line); }
   .doc-letterhead h2 { margin: 0; font-family: var(--font-serif); font-size: 18px; font-weight: 700; color: var(--ink); }
   .doc-letterhead .doc-lh-of { font-family: var(--font-serif); font-size: 13px; color: var(--ink); margin: 1px 0; }

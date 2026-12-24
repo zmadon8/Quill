@@ -345,8 +345,8 @@ def txn_edit(request, pk):
     profile = profile_or_404(request)
     try:
         txn = tx.get_transaction(profile, pk)
-    except InvestmentsError:
-        raise Http404
+    except InvestmentsError as exc:
+        raise Http404 from exc
     tentative = txn.status == STATUS_TENTATIVE
     mode_for_form = "edit_sell" if txn.side == SIDE_SELL else "edit"
     initial = {
@@ -399,7 +399,7 @@ def txn_delete(request, pk):
         if err.code == "WOULD_GO_NEGATIVE":
             return _refused(request, err, edit_url)
         if err.status == 404:
-            raise Http404
+            raise Http404 from err
         messages.error(request, err.message)
         return redirect(edit_url)
     messages.success(request, "Deleted. You can bring it back from History.")
@@ -421,8 +421,8 @@ def txn_complete(request, pk):
     profile = profile_or_404(request)
     try:
         txn = tx.get_transaction(profile, pk)
-    except InvestmentsError:
-        raise Http404
+    except InvestmentsError as exc:
+        raise Http404 from exc
     if txn.status != STATUS_TENTATIVE:
         messages.info(request, "That entry is not tentative.")
         return redirect(reverse("investments_txn_to_confirm"))

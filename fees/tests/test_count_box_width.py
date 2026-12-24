@@ -61,7 +61,7 @@ class CountBoxWidthTests(SimpleTestCase):
         self.assertLess(start, end, "the @supports block must come after the phone block")
         mobile = css[start:end]
         self.assertNotIn("doc-fee-num", mobile, "the phone block must not restyle the count boxes")
-        for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", mobile):
+        for sel, _body in re.findall(r"([^{}]+)\{([^{}]*)\}", mobile):
             if "num_" in sel or "data-doc-count" in sel:
                 self.fail("phone block narrows a count box: " + sel)
         for path in glob.glob(os.path.join(ROOT, "static", "css", "*.css")):

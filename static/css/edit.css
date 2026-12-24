@@ -29,8 +29,6 @@ body.edit-on .crumb-row { background: var(--bg); }
 .edit-strip a:focus-visible, .edit-strip button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 :root { --strip-h: 44px; }
 .edit-on .crumb-row { top: var(--strip-h); }
-.bar-tools .in-context { margin: 0 0 0 .4rem; }
-.bar-sep { width: 1px; height: 1.6rem; background: var(--hair); }
 
 /* ---- Rows in Edit mode ---- */
 .erow { align-items: flex-start; }
@@ -71,11 +69,6 @@ body.edit-on .crumb-row { background: var(--bg); }
 .seg button[aria-checked=true] { background: var(--ink); color: #fff; font-weight: 600; }
 .seg.wide { display: flex; }
 .seg.wide button { flex: 1 1 0; padding: 0 .3rem; }
-.rtbar { display: flex; gap: .35rem; margin-bottom: .35rem; }
-.rtbar button { min-width: 34px; min-height: 34px; padding: 0; font-size: 1rem; }
-.rtbar button.i { font-style: italic; font-family: var(--font-serif); }
-.rtbar button.b { font-weight: 700; }
-.rtbar button.u { text-decoration: underline; }
 .addform .rt-area, .editcard .rt-area { min-height: 3.2em; font-size: var(--text-size); }
 .addform input[type=text], .editcard input[type=text] { max-width: none; width: 100%; }
 .addform input:disabled, .editcard input:disabled { background: var(--hair); color: var(--muted); cursor: not-allowed; border-color: var(--hair); }
@@ -95,11 +88,8 @@ body.edit-on .crumb-row { background: var(--bg); }
 .cite-row .mv-btn:hover { color: var(--oxblood); }
 .x-btn { min-width: 34px; width: 34px; min-height: 34px; padding: 0; font-size: 1.1rem; line-height: 1; border-color: var(--hair); color: var(--muted); }
 .x-btn:hover { color: var(--danger); border-color: var(--danger); }
-.cite-head { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 34px; gap: .5rem; font-size: .85rem; color: var(--muted); margin-bottom: .15rem; }
 .flag-line { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .flag-line input[type=text] { flex: 1 1 14rem; width: auto; }
-.switch-line { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.switch-line input[type=text] { flex: 1 1 14rem; width: auto; }
 .card-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1.1rem -1rem -1rem; padding: .75rem 1rem; border-top: 1px solid var(--hair); background: var(--bg); }
 .card-bar .spacer { flex: 1 1 auto; }
 .more-wrap { position: relative; }
@@ -123,19 +113,16 @@ body.edit-on .crumb-row { background: var(--bg); }
   .hrow { align-items: flex-start; }
   .hrow .row-actions { gap: .4rem; }
   .bar-tools { margin-left: 0; width: 100%; padding-bottom: .4rem; }
-  .bar-tools .in-context { margin-left: auto; }
   .seg button { min-height: 44px; padding: 0 .4rem; }
-  .rtbar button { min-width: 44px; min-height: 44px; }
   .addform { padding: .8rem; }
   .addform .form-buttons button, .editcard .form-buttons button { flex: 1 1 0; }
   .x-btn { min-width: 44px; width: 44px; min-height: 44px; }
   .linkish { min-height: 44px; }
-  .cite-row, .cite-head { grid-template-columns: 28px minmax(0, 1fr) 44px; }
+  .cite-row { grid-template-columns: 28px minmax(0, 1fr) 44px; }
   .cite-row .case-move { grid-row: 1 / span 2; align-self: center; }
   .cite-row .mv-btn { min-width: 28px; width: 28px; min-height: 30px; }
   .cite-row .x-btn { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
   .cite-row .c2 { grid-column: 2; }
-  .cite-head { display: none; }
   .menu { min-width: 16rem; }
   .menu button { min-height: 48px; }
   .card-bar .spacer { display: none; }
@@ -152,8 +139,6 @@ body.edit-on .crumb-row { background: var(--bg); }
 .seg-option input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: -3px; }
 .seg.wide .seg-option { flex: 1 1 0; }
 .seg.wide .seg-option span { width: 100%; }
-.rev-switch { display: inline-flex; align-items: center; gap: .5rem; min-height: 38px; cursor: pointer; }
-.rev-switch input { width: 1.4rem; height: 1.4rem; }
 .cite-row .c2 { min-width: 0; }
 .cite-row .c2 .rt-area { min-height: 2.4em; }
 .cite-row.dragging-row { opacity: .5; }
@@ -181,7 +166,6 @@ body.edit-on .crumb-row { background: var(--bg); }
 
 @media (max-width: 599px) {
   .seg-option span { min-height: 44px; padding: 0 .5rem; }
-  .rev-switch { min-height: 44px; }
   .addform .rt-btn, .editcard .rt-btn { min-width: 44px; min-height: 44px; }
   .addform .cite-row { grid-template-columns: minmax(0, 1fr) auto; }
   .addform .cite-row .x-btn { grid-column: 2; }
@@ -244,4 +228,4 @@ summary.ra::-webkit-details-marker { display: none; }
 }
 [data-add-save-link][hidden] { display: none !important; }
 /* Phones: Show header and the address share line 1 (the address wraps word by word); Edit, Export and Contents share line 2. */
-@media (max-width:599px){.crumb-row>.breadcrumb{flex:1 1 calc(100% - var(--tap) - 2rem);min-width:0;padding:.35rem 0;line-height:1.5}.crumb-row>.breadcrumb a{display:inline;min-height:0;line-height:inherit;padding:.55rem 0}.crumb-row>.bar-tools{order:3;width:auto;margin:0 auto 0 0;padding-bottom:0}.crumb-row>:is(.export-split,.export-link){margin-left:0}}
+@media (max-width:599px){.crumb-row>.breadcrumb{flex:1 1 calc(100% - var(--tap) - 2rem);min-width:0;padding:.35rem 0;line-height:1.5}.crumb-row>.breadcrumb a{display:inline;min-height:0;line-height:inherit;padding:.55rem 0}.crumb-row>.bar-tools{order:3;width:auto;margin:0 auto 0 0;padding-bottom:0}.crumb-row>:is(.export-split){margin-left:0}}

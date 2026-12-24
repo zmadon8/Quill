@@ -8,16 +8,27 @@
 </div>
 {% if kpis_enabled %}
 <section aria-label="Dashboard boxes" id="kpis">
-<dl class="kpi-grid">{% for k in kpi_rows %}<div class="kpi"><dt>{{ k.label }}</dt><dd class="money">{% if k.money %}{{ k.value|fees_money:money_unit }}{% else %}{{ k.value }}{% endif %}</dd>{% if k.projected is not None %}<dd class="kpi-projected" title="So far &divide; working days completed &times; working days in the financial year">Projected: <span class="money">{% if k.money %}{{ k.projected|fees_money:money_unit }}{% else %}{{ k.projected }}{% endif %}</span></dd>{% endif %}</div>{% endfor %}</dl>
+{% if kpi_layout.boxes %}<dl class="kpi-grid">{% for k in kpi_layout.boxes %}<div class="kpi"><dt>{{ k.label }}</dt>{% include "fees/_kpi_value.html" %}</div>{% endfor %}</dl>
+{% else %}
+{# The default (no boxes chosen): the four figures that matter most, then every period figure in one table, then the rest. #}
+{% if kpi_layout.headline %}<dl class="kpi-grid kpi-headline">{% for k in kpi_layout.headline %}<div class="kpi"><dt>{{ k.label }}</dt>{% include "fees/_kpi_value.html" %}</div>{% endfor %}</dl>{% endif %}
+{% if kpi_layout.table %}<div class="kpi-periods"><div class="table-wrap"><table class="ledger-table" data-table-id="dashboard-periods">
+  <caption>Figures by period</caption>
+  <thead><tr><th scope="col"><span class="visually-hidden">Figure</span></th>{% for c in kpi_layout.columns %}<th scope="col" class="money">{{ c }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in kpi_layout.table %}<tr><th scope="row">{{ r.label }}</th>{% for k in r.cells %}<td class="money">{% if k %}{% if k.money %}{{ k.value|fees_money:money_unit }}{% else %}{{ k.value }}{% endif %}{% if k.projected is not None %}<span class="kpi-projected" title="So far &divide; working days completed &times; working days in the financial year">Projected: {% if k.money %}{{ k.projected|fees_money:money_unit }}{% else %}{{ k.projected }}{% endif %}</span>{% endif %}{% else %}<span class="muted" aria-label="Not counted">&ndash;</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div></div>{% endif %}
+{% if kpi_layout.other %}<dl class="kpi-grid kpi-headline kpi-other">{% for k in kpi_layout.other %}<div class="kpi"><dt>{{ k.label }}</dt>{% include "fees/_kpi_value.html" %}</div>{% endfor %}</dl>{% endif %}
+{% endif %}
 </section>
 {% endif %}
 <div class="dash-panels">
 <section class="dash-panel" aria-labelledby="billed-heading">
   <div class="dash-panel-head"><h2 id="billed-heading">{{ panels.chart_label }} by month</h2><span class="muted">{{ panels.fy }}</span>{% if fees_settings.statistics_enabled %}<a class="dash-more" href="{% url 'fees_statistics' %}">Statistics</a>{% endif %}</div>
   {# Owner round 2026-11: Billed, Received, Received + TDS or Appearances, each with its projected part. #}
-  <form method="get" class="dash-chart-pick" aria-label="Choose the month chart"><label>Chart <select name="chart" onchange="this.form.submit()">{% for id, label in panels.charts %}<option value="{{ id }}"{% if id == panels.chart %} selected{% endif %}>{{ label }} by month</option>{% endfor %}</select></label> <noscript><button type="submit" class="small secondary">Show</button></noscript></form>
+  <form method="get" class="dash-chart-pick" aria-label="Choose the month chart"><label>Chart <select name="chart" data-autosubmit>{% for id, label in panels.charts %}<option value="{{ id }}"{% if id == panels.chart %} selected{% endif %}>{{ label }} by month</option>{% endfor %}</select></label> <noscript><button type="submit" class="small secondary">Show</button></noscript></form>
   <figure class="bar-chart" aria-label="{{ panels.chart_label }} in each month of {{ panels.fy }}">
     <ol class="bars">{% for m in panels.months %}<li class="bar{% if m.is_current %} is-current{% endif %}{% if m.is_future %} is-future{% endif %}"{% if m.is_current %} aria-current="true"{% endif %}>{% if m.extra_height %}<span class="bar-extra" style="height:{{ m.extra_height }}%" title="Projected for {{ m.label }}: {% if panels.money %}{{ m.projected|fees_money:money_unit }}{% else %}{{ m.projected|floatformat:0 }}{% endif %}"></span>{% endif %}<span class="bar-fill" style="height:{{ m.height }}%"></span><span class="bar-label">{{ m.label }}</span><span class="bar-tip" aria-hidden="true"><b>{{ m.label }}</b> {% if panels.money %}{{ m.amount|fees_money:money_unit }}{% else %}{{ m.amount|floatformat:0 }}{% endif %}{% if m.extra %}<span>Projected {% if panels.money %}{{ m.projected|fees_money:money_unit }}{% else %}{{ m.projected|floatformat:0 }}{% endif %}</span>{% endif %}</span><span class="visually-hidden">: {% if panels.money %}{{ m.amount|fees_money:money_unit }}{% else %}{{ m.amount|floatformat:0 }}{% endif %}{% if m.extra %}; projected for the month {% if panels.money %}{{ m.projected|fees_money:money_unit }}{% else %}{{ m.projected|floatformat:0 }}{% endif %}{% endif %}</span></li>{% endfor %}</ol>
+    {% if chart_empty %}<figcaption class="bar-empty muted">Nothing yet in {{ panels.fy }}.</figcaption>{% endif %}
     {% if panels.projected is not None %}<figcaption class="bar-legend"><span><i class="key-actual" aria-hidden="true"></i>{{ panels.chart_label }}</span><span><i class="key-projected" aria-hidden="true"></i>Projected</span><span class="bar-projected">Projected for {{ panels.fy }}: <strong>{% if panels.money %}{{ panels.projected|fees_money:money_unit }}{% else %}{{ panels.projected|floatformat:0 }}{% endif %}</strong></span></figcaption>{% endif %}
   </figure>
 </section>
@@ -40,7 +51,7 @@
 {% if kpis_enabled %}<section class="dash-working-days" id="working-days" aria-labelledby="working-days-heading">
 <h2 id="working-days-heading">Working days</h2>
 <p class="page-actions"><a class="button secondary" href="{% url 'fees_working_days' %}">Working Days</a></p>
-{% if can_edit %}<form method="post" action="{% url 'fees_working_days_today' %}" class="inline">{% csrf_token %}<input type="hidden" name="today_elapsed" value="0"><label class="check"><input type="checkbox" name="today_elapsed" value="1"{% if today_counts %} checked{% endif %} onchange="this.form.submit()"> Count today as elapsed</label> <noscript><button type="submit">Save</button></noscript></form>
+{% if can_edit %}<form method="post" action="{% url 'fees_working_days_today' %}" class="inline">{% csrf_token %}<input type="hidden" name="today_elapsed" value="0"><label class="check"><input type="checkbox" name="today_elapsed" value="1"{% if today_counts %} checked{% endif %} data-autosubmit> Count today as elapsed</label> <noscript><button type="submit">Save</button></noscript></form>
 {% else %}<p>Today {% if today_counts %}counts{% else %}does not count{% endif %} as elapsed.</p>{% endif %}
 <p class="setting-help">For months whose working days are ticked on the Working Days calendar: whether today is one of the days gone by. Months with a typed number are worked out as before.</p>
 </section>{% endif %}

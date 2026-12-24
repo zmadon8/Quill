@@ -244,7 +244,7 @@ class MemoScreenTests(UiPageBase):
             self.assertLess(bar.index('name="firm"'), bar.index('name="group"'))
             self.assertLess(bar.index('name="group"'), bar.index('name="matter"'))
             self.assertEqual(bar.count(' class="capped"'), 3, name)
-            self.assertEqual(bar.count("this.form.submit()"), 5 if name == "fees_memos" else 4, name)   # each applies at once
+            self.assertEqual(len(re.findall(r"data-autosubmit(?!-)", bar)), 5 if name == "fees_memos" else 4, name)   # each applies at once
 
     def test_outstanding_all_memos_filters_apply_at_once_with_capped_lists(self):
         text = self.html(self.page("fees_outstanding_detail"))
@@ -252,9 +252,9 @@ class MemoScreenTests(UiPageBase):
         bar = text[start:text.index("</form>", start)]
         self.assertEqual(bar.count('<button type="submit">Filter</button>'), bar.count('<noscript><button type="submit">Filter</button></noscript>'))
         for name in ("firm", "group", "client"):
-            self.assertRegex(bar, r'<select name="%s" class="capped" onchange="' % name)
+            self.assertRegex(bar, r'<select name="%s" class="capped" data-autosubmit' % name)
         for name in ("view", "sort"):
-            self.assertIn('<select name="%s" onchange="this.form.submit()"' % name, bar)
+            self.assertIn('<select name="%s" data-autosubmit' % name, bar)
 
     def test_editor_ticks_memos_to_pay_instead_of_a_payment_button(self):
         editor = self.html(self.page("fees_memos", user=self.editor))
@@ -525,7 +525,7 @@ class FirmScreenTests(UiPageBase):
         i = self.ids()
         text = self.assert_page(self.page("fees_matter_detail", {"matter_id": i["matter"]}), "matter")
         self.assertIn('data-fees-columns="matter-memos"', text)
-        self.assertIn('name="outstanding" value="1" form="matter-filter" onchange="this.form.submit()"> Outstanding Only</label>', text)   # a tick in the table toolbar (it belongs to the matter-filter form)
+        self.assertIn('name="outstanding" value="1" form="matter-filter" data-autosubmit> Outstanding Only</label>', text)   # a tick in the table toolbar (it belongs to the matter-filter form)
         self.assertNotIn('class="list-filter" aria-label="Show memos"', text)
         self.assertIn('<th scope="col" class="money">Apps</th>', text)
         self.assertIn('<th scope="col" class="money">Confs</th>', text)
@@ -1020,17 +1020,24 @@ class DashboardScreenTests(UiPageBase):
         self.assertIn('aria-label="Dashboard boxes"', text)
         self.assertIn('aria-labelledby="recent-heading"', text)
         self.assertIn("<dt>Total Outstanding</dt>", text)
-        self.assertIn("<dt>Appearances This Year</dt>", text)
+        # The default layout: four headline boxes, then the period figures in one table (views_dashboard._kpi_layout).
+        self.assertIn('<caption>Figures by period</caption>', text)
+        self.assertIn('<th scope="row">Appearances</th>', text)
         self.assertIn('<th scope="col" class="money">Memos</th>', text)
         self.assertIn("<caption>", text)
 
     def test_boxes_show_every_figure_when_the_saved_list_is_empty_or_unknown(self):
         self.settings_on(dashboard_kpis="")
         text = self.html(self.page("fees_dashboard"))
-        self.assertIn("<dt>Billed (Last 30 Days)</dt>", text)
+        periods = text[text.index("<caption>Figures by period</caption>"):]
+        periods = periods[:periods.index("</table>")]
+        for row in ("Billed", "Received", "Memos", "Appearances", "Conferences", "Drafts (documents)"):
+            self.assertIn('<th scope="row">%s</th>' % row, periods)
+        self.assertIn('<th scope="col" class="money">Last 30 days</th>', periods)
         self.assertIn("<dt>Memos Awaiting Payment</dt>", text)
+        self.assertIn("<dt>Written Off</dt>", text)  # not a period figure: a box after the table
         self.settings_on(dashboard_kpis="nonsense")
-        self.assertIn("<dt>Billed (Last 30 Days)</dt>", self.html(self.page("fees_dashboard")))
+        self.assertIn("<caption>Figures by period</caption>", self.html(self.page("fees_dashboard")))
 
     def test_boxes_follow_the_saved_selection_and_order(self):
         self.settings_on(dashboard_kpis="drafts_last30,billed_this_year")

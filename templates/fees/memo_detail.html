@@ -68,11 +68,4 @@
   </form>
 </details>{% endif %}
 {% endblock %}
-{% block page_js %}{% if pdf_on %}<script src="{% static 'js/fees/pdf-button.js' %}"></script>{% endif %}{% if request.GET.export == "word" and memo.memo_number or request.GET.export == "pdf" and memo.memo_number and pdf_on %}<script>
-  // "Word" or "PDF" on the memo form saves and lands here; start the download once. The link above is the fallback.
-  (function () {
-    var box = document.querySelector("[data-word-download]");
-    if (box && window.history && history.replaceState) { history.replaceState(null, "", window.location.pathname); }
-    if (box) { window.location.href = box.getAttribute("data-word-download"); }
-  })();
-</script>{% endif %}{% endblock %}
+{% block page_js %}{% if pdf_on %}<script src="{% static 'js/fees/pdf-button.js' %}"></script>{% endif %}{% if request.GET.export == "word" and memo.memo_number or request.GET.export == "pdf" and memo.memo_number and pdf_on %}<script src="{% static 'js/fees/auto-download.js' %}"></script>{% endif %}{% endblock %}

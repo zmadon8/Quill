@@ -48,13 +48,13 @@ def clear_profile(profile, user):
     try:
         backup = services.create_backup("pre_clear", user)
     except Exception as exc:
-        raise ClearRefused(f"The safety backup could not be made, so nothing was deleted. ({exc})")
+        raise ClearRefused(f"The safety backup could not be made, so nothing was deleted. ({exc})") from exc
     try:
         with transaction.atomic():
             try:
                 Profile.objects.select_for_update(nowait=True).get(pk=profile.pk)
-            except DatabaseError:
-                raise ClearRefused("An import into this profile is running. Wait for it to finish. Nothing was deleted.")
+            except DatabaseError as exc:
+                raise ClearRefused("An import into this profile is running. Wait for it to finish. Nothing was deleted.") from exc
             if _fingerprint(profile) != before:
                 raise ClearRefused(
                     "The profile changed while the backup was being taken; nothing was deleted. Please try again."
@@ -68,7 +68,7 @@ def clear_profile(profile, user):
     except ClearRefused:
         raise
     except Exception as exc:
-        raise ClearRefused(f"Clearing failed and nothing was deleted. ({exc})")
+        raise ClearRefused(f"Clearing failed and nothing was deleted. ({exc})") from exc
     counts = {label: number for label, number in counts.items() if number}
     PurgeLog.objects.create(
         ran_at=timezone.now(),

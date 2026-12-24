@@ -21,6 +21,7 @@ from django.db import connection, transaction
 from django.db.migrations.loader import MigrationLoader
 from django.utils import timezone
 
+from accounts import legacy_journal
 from fees.services.heavy import Busy, heavy_operation
 
 from . import policy, registry, storage as offsite_storage
@@ -333,8 +334,8 @@ def parse_backup(raw, max_bytes):
             decompressor = zlib.decompressobj(16 + zlib.MAX_WBITS)
             data = decompressor.decompress(raw, max_bytes + 1)
             complete = decompressor.eof
-        except zlib.error:
-            raise BackupError("This is not a backup file (the compressed file is damaged).")
+        except zlib.error as exc:
+            raise BackupError("This is not a backup file (the compressed file is damaged).") from exc
         if len(data) > max_bytes:
             raise BackupError("This file is too large to be a valid backup.")
         if not complete:
@@ -346,8 +347,8 @@ def parse_backup(raw, max_bytes):
             raise BackupError("This file is too large to be a valid backup.")
     try:
         document = json.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError, RecursionError):  # RecursionError: JSON nested absurdly deep
-        raise BackupError("This is not a backup file (the contents cannot be read).")
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:  # RecursionError: JSON nested absurdly deep
+        raise BackupError("This is not a backup file (the contents cannot be read).") from exc
     if not isinstance(document, dict) or document.get("format") != FORMAT_MARKER:
         raise BackupError("This is not a Judgment Diary backup file.")
     if document.get("format_version") != FORMAT_VERSION:
@@ -502,7 +503,7 @@ def restore_backup(document, user):
     try:
         create_backup("pre_restore", user)
     except Exception as exc:
-        raise BackupError(f"The safety backup could not be made, so nothing was changed. ({exc})")
+        raise BackupError(f"The safety backup could not be made, so nothing was changed. ({exc})") from exc
 
     started = timezone.now()
     try:
@@ -525,9 +526,10 @@ def restore_backup(document, user):
             for model, _objects in reversed(batches):
                 doomed = model._default_manager.all()
                 if model._meta.label == "accounts.User":
-                    # A user who owns a Journal is never deleted by a restore (the Journal's owner link is PROTECT, and a backup file
-                    # never holds journal data). The row is kept and, if the file has the same user, overwritten below.
-                    doomed = doomed.filter(journal_settings__isnull=True)
+                    # A user who owned rows in the removed Journal's leftover tables is never deleted by a restore (those
+                    # rows still point at the user, accounts/legacy_journal.py). The row is kept and, if the file has the
+                    # same user, overwritten below.
+                    doomed = doomed.exclude(pk__in=legacy_journal.owner_ids())
                 doomed.delete()
             for _model, objects in batches:
                 for obj in objects:
@@ -539,7 +541,7 @@ def restore_backup(document, user):
                         cursor.execute(statement)
     except Exception as exc:
         _log_failure("restore", started, exc, user)
-        raise BackupError(f"The restore failed and nothing was changed. ({exc})")
+        raise BackupError(f"The restore failed and nothing was changed. ({exc})") from exc
 
     counts = {m._meta.label: len(objs) for m, objs in batches}
     from diary import searchcache

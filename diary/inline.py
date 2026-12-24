@@ -9,7 +9,6 @@ from django.template.loader import render_to_string
 
 from . import reading, undo_session
 from .services.core import Ctx, ancestors, get_record
-from .services.moves import NICE
 from .templatetags.diary_tags import dotted
 
 #: Choice value -> button text, per kind of row. A choice is "<mode>:<what>": "inside" puts the new entry first inside
@@ -123,7 +122,3 @@ def labels_payload(request, kind, pk):
         return {"reload": True}
     blocks = reading.build_reading(subject, request.user)["blocks"]
     return {"labels": {b["anchor"]: dotted(b["label"]) for b in _walk(blocks)}}
-
-
-def kind_word(kind):
-    return NICE.get(kind, "record")

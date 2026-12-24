@@ -1,6 +1,0 @@
-{% extends "journal/base_journal.html" %}
-{% block journal_main %}<div class="j-lock"><div class="j-card" style="text-align:left"><h1 style="font-size:1.4rem">New entry for a date</h1>
-<p class="muted" style="margin:6px 0 12px">Pick a day. A day with no entry opens a blank one. Nothing is saved until you type.</p>
-<form method="get" action="{% url 'journal_new_start' %}" style="display:flex;flex-direction:column;gap:12px"><label>Date<input type="date" name="date" value="{{ today|date:'Y-m-d' }}" required autofocus data-j-pick style="width:100%"></label>
-<div style="display:flex;gap:8px;justify-content:flex-end"><a class="btn q" href="{% url 'journal_today' %}">Cancel</a><button type="submit" class="primary">Open</button></div></form>
-<p class="muted" style="margin:12px 0 0;font-size:12px">Shortcut: <span class="j-kbd">Cmd+N</span>. If the day already has an entry, this starts another one for the same day.</p></div></div>{% endblock %}

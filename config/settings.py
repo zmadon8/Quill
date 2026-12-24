@@ -64,7 +64,6 @@ INSTALLED_APPS = [
     "diary",
     "fees",
     "investments",
-    "journal",
     "mailer",
 ]
 
@@ -183,10 +182,6 @@ INVESTMENTS_ENABLED = (
     (os.environ["INVESTMENTS_ENABLED"] == "1") if "INVESTMENTS_ENABLED" in os.environ else _FEES_DEFAULT_ON
 )
 
-# Journal (private daily journal, docs/DESIGN.md D264). Same dark-launch rules as FEES_ENABLED: unset means on in developer mode and tests,
-# off in production until JOURNAL_ENABLED=1. While off every /journal/ URL is a 404 and Home shows no Journal card.
-# Each user also needs the Admin's "Can use the Journal" tick (accounts.User.journal_enabled). Journal text is plain text in the database.
-JOURNAL_ENABLED = (os.environ["JOURNAL_ENABLED"] == "1") if "JOURNAL_ENABLED" in os.environ else _FEES_DEFAULT_ON
 
 # The optional Investments local helper (plan 28): "1" switches on its two endpoints; anything else, or unset, keeps them a 404.
 PRICE_HELPER_ENABLED = os.environ.get("PRICE_HELPER_ENABLED") == "1"
@@ -259,10 +254,11 @@ if _flag("GZIP_RESPONSES", default=True):
 # Search keeps the records it matched in each web worker's memory for this many seconds, and builds them again at once when any
 # record of the profile changes (diary/searchcache.py). 0 switches it off; the tests leave it off except where they test it.
 SEARCH_CACHE_SECONDS = _int("SEARCH_CACHE_SECONDS", 0 if "test" in sys.argv[1:2] or os.environ.get("DJANGO_TESTING") == "1" else 600)
-# Content-Security-Policy in report-only mode (config/csp.py): browsers report what a policy would block, nothing is blocked.
-# CSP_REPORT_ONLY=0 switches it off.
+# Content-Security-Policy (config/csp.py): enforced, scripts from this site's own files only. CSP_ENFORCE=0 sends it as
+# report-only (nothing blocked); CSP_REPORT_ONLY=0 switches the header off.
+CSP_ENFORCE = _flag("CSP_ENFORCE", default=True)
 if _flag("CSP_REPORT_ONLY", default=True):
-    MIDDLEWARE.insert(1, "config.csp.CspReportOnlyMiddleware")
+    MIDDLEWARE.insert(1, "config.csp.CspMiddleware")
 # QUILL_PERF_LOG=1 logs the time and number of database queries of every Investments request (and adds a Server-Timing header). Off by default.
 PERF_LOG = _flag("QUILL_PERF_LOG", default=False)
 # How many proxies add their own entry to the end of X-Forwarded-For (Render: 1). The visitor's address is counted from the end,
@@ -279,8 +275,10 @@ if not DEBUG:
     SECURE_REDIRECT_EXEMPT = [r"^healthz/?$"]
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    # Short for now; raise it (SECURE_HSTS_SECONDS=31536000 is one year) once HTTPS is confirmed stable. No code change is needed.
-    SECURE_HSTS_SECONDS = _int("SECURE_HSTS_SECONDS", 3600)
+    # One year: browsers that have visited go straight to HTTPS for a year. Only sub-domains you control should be added to
+    # this with SECURE_HSTS_INCLUDE_SUBDOMAINS (off). Before moving the site to an address without HTTPS, lower this through
+    # SECURE_HSTS_SECONDS (for example 0) at least a year ahead, or the browsers that remember it will refuse the address.
+    SECURE_HSTS_SECONDS = _int("SECURE_HSTS_SECONDS", 31536000)
     X_FRAME_OPTIONS = "DENY"
 
 LOGGING = {

@@ -67,19 +67,6 @@ def _input(ctx, part, include_review, **kw):
                          include_review=include_review, created=ctx["created"], **kw)
 
 
-def file_name_preview(profile, user, now=None):
-    """Example file names for the Export page and the settings preview: {kind: name}."""
-    ctx = _context(profile, user, now)
-    name = ctx["file_export_name"]
-    date = ctx["date_text"]
-    return {
-        FULL: naming.build_name(name, ["Full"], date, "docx"),
-        BY_SUBJECT: naming.build_name(name, ["Full - by Subject"], date, "zip"),
-        "example_subject": naming.build_name(name, ["Arbitration"], date, "docx"),
-        "example_view": naming.build_name(name, ["Arbitration", "Fraud"], date, "docx"),
-    }
-
-
 def view_file_name(profile, user, path, now=None):
     """The file name of a Current View of ``path`` (Subject, Topic, Sub-topic names), for the Export page."""
     ctx = _context(profile, user, now)

@@ -10,7 +10,7 @@
 <td>{{ t.waiting_days }} day{{ t.waiting_days|pluralize }}{% if t.overdue %} <span class="tag ox">Over {{ reminder_days }} days</span>{% endif %}</td><td>{{ t.broker.name }}</td>
 <td class="r">{% if t.suggest %}{{ t.suggest.units|units }} @ {{ t.suggest.nav|price }}{% else %}<span class="na">&ndash;</span>{% endif %}</td>
 <td class="act">{% if can_edit %}{% if t.status == "tentative" %}<a class="btn q sm" href="{% if t.amount is not None %}{% url 'investments_txn_complete' t.pk %}{% else %}{% url 'investments_txn_edit' t.pk %}{% endif %}">Finalise</a><a href="{% url 'investments_txn_edit' t.pk %}">Edit</a>
-<form method="post" action="{% url 'investments_txn_cancel' t.pk %}" style="display:inline" onsubmit="return confirm('Cancel this entry? It can be brought back from History.')">{% csrf_token %}<button class="linklike">Cancel</button></form>
+<form method="post" action="{% url 'investments_txn_cancel' t.pk %}" style="display:inline" data-confirm="Cancel this entry? It can be brought back from History.">{% csrf_token %}<button class="linklike">Cancel</button></form>
 {% else %}<form method="post" action="{% url 'investments_txn_confirm' t.pk %}" style="display:inline">{% csrf_token %}<button class="btn q sm">Confirm</button></form><a href="{% url 'investments_txn_edit' t.pk %}">Edit</a>{% endif %}{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
 {% else %}<p class="lead na">Nothing to complete. Tentative entries and pending SIP entries appear here.</p>{% endif %}

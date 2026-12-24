@@ -35,7 +35,7 @@ class Command(BaseCommand):
             except Exception as exc:
                 raise CommandError(
                     f"Safety backup before the database update FAILED, so the update was NOT run: {exc}"
-                )
+                ) from exc
             self.stdout.write(f"Safety backup taken: {backup.filename}")
         else:
             self.stdout.write("No safety backup needed (no data yet, or nothing to update).")

@@ -13,7 +13,7 @@ body.ledger .pivot-chart svg { display: block; max-width: none; font: inherit; }
 body.ledger .pivot-chart figcaption { color: var(--muted); font-size: .857rem; }
 body.ledger .chart-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; margin: 8px 0 0; font-size: .857rem; }
 body.ledger .chart-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border-radius: 1px; }
-body.ledger .stat-table thead th.future-col { color: var(--faint); }
+body.ledger .stat-table thead th.future-col { color: var(--muted); }
 body.ledger .stat-table :is(td, th).current-col, body.ledger .stat-table :is(td, th).total-col { background: var(--paper-2); }
 body.ledger .stat-table td.total-col { font-weight: 600; }
 body.ledger .stat-table thead th:first-child { position: sticky; left: 0; z-index: 3; }
@@ -44,7 +44,7 @@ body.ledger .projection-pick { margin: 0 0 0 auto; }
 body.ledger .projection-figure { margin: .5rem 0 0; }
 body.ledger .projection-chart { display: block; width: 100%; height: auto; max-width: 860px; }
 body.ledger .projection-chart .pc-grid { stroke: var(--line, #e3e6ea); }
-body.ledger .projection-chart .pc-axis { font-size: 11px; fill: var(--muted); }
+body.ledger .projection-chart .pc-axis { font-size: 12px; fill: var(--muted); }
 body.ledger .projection-chart .pc-note { font-size: 12px; font-weight: 600; }
 body.ledger .projection-chart .pc-value { font-size: 12px; fill: var(--ink); }
 body.ledger .projection-chart .pc-actual-text { fill: var(--accent); }
@@ -58,7 +58,7 @@ body.ledger .projection-chart .pc-past-bar { fill: var(--accent-soft); }
 body.ledger .projection-chart .pc-actual-bar { fill: var(--accent); }
 body.ledger .projection-chart .pc-projected-bar { fill: url(#pc-hatch); stroke: var(--accent); stroke-dasharray: 4 3; }
 body.ledger .projection-chart .pc-hatch-line { stroke: var(--accent); stroke-width: 2; opacity: .45; }
-body.ledger .pc-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); margin: .25rem 0; }
+body.ledger .pc-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin: .25rem 0; }
 body.ledger .pc-legend i { display: inline-block; width: 24px; margin-right: 6px; vertical-align: middle; }
 body.ledger .pc-legend .key-line { border-top: 3px solid var(--accent); }
 body.ledger .pc-legend .key-dash { border-top: 3px dashed var(--accent); }

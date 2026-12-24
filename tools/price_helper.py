@@ -90,7 +90,8 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--dry-run", action="store_true", help="Fetch but do not send.")
     args = parser.parse_args()
-    cfg = json.load(open(args.config))
+    with open(args.config) as handle:
+        cfg = json.load(handle)
     site, token = cfg["site"].rstrip("/"), cfg["token"]
     sources = set(cfg.get("sources") or ["yahoo", "amfi", "mfapi"])
     auth = {"Authorization": f"Bearer {token}"}

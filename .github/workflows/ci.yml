@@ -58,4 +58,4 @@ jobs:
         run: python manage.py investments_memory_bench
       - name: Lint
         if: always()
-        run: ruff check --select F,E9 .
+        run: ruff check .  # rules in pyproject.toml

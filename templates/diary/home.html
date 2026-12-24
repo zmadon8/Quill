@@ -3,10 +3,11 @@
 {# Home searches every program (owner round 2026-11): the magnifier, Alt+F and Ctrl+F (Cmd+F) open this bar, which goes to Search everything. #}
 {% block search_tool %}{% include "_search_button.html" with popup=True %}{% endblock %}
 {% block search_panel %}<div class="search-pop" id="search-pop" data-ctrl-f hidden><form class="search-pop-form" role="search" method="get" action="{% url 'suite_search' %}"><label class="visually-hidden" for="search-pop-q">Search all programs</label><input type="search" id="search-pop-q" name="q" placeholder="Search all programs: judgments, memos, firms, investments&hellip;" autocomplete="off" data-search-popup-input><button type="submit" class="primary">Search</button></form></div>{% endblock %}
+{% block banner_action %}{% if home.backup_action %}<form method="post" action="{% url 'backup_now' %}" class="banner-action">{% csrf_token %}<button type="submit" class="small">Back up now</button></form>{% endif %}{% endblock %}
 {% block content %}
 <div class="launcher home-dash">
   <h1{% if home_header_words %} class="visually-hidden"{% endif %}>Programs</h1>
-  <div class="home-welcome"><div class="home-welcome-row"><p class="home-greeting">{{ greeting }}, {{ user.get_full_name|default:user.username }}</p><form method="post" action="{% url 'home_figures' %}" class="home-figures-switch">{% csrf_token %}<input type="hidden" name="show" value="{% if user.home_show_figures %}0{% else %}1{% endif %}"><label class="search-check"><input type="checkbox"{% if user.home_show_figures %} checked{% endif %} onchange="this.form.submit()"> Show figures</label><noscript><button type="submit" class="small">{% if user.home_show_figures %}Hide{% else %}Show{% endif %}</button></noscript></form></div><p class="muted">{{ today|date:"l, j F Y" }}</p></div>
+  <div class="home-welcome"><div class="home-welcome-row"><p class="home-greeting">{{ greeting }}, {{ user.get_full_name|default:user.username }}</p><form method="post" action="{% url 'home_figures' %}" class="home-figures-switch">{% csrf_token %}<input type="hidden" name="show" value="{% if user.home_show_figures %}0{% else %}1{% endif %}"><label class="search-check"><input type="checkbox"{% if user.home_show_figures %} checked{% endif %} data-autosubmit> Show figures</label><noscript><button type="submit" class="small">{% if user.home_show_figures %}Hide{% else %}Show{% endif %}</button></noscript></form></div><p class="muted">{{ today|date:"l, j F Y" }}</p></div>
   {# Owner round (2026-11): one card per program with a few live figures (accounts/home_cards.py). The program-link markup inside each card is unchanged. #}
   {# Show figures: the switch beside the greeting above (a plain form, so it works without a script). #}
   <div class="program-cards">
@@ -56,20 +57,12 @@
     {% include "diary/_home_card_body.html" with card=home.cards.investments %}
   </section>
   {% endif %}
-  {% if journal_card %}
-  {# Journal: its name and Locked / Open only. No figures, counts or entry text ever appear on Home (journal/home.py). #}
-  <section class="program-card" aria-label="{{ journal_card.name }}">
-    <span class="program-icon icon-journal" aria-hidden="true"></span>
-    <a class="program-link" href="{{ journal_card.url }}">{{ journal_card.name }}</a>
-    <dl class="program-stats"><div><dt>Status</dt><dd>{{ journal_card.state }}</dd></div></dl>
-  </section>
-  {% endif %}
   </div>
-  {% if not diary_profile and not fees_profile and not investments_profile and not journal_card and not home_diary_others and not fees_other_profiles and not investments_other_profiles %}
+  {% if not diary_profile and not fees_profile and not investments_profile and not home_diary_others and not fees_other_profiles and not investments_other_profiles %}
   <p class="muted">{% if show_admin_access %}No profiles are given to you yet. As an Admin you can open any profile from <a href="{% url 'admin_profile_access' %}">Admin Profile Access</a>.{% else %}No programs are available to you yet.{% endif %}</p>
   {% endif %}
   {% include "diary/_home_details.html" with details=home.details %}
-  {% if home.recent or home.quick_actions or home.backup_action %}
+  {% if home.recent or home.quick_actions %}
   <div class="home-split">
     <section class="home-panel" aria-labelledby="recent-activity">
       <h2 id="recent-activity">Recent activity</h2>
@@ -77,30 +70,33 @@
         <li><span class="activity-tag tag-{{ r.program }}" aria-hidden="true">{{ r.tag }}</span><span class="activity-what"><a href="{{ r.url }}">{{ r.what }}</a><span class="muted">{{ r.program_name }}{% if r.detail %} &middot; {{ r.detail }}{% endif %}</span></span><time class="activity-when muted" datetime="{{ r.when|date:'c' }}">{% with ago=r.when|timesince %}{% if ago == "0 minutes" or ago == "0 minutes" %}just now{% else %}{{ ago }} ago{% endif %}{% endwith %}</time></li>
       {% endfor %}</ul>{% else %}<p class="muted">Nothing yet.</p>{% endif %}
     </section>
+    {% if home.quick_actions %}
     <section class="home-panel" aria-labelledby="quick-actions">
       <h2 id="quick-actions">Quick actions</h2>
       <div class="quick-actions">
-        {% for a in home.quick_actions %}<a class="button quick-action qa-{{ a.icon }}" href="{{ a.url }}">{{ a.label }}</a>{% endfor %}
-        {% if home.backup_action %}<form method="post" action="{% url 'backup_now' %}" class="quick-action-form">{% csrf_token %}<button type="submit" class="secondary quick-action qa-download">Backup now</button></form>{% endif %}
+        {% for a in home.quick_actions %}<a class="button quick-action qa-{{ a.icon }}{% if a.primary %} primary{% endif %}" href="{{ a.url }}">{{ a.label }}</a>{% endfor %}
       </div>
     </section>
+    {% endif %}
   </div>
   {% endif %}
-  {% if show_active %}
-  <section class="active-now" aria-label="Active Now">
-    <h2>Active Now</h2>
-    <ul>{% for row in active_now %}
-      <li><strong>{{ row.name }}</strong>{% if row.where %} &middot; {{ row.where }}{% endif %}</li>
-    {% endfor %}</ul>
-    {% if earlier_today %}
-    <h2>Earlier Today</h2>
-    <ul>{% for row in earlier_today %}
-      <li><strong>{{ row.name }}</strong>{% if row.where %} &middot; {{ row.where }}{% endif %}</li>
-    {% endfor %}</ul>
+  {# The quiet footer: who is active, and the Admin and Help links. #}
+  <footer class="home-foot">
+    {% if show_active %}
+    <section class="active-now" aria-labelledby="active-now">
+      <h2 id="active-now">Active Now</h2>
+      <ul>{% for row in active_now %}
+        <li><strong>{{ row.name }}</strong>{% if row.where %} &middot; {{ row.where }}{% endif %}</li>
+      {% empty %}<li class="muted">Nobody else right now.</li>{% endfor %}</ul>
+      {% if earlier_today %}
+      <h2>Earlier Today</h2>
+      <ul>{% for row in earlier_today %}
+        <li><strong>{{ row.name }}</strong>{% if row.where %} &middot; {{ row.where }}{% endif %}</li>
+      {% endfor %}</ul>
+      {% endif %}
+    </section>
     {% endif %}
-  </section>
-  {% endif %}
-  {% if show_admin_access %}<p class="help-link"><a href="{% url 'admin_profile_access' %}">Admin Profile Access: open any profile</a></p>{% endif %}
-  <p class="help-link"><a href="{% url 'help' %}">Help: how to use this site</a></p>
+    <p class="home-foot-links">{% if show_admin_access %}<a href="{% url 'admin_profile_access' %}">Admin Profile Access: open any profile</a>{% endif %}<a href="{% url 'help' %}">Help: how to use this site</a></p>
+  </footer>
 </div>
 {% endblock %}

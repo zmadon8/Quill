@@ -34,7 +34,7 @@ class Command(BaseCommand):
         try:
             result = service.roundtrip(profile, path.read_bytes())
         except DocxError as exc:
-            raise CommandError(str(exc))
+            raise CommandError(str(exc)) from exc
         if options["output"]:
             Path(options["output"]).write_text(result.text, encoding="utf-8")
             self.stdout.write(f"Report written to {options['output']}")

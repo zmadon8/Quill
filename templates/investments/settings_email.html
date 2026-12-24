@@ -26,7 +26,7 @@
 <div class="fld"><label for="body_template">Body</label><textarea id="body_template" name="body_template" rows="24" cols="100" spellcheck="true"{% if not can_edit %} readonly{% endif %}>{{ wording.body }}</textarea></div>
 {% if can_edit %}<div class="acts-row"><button class="btn p" name="action" value="wording_save">Save Wording</button>
 <label>Preview the <select name="preview_cadence">{% for c in cadences %}<option value="{{ c.key }}"{% if wording.cadence == c.key %} selected{% endif %}>{{ c.label|lower }}</option>{% endfor %}</select> email</label> <button class="btn q" name="action" value="wording_preview">Preview</button>
-<button class="btn q" name="action" value="wording_reset" formnovalidate onclick="return confirm('Go back to the standard wording? Your changes are lost.')">Standard Wording</button></div>{% endif %}
+<button class="btn q" name="action" value="wording_reset" formnovalidate data-confirm="Go back to the standard wording? Your changes are lost.">Standard Wording</button></div>{% endif %}
 </form>
 {% if wording.preview %}<h3 class="small-caps">Preview</h3>
 <p><strong>Subject:</strong> {{ wording.preview.subject }}</p>

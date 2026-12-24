@@ -162,8 +162,8 @@ def _check_demerger(profile, instrument, target_instrument, cost_percent_to_targ
         raise InvestmentsError("NOT_HOLDABLE", "An index cannot be received. Choose a share or fund.")
     try:
         percent = Decimal(str(cost_percent_to_target))
-    except Exception:
-        raise InvestmentsError("BAD_NUMBER", "Enter the percentage of the cost that moves to the new company (for example 12.5, or 0 to keep all of it with the old shares).")
+    except Exception as exc:
+        raise InvestmentsError("BAD_NUMBER", "Enter the percentage of the cost that moves to the new company (for example 12.5, or 0 to keep all of it with the old shares).") from exc
     if not percent.is_finite() or percent < 0 or percent > 100:
         raise InvestmentsError("BAD_NUMBER", "The percentage of the cost that moves must be between 0 and 100.")
     return percent
@@ -664,7 +664,7 @@ def large_moves_without_action(profile, threshold=Decimal("0.35"), days=400):
     since = timezone.localdate() - timedelta(days=days)
     for inst in Instrument.objects.filter(pk__in=held_instrument_ids(profile)).exclude(kind="alternative"):
         rows = list(Price.objects.filter(instrument=inst, date__gte=since).order_by("date").values_list("date", "close"))
-        for (d0, c0), (d1, c1) in zip(rows, rows[1:]):
+        for (_d0, c0), (d1, c1) in zip(rows, rows[1:]):
             if c0 and (c0 - c1) / c0 > threshold:
                 if not CorporateAction.objects.filter(instrument=inst, ex_date__range=(d1 - timedelta(days=5), d1 + timedelta(days=5))).exists():
                     out.append((inst, d1, c0, c1))

@@ -539,7 +539,7 @@ def _validate_mapping(mapping, headers=None):
     if not mapping.get("firm_name") or not mapping.get("matter_name"):
         raise _fail("Firm name and Matter name columns must be mapped")
     if headers is not None:
-        for field, header in mapping.items():
+        for _field, header in mapping.items():
             if header and header not in headers:
                 raise _fail(f'The column "{header}" is not in the file.')
 

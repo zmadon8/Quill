@@ -226,10 +226,12 @@ class ErasingAndBackupTests(ExportCase):
         self.assertEqual(OfflineDownload.objects.count(), 1)
 
     def test_the_nightly_job_refreshes_after_the_email_step_and_cannot_change_the_result(self):
+        from backups.management.commands.nightly import STEPS
         text = (Path(__file__).resolve().parents[2] / "render.yaml").read_text()
-        line = next(row for row in text.splitlines() if row.strip().startswith("startCommand: sh -c"))
-        self.assertIn("python manage.py refresh_offline_copies ||", line)
-        self.assertTrue(line.rstrip().endswith("exit $rc'"))
-        self.assertLess(line.index("send_email_backups"), line.index("refresh_offline_copies"))
-        self.assertLess(line.index("refresh_offline_copies"), line.index("clearsessions"))
-        self.assertLess(line.index("rc=$?"), line.index("refresh_offline_copies"))
+        self.assertIn("startCommand: python manage.py nightly", text)
+        names = [step.name for step in STEPS]
+        refresh = STEPS[names.index("refresh_offline_copies")]
+        self.assertFalse(refresh.chain)  # never part of the backup chain, so it cannot change whether the purges run
+        self.assertLess(names.index("send_email_backups"), names.index("refresh_offline_copies"))
+        self.assertLess(names.index("refresh_offline_copies"), names.index("clearsessions"))
+        self.assertLess(names.index("prune_prices"), names.index("refresh_offline_copies"))

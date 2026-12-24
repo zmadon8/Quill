@@ -82,7 +82,7 @@ class AgeingCardTests(UiPageBase):
     def test_service_filters_to_each_range_and_matches_card(self):
         self.make_ages()
         rows = outstanding.list_outstanding_by_firm(self.profile, {})
-        for index, bucket in enumerate(outstanding.ageing_totals(rows)):
+        for _index, bucket in enumerate(outstanding.ageing_totals(rows)):
             groups = outstanding.list_outstanding(self.profile, {"age": bucket["key"]})
             count = sum(len(g["entries"]) for g in groups)
             self.assertEqual(count, bucket["memo_count"], bucket["key"])

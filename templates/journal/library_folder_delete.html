@@ -1,5 +1,0 @@
-{% extends "journal/base_journal.html" %}
-{% block journal_main %}<div class="j-lock"><div class="j-card" style="text-align:left"><h1 style="font-size:1.3rem">Delete the folder {{ folder.name }}?</h1>
-<p style="margin:8px 0 0">{% if item_count %}It holds {{ item_count }} item{{ item_count|pluralize }}{% if sub_count %} and {{ sub_count }} sub-folder{{ sub_count|pluralize }}{% endif %}.{% elif sub_count %}It holds {{ sub_count }} sub-folder{{ sub_count|pluralize }}, with no items.{% else %}It is empty.{% endif %}</p>
-{% if item_count %}<p class="muted" style="margin:8px 0 16px;font-size:.95rem">Every item in it, at any depth, goes to the Bin for {{ days }} days and can be restored from there. The folders are removed.</p>{% else %}<p class="muted" style="margin:8px 0 16px;font-size:.95rem">Nothing is lost.</p>{% endif %}
-<form method="post" style="display:flex;gap:8px;justify-content:flex-end">{% csrf_token %}<a class="btn q" href="{% url 'journal_library' %}?folder={{ folder.pk }}">Cancel</a><button type="submit" class="btn dng">Delete folder</button></form></div></div>{% endblock %}

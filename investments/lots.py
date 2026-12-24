@@ -263,9 +263,3 @@ def available_by_bucket(events, on=None):
     """``{bucket: units}`` held after all events (or up to ``on``)."""
     result = replay(events, as_of=on)
     return {bucket: sum((lot.units for lot in lots), ZERO) for bucket, lots in result.lots.items()}
-
-
-def average_cost(result):
-    """Average cost per unit of the units still held (None when nothing is held)."""
-    units = result.units()
-    return result.cost() / units if units else None
