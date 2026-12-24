@@ -22,15 +22,15 @@ from fees.exports.filenames import DEFAULT_PATTERN, PLACEHOLDERS, memo_export_fi
 from fees.models import BankAccount, Memo, PeriodAdjustment
 from fees.pages import DOCX_TYPE, PDF_TYPE, XLSX_TYPE, bytes_response, file_response, json_ok, render_page
 from fees.services import settings as settings_service
-from fees.services import fy_options, statistics, statistics_excel, word_template
+from fees.services import fy_options, memo_mail, statistics, statistics_excel, word_template
 from fees.services.financial_year import current_financial_year
 from fees.views_statistics import adjustment_rows, ensure_statistics_on, financial_year_param, is_page_post, page_post
 
 #: Largest Word template accepted (the template prepare step has its own, tighter limits).
 MAX_TEMPLATE_UPLOAD = 20 * 1024 * 1024
 
-#: The left-hand sections of the Settings page, in order (the numbers in the menu are 1 to 6).
-SETTINGS_SECTIONS = ("memos", "payments", "word", "years", "display", "data")
+#: The left-hand sections of the Settings page, in order (the numbers in the menu are 1 to 7).
+SETTINGS_SECTIONS = ("memos", "payments", "word", "email", "years", "display", "data")
 PAYMENT_AMOUNT_CHOICES = (("zero", "Blank"), ("full", "Full Amount Due"), ("netOfTds", "Amount Due Less TDS"))
 PAYMENT_MEMO_ORDER_CHOICES = (("newest", "Newest first"), ("oldest", "Oldest first"))
 MONEY_UNIT_CHOICES = (("full", "Full Figures"), ("truncated", "Short (Thousand, Lac, Crore)"))
@@ -89,6 +89,10 @@ def settings_context(profile, fy=None, tab="memos", user=None):
         "payment_memo_order_choices": PAYMENT_MEMO_ORDER_CHOICES,
         "money_unit_choices": MONEY_UNIT_CHOICES,
         "money_unit": config["money_unit"],
+        "email_methods": memo_mail.METHODS,
+        "email_recipient_modes": memo_mail.RECIPIENT_MODES,
+        "email_tags": memo_mail.TAGS,
+        "email_max_body": memo_mail.MAX_BODY,
         "tab": tab if tab in SETTINGS_SECTIONS else "memos",
     }
     if config["statistics_enabled"]:
@@ -122,6 +126,10 @@ def settings_page(request):
             context["errors"] = [err.message]
             return render_page(request, "fees/settings.html", context, status=err.status)
         messages.success(request, "Settings saved.")
+        unknown = memo_mail.unknown_tags(request.POST.get("email_subject"), request.POST.get("email_body"))
+        if unknown:
+            messages.warning(request, "The email text has " + ", ".join("{" + name + "}" for name in unknown) + ", which is not a tag. It will appear as typed. "
+                             "Tags: " + ", ".join("{" + name + "}" for name in memo_mail.TAGS) + ".")
         # A save from one section returns to that section; an older form that names none returns to the page.
         return redirect(f"{reverse('fees_settings')}?tab={tab}" if tab in SETTINGS_SECTIONS else "fees_settings")
     context = settings_context(profile, financial_year_param(request.GET, default=False), tab=tab, user=request.user)

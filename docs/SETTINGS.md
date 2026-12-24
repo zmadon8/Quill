@@ -23,7 +23,7 @@ page. The Fee Register Opening page and Items per page are personal only (no pro
 | Display | My Display, My Home Page, Names | My Display: justify text, commas while typing numbers, colour theme. My Home Page: Home card figures, Home page extras. Names: the names of the site, Home and the programs (Admin) | Everyone; Names Admin |
 | Start Screens | When I open the site, one section per program | Open after login (`landing_program`), Case Law Diary opening page and Subject, Fee Register Opening page, Investments start page | Everyone, a program's section only if the user can open it |
 | Case Law Diary | Reading, My Number Formats, Data | View whole subject, Hyperlinks on citations (this browser), My number formats and date in file names and Remove citation hyphen (Only you), Export file name, Word import, Offline link | A user with a Case Law Diary profile |
-| Fee Register | Memos, Payments, Word Documents, Years And Statistics, Display, Data | Every profile setting, plus My items per page (Only you, in Display) | A user with a Fee Register profile |
+| Fee Register | Memos, Payments, Word Documents, Email, Years And Statistics, Display, Data | Every profile setting, plus My items per page (Only you, in Display) | A user with a Fee Register profile |
 | Investments | General, Brokers, Display, Insights, Indices | Every profile setting, and in General the site-wide lookup switch (Admin) | A user with an Investments profile |
 
 The Investments **Catalogue** (the shared catalogue, Price history and Price sources) is a page of Investments itself, not a
@@ -200,6 +200,10 @@ are noted: Opening page and Items per page are personal only (section 4.2).
 | `hide_payment_when_paid` | Hide the payment box when a memo is paid | Payments | Per profile | Everyone in this profile |
 | `show_status_dots` | Show status markers | Payments | Per profile | Everyone in this profile |
 | `show_bank` | Show bank (off: no Bank filter or column on Feebook, no Bank account box on a payment, no Bank column in the Feebook export, no Bank accounts list; recorded banks are kept) | Payments | Per profile | Everyone in this profile |
+| `email_method` | Email buttons: **Email draft only** (default) opens a mail draft; **Email draft and PDF** first downloads the memo's PDF (to attach by hand), then opens the draft. A draft memo has no PDF, so it only opens the draft. Not in the Excel backup file (the site backup carries it) | Email | Per profile | Everyone in this profile |
+| `email_recipients` | Who the buttons are for: Partner and Contact (each one with an email address; default), or Contact only when the matter has both (a matter with only a Partner still gets the Partner's button). Not in the Excel backup file (the site backup carries it) | Email | Per profile | Everyone in this profile |
+| `email_subject` | Subject of the email, one line, at most 200 characters; tags `{nickname}`, `{matter}`, `{memo_number}`. Not in the Excel backup file (the site backup carries it) | Email | Per profile | Everyone in this profile |
+| `email_body` | Body of the email, plain text, at most 1200 characters (mail programs cut a longer link); same tags. Not in the Excel backup file (the site backup carries it) | Email | Per profile | Everyone in this profile |
 | `export_owner_name` | Owner name in file names | Word documents | Per profile | Everyone in this profile |
 | `memo_filename_pattern` | File name pattern of every Word memo | Word documents | Per profile | Everyone in this profile |
 | `initial_financial_year` | Statistics start year | Years and statistics | Per profile | Everyone in this profile |
@@ -213,6 +217,11 @@ are noted: Opening page and Items per page are personal only (section 4.2).
 | `money_suffix_thousands`, `money_suffix_lac`, `money_suffix_crore` | Not shown any more: each person chooses the letters on Settings > Display > My Display (see `short_thousands` in section 2.1). The columns stay only for the Excel backup file | None | Per profile, automatic | n/a |
 | `data_version` | Counter that invalidates the statistics cache | None; automatic | Per profile | n/a |
 | `profile`, `created_at`, `updated_at` | Owner and bookkeeping | None | Per profile | n/a |
+
+The addresses the Email buttons write to are not settings but data: a Partner's **nickname** and **email** (`Group.nickname`,
+`Group.email`, on the Partner's page under Edit Partner) and a matter's **Contact nickname** and **Contact email**
+(`Matter.contact_nickname`, `Matter.contact_email`, on the matter form). All four are optional and are carried by the site
+backup, not by the Excel backup file (that file keeps the desktop layout, so an Excel restore leaves them blank).
 
 Related per-profile items on the same page: Bank accounts (`BankAccount`, section Payments), the Word template and
 signature image (`WordTemplate`, section Word documents), Edit Statistics (`PeriodAdjustment`, Years and statistics), and the

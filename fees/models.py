@@ -61,6 +61,13 @@ def default_payment_modes():
     return list(DEFAULT_PAYMENT_MODES)
 
 
+#: Settings > Email: how the Email buttons on a memo work, who they offer, and the starting text.
+EMAIL_METHOD_DRAFT, EMAIL_METHOD_DRAFT_PDF = "draft", "draft_pdf"
+EMAIL_RECIPIENTS_BOTH, EMAIL_RECIPIENTS_CONTACT = "both", "contact"
+DEFAULT_EMAIL_SUBJECT = "Memo {memo_number}: {matter}"
+DEFAULT_EMAIL_BODY = "Dear {nickname},\n\nPlease find the memo for {matter} attached.\n\nRegards"
+
+
 class FeesSettings(models.Model):
     """One row per profile: all porting-brief section 9 keys plus the new web switches.
 
@@ -121,6 +128,14 @@ class FeesSettings(models.Model):
     hide_matter_short_name = models.BooleanField(default=False)
     # Owner round (2026-11): the Memos page (and Draft Memos) can open on All Years instead of the current / latest year (Settings > Years and statistics).
     memos_default_all_years = models.BooleanField(default=False)
+    # Owner round: the Email Partner / Email Contact buttons on a memo (Settings > Email). ``email_method``: "draft" opens
+    # the mail draft only, "draft_pdf" also downloads the memo's PDF to attach. ``email_recipients``: "both" gives a button for the
+    # partner and for the contact (whichever has an address), "contact" gives only the contact's when the matter has both.
+    # The subject and body may hold the tags {nickname}, {matter} and {memo_number} (fees.services.memo_mail).
+    email_method = models.CharField(max_length=10, default=EMAIL_METHOD_DRAFT)
+    email_recipients = models.CharField(max_length=10, default=EMAIL_RECIPIENTS_BOTH)
+    email_subject = models.CharField(max_length=200, blank=True, default=DEFAULT_EMAIL_SUBJECT)
+    email_body = models.TextField(blank=True, default=DEFAULT_EMAIL_BODY)
     # Owner round (2026-12): when off (Settings > Memos), the "Custom" tick and its number box are hidden on the memo
     # form (creating or editing a memo, and numbering a draft). Only the control is removed: existing memos are
     # untouched, and a memo already carrying a custom number keeps it (an update changes the number only when a new
@@ -235,6 +250,9 @@ class Group(models.Model):
     profile = profile_fk()
     firm = models.ForeignKey(Firm, on_delete=models.CASCADE, related_name="groups")
     name = models.CharField(max_length=200)
+    # Owner round: who the Email Partner button on a memo writes to (both optional; no address, no button).
+    nickname = models.CharField(max_length=60, blank=True, default="")
+    email = models.EmailField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -305,6 +323,9 @@ class Matter(models.Model):
     defendant_name = models.CharField(max_length=300, blank=True, default="")
     defendant_type = models.CharField(max_length=100, blank=True, default="")
     addressee_use_firm_name = models.BooleanField(default=False)
+    # Owner round: the matter's contact person, whom the Email Contact button on a memo writes to (both optional).
+    contact_nickname = models.CharField(max_length=60, blank=True, default="")
+    contact_email = models.EmailField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

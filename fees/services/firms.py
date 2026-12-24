@@ -56,7 +56,7 @@ from fees.models import (
     Matter,
     Memo,
 )
-from fees.services import history, history_changes
+from fees.services import history, history_changes, memo_mail
 from fees.services.memo_fees import compute_is_overdue
 from fees.services.memos import touch
 from fees.services.money import round2
@@ -255,12 +255,14 @@ def add_group(profile, firm_id, name):
     return group
 
 
-def update_group(profile, group_id, name):
-    """Renames a group with a duplicate check (original ``updatePartner``).
+def update_group(profile, group_id, name, nickname=None, email=None):
+    """Renames a group with a duplicate check (original ``updatePartner``) and sets the partner's nickname and email address.
 
     ``PARTNER_NOT_FOUND`` if the group is missing or not in this profile;
     ``INVALID_PARTNER_NAME`` / ``DUPLICATE_PARTNER_NAME`` on an invalid or
-    case-insensitively colliding name within the same firm. Returns the ``Group``.
+    case-insensitively colliding name within the same firm. ``nickname`` and ``email`` (for the Email Partner button on a memo) are left
+    as they are when ``None``; a blank clears them; an address that is not an email address is ``INVALID_PARTNER`` (422).
+    Returns the ``Group``.
     """
     group = Group.objects.filter(profile=profile, pk=group_id).first()
     if group is None:
@@ -276,13 +278,24 @@ def update_group(profile, group_id, name):
         raise FeesError(
             "DUPLICATE_PARTNER_NAME", f'Partner "{clean}" already exists in this firm'
         )
+    try:
+        new_nickname = group.nickname if nickname is None else memo_mail.clean_nickname(nickname)
+        new_email = group.email if email is None else memo_mail.clean_email(email, "The partner's email address")
+    except ValueError as err:
+        raise FeesError("INVALID_PARTNER", str(err), status=422) from err
 
     with transaction.atomic():
-        old_name = group.name
-        group.name = clean
-        group.save(update_fields=["name", "updated_at"])
-        history.record(profile, "update", "group", group.pk, f"Renamed partner {old_name} to {clean}",
-                       changes=[["Name", history_changes.format_value(old_name), history_changes.format_value(clean)]])
+        old_name, old_nickname, old_email = group.name, group.nickname, group.email
+        group.name, group.nickname, group.email = clean, new_nickname, new_email
+        group.save(update_fields=["name", "nickname", "email", "updated_at"])
+        changes = [
+            [label, history_changes.format_value(old), history_changes.format_value(new)]
+            for label, old, new in (("Name", old_name, clean), ("Nickname", old_nickname, new_nickname), ("Email", old_email, new_email))
+            if old != new
+        ]
+        if changes:
+            summary = f"Renamed partner {old_name} to {clean}" if old_name != clean else f"Changed partner {clean}"
+            history.record(profile, "update", "group", group.pk, summary, changes=changes)
         touch(profile)
     return group
 

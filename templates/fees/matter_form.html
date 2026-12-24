@@ -38,6 +38,9 @@
         {% if not fees_settings.hide_matter_name %}<label>Name <span class="muted" style="font-weight:400">(blank → Plaintiff v. Defendant)</span> <input type="text" name="name" value="{{ form.name }}" maxlength="150"></label>{% endif %}
         {% if not fees_settings.hide_matter_short_name %}<label style="margin-top:6px">Short name <input type="text" name="short_name" value="{{ form.short_name }}" maxlength="150"></label>{% endif %}
       </div>
+      <div class="field"><label>Contact nickname <input type="text" name="contact_nickname" value="{{ form.contact_nickname }}" maxlength="60" autocomplete="off"></label>
+        <span class="muted" style="font-size:11px">Who the Email Contact button on a memo writes to. Optional.</span></div>
+      <div class="field"><label>Contact email <input type="email" name="contact_email" value="{{ form.contact_email }}" maxlength="254" autocomplete="off"></label></div>
     </div>
   </div>
 

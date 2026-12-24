@@ -31,13 +31,14 @@ from django.db.models.functions import Lower
 
 from fees.errors import FeesError
 from fees.models import Firm, Group, Matter, Memo
-from fees.services import clients as clients_service, history, history_changes
+from fees.services import clients as clients_service, history, history_changes, memo_mail
 from fees.services.memos import MAX_MEMO_TEXT, touch
 
 __all__ = [
     "MAX_MATTER_NAME",
     "validate_name",
     "MEMO_DEFAULT_FIELDS",
+    "CONTACT_FIELDS",
     "NO_PARTNER",
     "create_matter",
     "update_matter",
@@ -66,6 +67,9 @@ MEMO_DEFAULT_FIELDS = (
     "notes",
     "short_name",
 )
+
+#: The matter's contact person (Email Contact on a memo). Saved with the matter form but never copied onto a memo.
+CONTACT_FIELDS = ("contact_nickname", "contact_email")
 
 
 def validate_name(raw):
@@ -147,6 +151,13 @@ def _collect_memo_defaults(values):
             out[field] = (value or "").strip()
         else:
             out[field] = value if value is not None else ""
+    try:
+        if "contact_nickname" in values:
+            out["contact_nickname"] = memo_mail.clean_nickname(values["contact_nickname"])
+        if "contact_email" in values:
+            out["contact_email"] = memo_mail.clean_email(values["contact_email"], "The contact's email address")
+    except ValueError as err:
+        raise FeesError("INVALID_MATTER", str(err)) from err
     return out
 
 

@@ -55,7 +55,7 @@ from config.comma_numbers import plain_number
 from fees.errors import FeesError
 from fees.exports.filenames import validate_pattern
 from fees.models import BankAccount, FeesSettings, Memo, Payment
-from fees.services import history, history_changes
+from fees.services import history, history_changes, memo_mail
 from fees.services.memos import touch
 
 __all__ = [
@@ -153,6 +153,10 @@ SETTINGS_KEYS = frozenset(
         "payment_modes",
         "custom_memo_number_enabled",
         "header_labels",
+        "email_method",
+        "email_recipients",
+        "email_subject",
+        "email_body",
     )
 )
 
@@ -373,6 +377,24 @@ def _validate_candidate(key, value):
         return bool(value)
     if key == "header_labels":
         return _header_labels(value)
+    if key == "email_method":
+        if value not in dict(memo_mail.METHODS):
+            raise _invalid("Invalid email method")
+        return value
+    if key == "email_recipients":
+        if value not in dict(memo_mail.RECIPIENT_MODES):
+            raise _invalid("Invalid choice of who to email")
+        return value
+    if key == "email_subject":
+        text = " ".join(str(value).split())   # a subject is one line
+        if len(text) > memo_mail.MAX_SUBJECT:
+            raise _invalid(f"The email subject must be at most {memo_mail.MAX_SUBJECT} characters")
+        return text
+    if key == "email_body":
+        text = str(value).replace("\r\n", "\n").strip()
+        if len(text) > memo_mail.MAX_BODY:
+            raise _invalid(f"The email body must be at most {memo_mail.MAX_BODY} characters (a longer text may be cut off by the mail program)")
+        return text
     if key == "list_default_filter":
         if value not in _LIST_FILTER_CHOICES:
             raise _invalid("Invalid default list filter")
@@ -471,6 +493,10 @@ _HISTORY_LABELS = {
     "default_bank_account_id": "Default bank account",
     "default_payment_mode": "Default mode of payment",
     "working_today_elapsed": "Today counts as elapsed (Working Days)",
+    "email_method": "Email button",
+    "email_recipients": "Who to email",
+    "email_subject": "Email subject",
+    "email_body": "Email body",
 }
 
 

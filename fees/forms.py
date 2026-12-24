@@ -418,6 +418,9 @@ def matter_data_from_post(post):
             defaults[name] = (post.get(name) or "") == "1"
         else:
             defaults[name] = clean_text(post, name, Matter)
+    for name in matter_service.CONTACT_FIELDS:
+        if name in post:   # a form without the Contact boxes keeps the stored contact
+            defaults[name] = clean_text(post, name, Matter)
     if _additional_details_off(post):
         for name in ("additional_details_left", "additional_details_right"):
             if name in defaults:
@@ -472,6 +475,10 @@ SETTINGS_TEXT = (
     "memo_default_address",
     "memo_default_bank_details",
     "memo_default_pan",
+    "email_method",
+    "email_recipients",
+    "email_subject",
+    "email_body",
 )
 #: Settings keys that are numbers (blank resets the field to its default).
 SETTINGS_NUMBERS = (

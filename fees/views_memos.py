@@ -12,7 +12,7 @@ from fees.pages import drafts_on, int_or_none, json_ok, memo_filters, page_numbe
 from fees.models import Group
 from fees.services import clients as clients_service
 from fees.services import firms as firms_service
-from fees.services import filter_options, fy_options, matters, memo_fees, memo_lists, memo_numbers, memos, payments, prefs
+from fees.services import filter_options, fy_options, history, matters, memo_fees, memo_lists, memo_mail, memo_numbers, memos, payments, prefs
 from fees.services.fees_in_words import fees_in_words
 from fees.services import settings as settings_service
 from fees.services import word_template
@@ -27,6 +27,9 @@ FORM_FIELDS = (
     + forms.MEMO_CUSTOM_FIELDS
     + ("new_firm_name", "new_matter_name", "new_matter_short_name", "new_group_id", "new_client_id", "new_client_new")
 )
+
+#: The Email Partner / Email Contact buttons of the memo form: "save, then open the email" -> which button the memo page then runs.
+MAIL_ACTIONS = {"save_mail_partner": "partner", "save_mail_contact": "contact"}
 
 #: The picker's value (``firm`` / ``matter`` in the link, ``firm_id`` / ``matter_id`` in the post) meaning "create it with this memo".
 NEW = "new"
@@ -108,6 +111,7 @@ def draft_list(request):
 def memo_detail(request, memo_id):
     profile, settings = scope.context(request)
     memo = memos.get_memo(profile, memo_id)
+    pdf = pdf_on(request)
     return render_page(
         request,
         "fees/memo_detail.html",
@@ -115,11 +119,30 @@ def memo_detail(request, memo_id):
             "memo": memo,
             "payments": payments.list_payments_for_memo(profile, memo_id),
             "money_unit": settings.money_unit,
-            "pdf_on": pdf_on(request),
+            "pdf_on": pdf,
+            **_mail_context(request, memo, settings, pdf),
             # Only the newest automatic number of a year can be given back by Delete.
             "can_reuse_number": not memo["is_draft"] and memo_numbers.is_latest_number(profile, memo["financial_year"], memo["seq"]),
         },
     )
+
+
+@fees_reader
+@handle_fees_errors(json=True)
+@require_POST
+def memo_mail_log(request, memo_id):
+    """History line for an Email Partner / Email Contact button that was used (``kind`` = partner or contact; ``pdf`` = 1 when the PDF
+    was downloaded with it). Any role may call it. It records that the email draft was opened; the site cannot know whether it was sent."""
+    profile, config = scope.context(request)
+    memo = memos.get_memo(profile, memo_id)   # another profile's memo is a 404
+    kind = request.POST.get("kind", "")
+    button = next((b for b in memo_mail.recipients(memo, config) if b["kind"] == kind), None)
+    if button is None:
+        raise FeesError("INVALID_MAIL", "This memo has no such email button.", status=422)
+    who = button["nickname"] or button["email"]
+    summary = f"Opened an email draft to the {kind} ({who}) for memo {memo['memo_number'] or '(draft)'}" + (", with the PDF downloaded" if request.POST.get("pdf") == "1" else "")
+    history.record(profile, "email", "memo", memo_id, summary)
+    return json_ok()
 
 
 def _matter_groups(profile, firm_id):
@@ -183,6 +206,7 @@ def _autofilled(profile, form, chosen):
 
 def _form_page(request, form, memo=None, based_on=None, errors=None, status=200):
     profile, _settings = scope.context(request)
+    pdf = pdf_on(request)
     picker = None
     if memo is None:
         # After a failed save the firm comes back in the POST (hidden firm_id), not the query.
@@ -203,7 +227,8 @@ def _form_page(request, form, memo=None, based_on=None, errors=None, status=200)
             "picker": picker,
             "party_types": settings_service.party_types(profile),
             "has_signature": word_template.has_signature(profile),
-            "pdf_on": pdf_on(request),
+            "pdf_on": pdf,
+            **(_mail_context(request, memo, _settings, pdf) if memo is not None else {}),
             "errors": errors or [],
         },
         status=status,
@@ -221,7 +246,9 @@ def _saved(request, memo):
     messages.success(request, "Draft saved." if memo.is_draft else f"Memo {memo.memo_number} saved.")
     response = redirect("fees_memo_detail", memo_id=memo.pk)
     action = request.POST.get("action")
-    if action == "save_export" and not memo.is_draft:
+    if action in MAIL_ACTIONS:
+        response["Location"] += "?mail=" + MAIL_ACTIONS[action]   # ... or the email: the memo page opens the draft (and the PDF)
+    elif action == "save_export" and not memo.is_draft:
         response["Location"] += "?export=word"  # the memo page starts the Word download
     elif action == "save_export_pdf" and not memo.is_draft:
         response["Location"] += "?export=pdf"   # ... or the PDF
@@ -235,6 +262,17 @@ def pdf_on(request):
     from fees.exports import pdf_graph
 
     return pdf_graph.available()
+
+
+def _mail_context(request, memo, config, pdf_available):
+    """``{"mail": ...}`` for a saved memo's page and form: its Email Partner / Email Contact buttons (Settings > Email).
+
+    ``mail["auto"]`` is the button to run on arrival: a memo form's "Email Partner" / "Email Contact" saves, then lands on the memo
+    page with ``?mail=partner`` (or ``contact``); it only counts when that memo has that button. ``pdf_available`` is ``pdf_on(request)``."""
+    mail = memo_mail.mail_buttons(memo, config, pdf_available=pdf_available)
+    wanted = request.GET.get("mail", "")
+    mail["auto"] = wanted if any(b["kind"] == wanted for b in mail["buttons"]) else ""
+    return {"mail": mail}
 
 
 def _new_matter(profile, post, data, firm_id):
@@ -372,8 +410,8 @@ def memo_edit(request, memo_id):
     try:
         data = forms.memo_data_from_post(request.POST)
         data["matter_id"] = detail["matter_id"]  # a memo never changes matter
-        if detail["is_draft"] and request.POST.get("action") == "draft":
-            data["date"] = None   # saved as a draft again: the date is removed
+        if detail["is_draft"] and (request.POST.get("action") == "draft" or request.POST.get("action") in MAIL_ACTIONS):
+            data["date"] = None   # saved as a draft again: the date is removed (an Email button on a draft saves it as a draft, never numbers it)
         if detail["is_draft"] and request.POST.get("action") in ("save", "save_export", "save_export_pdf"):
             # "Save memo" on a draft: check it as a finished memo first, then save and number it together.
             memos.validate_memo_input(data, is_draft=False)
