@@ -11,14 +11,14 @@ from fees.errors import FeesError
 from fees.pages import int_or_none, render_page
 from fees.services import clients, firms, matters, memo_lists, payments
 from fees.services import settings as settings_service
-from fees.services.matters import MEMO_DEFAULT_FIELDS
+from fees.services.matters import CONTACT_FIELDS, MEMO_DEFAULT_FIELDS
 
 
 def _form_values(matter=None):
-    values = {name: "" for name in MEMO_DEFAULT_FIELDS if name != "addressee_use_firm_name"}
+    values = {name: "" for name in MEMO_DEFAULT_FIELDS + CONTACT_FIELDS if name != "addressee_use_firm_name"}
     values.update(name="", firm_id="", group_id="", addressee_use_firm_name=False, client_id="", client_new="")
     if matter is not None:
-        for name in MEMO_DEFAULT_FIELDS:
+        for name in MEMO_DEFAULT_FIELDS + CONTACT_FIELDS:
             values[name] = getattr(matter, name)
         values.update(name=matter.name, firm_id=matter.firm_id, group_id=matter.group_id, client_id=matter.client_id or "")
         if matter.addressee_use_firm_name:

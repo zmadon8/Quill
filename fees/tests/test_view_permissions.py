@@ -10,6 +10,8 @@ The table says how each route is reached:
 * ``AW`` : POST for a suite Admin only.
 * ``U``  : GET and POST for any role: the user's own interface preferences (column widths), which are not fee
   data (``fees_prefs``).
+* ``P``  : POST for any role (GET is refused): the History line of an Email Partner / Contact button, which a Reader may press
+  (``fees_memo_mail_log``).
 
 ``test_the_table_lists_every_url_name`` fails when a route is added to ``fees.urls`` without a row here (and
 when a row names a route that no longer exists), so a new endpoint cannot ship untested.
@@ -31,7 +33,7 @@ from fees.tests import xlsx_support as xs
 User = get_user_model()
 PASSWORD = "x-Test-Pw-1"
 
-R, RW, E, W, U, A, AW = "R", "RW", "E", "W", "U", "A", "AW"
+R, RW, E, W, U, A, AW, P = "R", "RW", "E", "W", "U", "A", "AW", "P"
 
 # URL name -> (access, query string used for the GET request).
 ROUTES = {
@@ -68,6 +70,7 @@ ROUTES = {
     "fees_memo_move": (E, ""),
     "fees_memo_word": (R, ""),
     "fees_memo_pdf": (R, ""),
+    "fees_memo_mail_log": (P, ""),
     "fees_memo_statement": (R, ""),
     "fees_payment_new": (RW, ""),
     "fees_payment_payees": (E, "?matters=%(matter_id)d"),
@@ -207,7 +210,7 @@ class RouteTableTests(TestCase):
 
     def test_every_access_code_is_known(self):
         for name, (access, _query) in ROUTES.items():
-            self.assertIn(access, (R, RW, E, W, U, A, AW), name)
+            self.assertIn(access, (R, RW, E, W, U, A, AW, P), name)
 
     def test_every_id_param_is_known(self):
         known = {"memo_id", "firm_id", "group_id", "matter_id", "payment_id", "account_id", "view_id", "client_id", "line_id"}
@@ -246,7 +249,7 @@ class PermissionBase(TestCase):
     def request(self, name, ids):
         """GET for every route a GET can reach, POST for a POST-only route."""
         url = self.url(name, ids)
-        if ROUTES[name][0] in (W, AW):
+        if ROUTES[name][0] in (W, AW, P):
             return self.client.post(url, {})
         return self.client.get(url)
 
@@ -286,13 +289,13 @@ class RoleTests(PermissionBase):
         for name, (access, _query) in ROUTES.items():
             if access in (E, W, A, AW):
                 self.assertEqual(self.request(name, self.mine).status_code, 403, name)
-            if access not in (R, U):
+            if access not in (R, U, P):
                 self.assertEqual(self.client.post(self.url(name, self.mine), {}).status_code, 403, name)
 
-    def test_a_reader_may_use_the_user_preference_routes(self):
+    def test_a_reader_may_use_the_user_preference_and_email_log_routes(self):
         self.client.force_login(self.reader)
         for name, (access, _query) in ROUTES.items():
-            if access == U:
+            if access in (U, P):
                 response = self.client.post(self.url(name, self.mine), {})
                 self.assertNotEqual(response.status_code, 403, name)
                 self.assertNotEqual(response.status_code, 405, name)
@@ -300,7 +303,7 @@ class RoleTests(PermissionBase):
     def test_an_editor_gets_every_page_and_export(self):
         self.client.force_login(self.editor)
         for name, (access, _query) in ROUTES.items():
-            if access in (W, AW):
+            if access in (W, AW, P):
                 continue
             if access == A:
                 self.assertEqual(self.request(name, self.mine).status_code, 403, name)
@@ -313,7 +316,7 @@ class RoleTests(PermissionBase):
             "fees.services.clear_all._default_backup", return_value=None
         ):
             for name, (access, _query) in ROUTES.items():
-                if access in (RW, W, U) or name in E_POST:
+                if access in (RW, W, U, P) or name in E_POST:
                     response = self.client.post(self.url(name, self.mine), {})
                 else:
                     continue
@@ -356,7 +359,7 @@ class RoleTests(PermissionBase):
     def test_a_post_only_route_refuses_get_for_an_editor(self):
         self.client.force_login(self.editor)
         for name, (access, _query) in ROUTES.items():
-            if access == W:
+            if access in (W, P):
                 self.assertEqual(self.client.get(self.url(name, self.mine)).status_code, 405, name)
 
 

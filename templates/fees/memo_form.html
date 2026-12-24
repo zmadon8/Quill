@@ -198,6 +198,7 @@
     <button type="submit" name="action" value="save" class="primary">Save</button>
     <button type="submit" name="action" value="save_export" class="secondary" title="Save, then download the Word memo" aria-label="Save and export to Word">{% if request.user.word_button_long %}Save &amp; Download{% else %}Word{% endif %}</button>
     {% if pdf_on %}<button type="submit" name="action" value="save_export_pdf" class="secondary" title="Save, then download the memo as PDF" aria-label="Save and export to PDF">PDF</button>{% endif %}
+    {% for b in mail.buttons %}<button type="submit" name="action" value="save_mail_{{ b.kind }}" class="secondary" title="{% if memo.is_draft %}Save as a draft, then open an email draft to {{ b.nickname|default:b.email }}{% elif mail.with_pdf %}Save, then download the PDF and open an email draft to {{ b.nickname|default:b.email }}. Attach the PDF to the draft.{% else %}Save, then open an email draft to {{ b.nickname|default:b.email }}{% endif %}" aria-label="Save and {{ b.label }}">{{ b.label }}</button>{% endfor %}
   </p>{% endif %}
 </form>
 

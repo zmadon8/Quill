@@ -17,7 +17,7 @@ class SettingsScreenTests(UiPageBase):
             self.assertIn(">%s</h2>" % heading, text, heading)
         for heading in ("Default fees", "Memo text defaults", "Danger zone"):
             self.assertIn(">%s</h3>" % heading, text, heading)
-        for key in ("memos", "payments", "word", "years", "display", "data"):
+        for key in ("memos", "payments", "word", "email", "years", "display", "data"):
             self.assertIn('data-section="%s"' % key, text, key)
             self.assertIn('data-section-link="%s"' % key, text, key)
         self.assertIn("Memos</a>", text)
@@ -36,10 +36,10 @@ class SettingsScreenTests(UiPageBase):
 
     def test_each_section_is_its_own_form_with_its_own_save_and_warning(self):
         text = self.settings_text(self.editor)
-        # Five profile sections (Data has no settings form, only downloads) plus the personal Items per page form under Display.
-        self.assertEqual(text.count("data-section-form"), 6)
-        self.assertEqual(text.count("You have unsaved changes."), 6)
-        for key in ("memos", "payments", "word", "years", "display"):
+        # Six profile sections (Data has no settings form, only downloads) plus the personal Items per page form under Display.
+        self.assertEqual(text.count("data-section-form"), 7)
+        self.assertEqual(text.count("You have unsaved changes."), 7)
+        for key in ("memos", "payments", "word", "email", "years", "display"):
             self.assertIn('<input type="hidden" name="tab" value="%s">' % key, text, key)
         self.assertIn("js/settings-sections.js", text)
 

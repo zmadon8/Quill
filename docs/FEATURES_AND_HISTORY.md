@@ -42,6 +42,7 @@ The longer plans are in `docs/PLAN.md` (what is built when), `docs/DESIGN.md` (h
 - **Settings pages share the Fee Register's layout** (a card for each section, small-capitals sub-headings, a row for each setting with its who tag, a Save in each card).
 - **Fee Register memo form:** the Appearances, Conferences and Drafts / Misc tick boxes, and the Settings > Memos option "Fee lines on in a new memo", are removed (fees migration 0021).
 - **Help** is rewritten for the whole suite (Settings, Find a setting, the Fee Register, troubleshooting).
+- **Email Partner and Email Contact** (Fee Register memo page and memo form): a Partner has a nickname and email (Edit Partner), a matter has a Contact nickname and email (matter form). A button opens a mail draft in your own mail program (the site sends nothing); Settings > Fee Register > Email chooses draft only or draft and PDF (the PDF downloads for you to attach), Partner and Contact or Contact only, and the subject and body with the tags `{nickname}`, `{matter}` and `{memo_number}`. Each use is a line in History. See `docs/DESIGN.md` D267.
 
 ## How to edit
 

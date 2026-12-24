@@ -37,6 +37,7 @@ ACTION_LABELS = {
     "import": "Imported",
     "clear": "Cleared",
     "undo": "Undid",
+    "email": "Email for",
 }
 
 OBJECT_LABELS = {

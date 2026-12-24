@@ -11,6 +11,7 @@
   <a href="?tab=memos" data-section-link="memos"{% if tab == "memos" %} class="on" aria-current="page"{% endif %}>Memos</a>
   <a href="?tab=payments" data-section-link="payments"{% if tab == "payments" %} class="on" aria-current="page"{% endif %}>Payments</a>
   <a href="?tab=word" data-section-link="word"{% if tab == "word" %} class="on" aria-current="page"{% endif %}>Word Documents</a>
+  <a href="?tab=email" data-section-link="email"{% if tab == "email" %} class="on" aria-current="page"{% endif %}>Email</a>
   <a href="?tab=years" data-section-link="years"{% if tab == "years" %} class="on" aria-current="page"{% endif %}>Years And Statistics</a>
   <a href="?tab=display" data-section-link="display"{% if tab == "display" %} class="on" aria-current="page"{% endif %}>Display</a>
   <a href="?tab=data" data-section-link="data"{% if tab == "data" %} class="on" aria-current="page"{% endif %}>Data</a>
@@ -153,6 +154,27 @@
 {% endif %}
 <p class="setting-help">Your own PDF button can be switched off under <a href="?tab=display">Display</a> (Mine).</p>
 </section>
+</section>
+
+<section class="card settings-card settings-panel-body" data-section="email" id="settings-email">
+<h2>Email</h2>
+<p class="setting-help">The <b>Email Partner</b> and <b>Email Contact</b> buttons on a memo (View and Edit). A button opens a draft in your own mail program; this site sends nothing. A Partner's nickname and email are on the Partner's page (Edit Partner); a matter's Contact is on the matter form.</p>
+<form method="post" action="{% url 'fees_settings' %}" data-section-form>{% csrf_token %}<input type="hidden" name="tab" value="email">
+  <fieldset class="section-fields"{% if not can_edit %} disabled{% endif %}>
+    <h3 class="small-caps">What the button does</h3>
+    <div class="setting-row"><span class="setting-label" id="email-method-h">When I press the button</span>{% include "_who_tag.html" with who="profile" %}
+      <span role="radiogroup" aria-labelledby="email-method-h">{% for value, label in email_methods %}<label><input type="radio" name="email_method" value="{{ value }}"{% if config.email_method == value %} checked{% endif %}> {{ label }}</label> {% endfor %}</span>
+      <span class="setting-help"><b>Email draft only</b> opens the draft. <b>Email draft and PDF</b> first downloads the memo's PDF (the browser saves it, usually in Downloads), then opens the draft; attach the PDF yourself. A draft memo has no PDF, so it only opens the draft. The PDF needs Microsoft 365 PDF export (Word Documents) and your PDF button on (Display &gt; Mine); without it the draft still opens and says the PDF could not be made.</span></div>
+    <div class="setting-row"><span class="setting-label" id="email-recipients-h">Who the buttons are for</span>{% include "_who_tag.html" with who="profile" %}
+      <span role="radiogroup" aria-labelledby="email-recipients-h">{% for value, label in email_recipient_modes %}<label><input type="radio" name="email_recipients" value="{{ value }}"{% if config.email_recipients == value %} checked{% endif %}> {{ label }}</label><br>{% endfor %}</span>
+      <span class="setting-help">A Partner or Contact with no email address has no button. A matter that has a Partner but no Contact still gets the Partner's button under the second choice.</span></div>
+    <h3 class="small-caps">Subject and body</h3>
+    <div class="setting-row"><label>Subject <input type="text" name="email_subject" value="{{ config.email_subject }}" maxlength="200" size="60"></label>{% include "_who_tag.html" with who="profile" %}</div>
+    <div class="setting-row"><label>Body <textarea name="email_body" rows="7" maxlength="{{ email_max_body }}" cols="60">{{ config.email_body }}</textarea></label>{% include "_who_tag.html" with who="profile" %}
+      <span class="setting-help">Tags you can type: {% for t in email_tags %}<code>&#123;{{ t }}&#125;</code> {% endfor %}. <code>&#123;nickname&#125;</code> is the nickname of the person being emailed, <code>&#123;matter&#125;</code> the matter's name, <code>&#123;memo_number&#125;</code> the memo's number ("(draft)" for a draft). Plain text only; at most {{ email_max_body }} characters, because mail programs cut a longer link.</span></div>
+  </fieldset>
+  {% if can_edit %}<p class="section-actions"><button type="submit" class="primary">Save</button> <span class="dirty-note" data-dirty-note hidden>You have unsaved changes.</span></p>{% endif %}
+</form>
 </section>
 
 <section class="card settings-card settings-panel-body" data-section="years" id="settings-years">

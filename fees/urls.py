@@ -59,6 +59,7 @@ urlpatterns = [
     path("memos/<int:memo_id>/based-on/", views_memos.memo_based_on, name="fees_memo_based_on"),
     path("memos/<int:memo_id>/word/", views_exports.memo_word, name="fees_memo_word"),
     path("memos/<int:memo_id>/pdf/", views_exports.memo_pdf, name="fees_memo_pdf"),
+    path("memos/<int:memo_id>/mail-log/", views_memos.memo_mail_log, name="fees_memo_mail_log"),
     path("memos/<int:memo_id>/statement/", views_exports.memo_statement, name="fees_memo_statement"),
     # Payments (Editor)
     path("payments/new/", views_payments.payment_new, name="fees_payment_new"),

@@ -212,8 +212,13 @@ def group_add(request, firm_id):
 def group_rename(request, firm_id, group_id):
     profile, _settings = scope.context(request)
     _group_of_firm(profile, firm_id, group_id)
-    firms.update_group(profile, group_id, request.POST.get("name", ""))
-    messages.success(request, "Partner renamed.")
+    # The nickname and email boxes are on the Edit Partner form; a post without them (an older form) leaves them as they are.
+    firms.update_group(
+        profile, group_id, request.POST.get("name", ""),
+        nickname=request.POST.get("nickname") if "nickname" in request.POST else None,
+        email=request.POST.get("email") if "email" in request.POST else None,
+    )
+    messages.success(request, "Partner saved.")
     return redirect("fees_group_detail", firm_id=firm_id, group_id=group_id)
 
 

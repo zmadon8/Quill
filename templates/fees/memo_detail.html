@@ -5,15 +5,18 @@
 {% block content %}
 {% if request.GET.export == "word" and memo.memo_number %}<p class="notice" data-dismissible data-word-download="{% url 'fees_memo_word' memo.id %}" role="status">Your Word memo is downloading. If it does not start, <a href="{% url 'fees_memo_word' memo.id %}">download it here</a>.</p>{% elif request.GET.export == "pdf" and memo.memo_number and pdf_on %}<p class="notice" data-dismissible data-word-download="{% url 'fees_memo_pdf' memo.id %}" role="status">Your PDF is being made and downloads in a few seconds. If it does not start, <a href="{% url 'fees_memo_pdf' memo.id %}">download it here</a>, or <a href="{% url 'fees_memo_word' memo.id %}">download the Word memo</a>.</p>{% endif %}
 {% if request.GET.pdf == "failed" %}<p class="notice" data-dismissible role="status">You can <a href="{% url 'fees_memo_word' memo.id %}">download the Word memo</a> instead.</p>{% endif %}
+{% if mail.auto %}{% for b in mail.buttons %}{% if b.kind == mail.auto %}<p class="notice" data-dismissible data-mail-auto="{{ b.kind }}" role="status">Your email draft to the {{ b.kind }} is opening{% if mail.with_pdf %} and the PDF is downloading{% endif %}. If it does not, <a href="{{ b.href }}">open the draft here</a>.</p>{% endif %}{% endfor %}{% endif %}
 <div class="page-head"><h1>Memo {{ memo.memo_number|default:"(draft)" }}</h1>
 <p class="page-actions"><span class="visually-hidden">Related pages: </span><a href="{% url 'fees_memos' %}">Memos</a> | <a href="{% url 'fees_matter_detail' memo.matter_id %}">{{ memo.matter_name }}</a> | <a href="{% url 'fees_firm_detail' memo.firm_id %}">{{ memo.firm_name }}</a></p></div>
 <p class="page-actions button-row" role="group" aria-label="Memo actions">
   <a class="button primary" href="{% url 'fees_memo_word' memo.id %}" aria-label="Export to Word">{% if request.user.word_button_long %}Save &amp; Download{% else %}Word{% endif %}</a>
   {% if pdf_on %}<a class="button primary" href="{% url 'fees_memo_pdf' memo.id %}" aria-label="Export to PDF" data-pdf-button>PDF</a>{% endif %}
+  {% for b in mail.buttons %}<a class="button secondary" href="{{ b.href }}" data-mail-button data-mail-kind="{{ b.kind }}" data-mail-log="{% url 'fees_memo_mail_log' memo.id %}"{% if mail.with_pdf %} data-mail-pdf="{% url 'fees_memo_pdf' memo.id %}"{% endif %} title="{% if mail.with_pdf %}Downloads the memo's PDF, then opens an email draft to {{ b.nickname|default:b.email }}. Attach the PDF to the draft.{% else %}Opens an email draft to {{ b.nickname|default:b.email }}.{% endif %}">{{ b.label }}</a>{% endfor %}
   {% if can_edit %}<a class="button secondary" href="{% url 'fees_memo_edit' memo.id %}">Edit</a>
   <a class="button secondary" href="{% url 'fees_memo_based_on' memo.id %}">New memo based on this</a>
   <a class="button secondary" href="{% url 'fees_payment_new' %}?memo={{ memo.id }}">Add payment</a>{% endif %}
 </p>
+{% if mail.buttons %}{% csrf_token %}<p class="muted" data-mail-status data-word-url="{% url 'fees_memo_word' memo.id %}" role="status" aria-live="polite">{% if mail.with_pdf %}The email buttons download the PDF first; attach it to the draft.{% elif mail.pdf_missing %}The PDF is not available to you (see Settings &gt; Email), so the email buttons open the draft only.{% endif %}</p>{% endif %}
 <dl>
   <dt>Date</dt><dd>{{ memo.date|fees_date }}</dd>
   <dt>Financial year</dt><dd>{{ memo.financial_year }}</dd>
@@ -68,4 +71,4 @@
   </form>
 </details>{% endif %}
 {% endblock %}
-{% block page_js %}{% if pdf_on %}<script src="{% static 'js/fees/pdf-button.js' %}"></script>{% endif %}{% if request.GET.export == "word" and memo.memo_number or request.GET.export == "pdf" and memo.memo_number and pdf_on %}<script src="{% static 'js/fees/auto-download.js' %}"></script>{% endif %}{% endblock %}
+{% block page_js %}{% if mail.buttons %}<script src="{% static 'js/fees/memo-mail.js' %}"></script>{% endif %}{% if pdf_on %}<script src="{% static 'js/fees/pdf-button.js' %}"></script>{% endif %}{% if request.GET.export == "word" and memo.memo_number or request.GET.export == "pdf" and memo.memo_number and pdf_on %}<script src="{% static 'js/fees/auto-download.js' %}"></script>{% endif %}{% endblock %}
