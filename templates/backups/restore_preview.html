@@ -20,33 +20,33 @@
   <p>The safety backup taken first will still contain this data, so it can be recovered by restoring that safety backup.</p>
 </div>
 {% endif %}
-<div class="table-wrap">
-<table data-table-id="restore-preview-records">
-  <thead><tr><th>Record type</th><th>In file</th><th>In database now</th><th>Would be added</th><th>Would be removed</th><th>Unchanged or overwritten</th></tr></thead>
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="restore-preview-records">
+  <thead><tr><th>Record type</th><th class="num">In file</th><th class="num">In database now</th><th class="num">Would be added</th><th class="num">Would be removed</th><th class="num">Unchanged or overwritten</th></tr></thead>
   <tbody>
   {% for row in rows %}
     <tr>
       <td>{{ row.name }}</td>
-      <td>{{ row.in_file }}</td>
-      <td>{{ row.in_database_now }}</td>
-      <td>{{ row.would_be_added }}</td>
-      <td>{{ row.would_be_removed }}</td>
-      <td>{{ row.unchanged_or_overwritten }}</td>
+      <td class="num">{{ row.in_file }}</td>
+      <td class="num">{{ row.in_database_now }}</td>
+      <td class="num">{{ row.would_be_added }}</td>
+      <td class="num">{{ row.would_be_removed }}</td>
+      <td class="num">{{ row.unchanged_or_overwritten }}</td>
     </tr>
-    {% if row.added_names %}<tr><td colspan="6">Users that would be added: {{ row.added_names|join:", " }}</td></tr>{% endif %}
-    {% if row.removed_names %}<tr><td colspan="6">Users that would be removed: {{ row.removed_names|join:", " }}</td></tr>{% endif %}
+    {% if row.added_names %}<tr><td colspan="6" class="wrap-cell">Users that would be added: {{ row.added_names|join:", " }}</td></tr>{% endif %}
+    {% if row.removed_names %}<tr><td colspan="6" class="wrap-cell">Users that would be removed: {{ row.removed_names|join:", " }}</td></tr>{% endif %}
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% if profiles %}
 <h2>Profiles in the file</h2>
-<div class="table-wrap">
-<table data-table-id="restore-preview-profiles">
-  <thead><tr><th>Profile</th><th>Program</th><th>Users</th><th>Records</th></tr></thead>
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="restore-preview-profiles">
+  <thead><tr><th>Profile</th><th>Program</th><th class="num">Users</th><th class="num">Records</th></tr></thead>
   <tbody>
   {% for p in profiles %}
-    <tr><td>{{ p.name }}{% if p.deleted %} (deleted){% endif %}</td><td>{{ p.program }}</td><td>{{ p.users }}</td><td>{{ p.records }}</td></tr>
+    <tr><td>{{ p.name }}{% if p.deleted %} (deleted){% endif %}</td><td>{{ p.program }}</td><td class="num">{{ p.users }}</td><td class="num">{{ p.records }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
