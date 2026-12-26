@@ -33,17 +33,17 @@
 
 <h3 class="small-caps">Saved backups</h3>
 {% if backups %}
-<div class="table-wrap">
-<table data-table-id="backups-list">
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="backups-list">
   <thead><tr><th>Time (IST)</th><th>Kind</th><th>Size</th><th>Records</th><th></th></tr></thead>
   <tbody>
   {% for b in backups %}
     <tr>
       <td>{{ b.created_at|date:"Y-m-d H:i" }}</td>
       <td>{{ b.get_kind_display }}</td>
-      <td>{{ b.size_bytes|filesizeformat }}</td>
-      <td>{% for label, n in b.record_counts.items %}{{ label }}: {{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
-      <td><a href="{% url 'backup_download' b.pk %}">Download</a> | <a href="{% url 'restore_preview' b.pk %}">Restore</a>{% if b.kind == "pre_import" or b.kind == "post_import" or b.kind == "pre_clear" or b.kind == "pre_inv_delete" or b.kind == "pre_catalogue" %} | <a href="{% url 'backup_delete' b.pk %}">Delete</a>{% endif %}</td>
+      <td class="num">{{ b.size_bytes|filesizeformat }}</td>
+      <td class="wrap-cell"><details class="record-counts"><summary>{{ b.record_counts|length }} table{{ b.record_counts|length|pluralize }}</summary>{% for label, n in b.record_counts.items %}{{ label }}: {{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}</details></td>
+      <td class="row-actions"><a class="button small secondary" href="{% url 'backup_download' b.pk %}">Download</a> <a class="button small secondary" href="{% url 'restore_preview' b.pk %}">Restore</a>{% if b.kind == "pre_import" or b.kind == "post_import" or b.kind == "pre_clear" or b.kind == "pre_inv_delete" or b.kind == "pre_catalogue" %} <a class="button small secondary" href="{% url 'backup_delete' b.pk %}">Delete</a>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
@@ -54,8 +54,8 @@
 {% endif %}
 
 <h3 class="small-caps">History (last 30)</h3>
-<div class="table-wrap">
-<table data-table-id="backups-log">
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="backups-log">
   <thead><tr><th>Time (IST)</th><th>What</th><th>Result</th><th>Details</th></tr></thead>
   <tbody>
   {% for log in logs %}
@@ -63,7 +63,7 @@
       <td>{{ log.started_at|date:"Y-m-d H:i" }}</td>
       <td>{{ log.get_kind_display }}</td>
       <td>{% if log.success %}OK{% else %}<span class="error">FAILED</span>{% endif %}</td>
-      <td>{{ log.message }}</td>
+      <td class="wrap-cell">{{ log.message }}</td>
     </tr>
   {% empty %}
     <tr><td colspan="4">Nothing yet.</td></tr>

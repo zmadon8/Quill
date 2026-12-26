@@ -3,18 +3,18 @@
 {% block page_content %}
 <h1 class="visually-hidden">Users</h1>
 <p><a class="button" href="{% url 'user_create' %}">New User</a></p>
-<div class="table-wrap">
-<table data-table-id="admin-users">
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="admin-users">
   <thead><tr>{% include "accounts/_sort_headers.html" %}<th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
   <tbody>
   {% for u in users %}
     <tr>
       <td>{{ u.username }}</td>
       <td>{{ u.is_admin|yesno:"Yes,No" }}</td>
-      <td>{{ u.profiles_text|default:"None" }}</td>
+      <td class="wrap-cell">{{ u.profiles_text|default:"None" }}</td>
       <td>{{ u.is_active|yesno:"Yes,No" }}</td>
       <td>{{ u.last_login|default:"Never" }}</td>
-      <td><a href="{% url 'user_edit' u.pk %}">Edit</a> | <a href="{% url 'user_delete' u.pk %}">Delete</a></td>
+      <td class="row-actions"><a class="button small secondary" href="{% url 'user_edit' u.pk %}" aria-label="Edit {{ u.username }}">Edit</a> <a class="button small secondary" href="{% url 'user_delete' u.pk %}" aria-label="Delete {{ u.username }}">Delete</a></td>
     </tr>
   {% endfor %}
   </tbody>
@@ -25,18 +25,18 @@
 <h2>Deleted users</h2>
 {% if deleted_users %}
 <p class="meta">A deleted user cannot sign in. Restore brings them back exactly as they were. After {{ user_retention_days }} days they are removed for good (only after a successful backup that night).</p>
-<div class="table-wrap">
-<table data-deleted-users data-table-id="admin-users-deleted">
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-deleted-users data-table-id="admin-users-deleted">
   <thead><tr><th>Username</th><th>Profiles (role)</th><th>Deleted</th><th>By</th><th>Days left</th><th></th></tr></thead>
   <tbody>
   {% for u in deleted_users %}
     <tr>
       <td>{{ u.username }}</td>
-      <td>{{ u.profiles_text|default:"None" }}</td>
+      <td class="wrap-cell">{{ u.profiles_text|default:"None" }}</td>
       <td>{{ u.deleted_at }}</td>
       <td>{{ u.deleted_by_name|default:"-" }}</td>
       <td>{{ u.days_left }}</td>
-      <td><form method="post" action="{% url 'user_restore' u.pk %}" class="inline">{% csrf_token %}<button type="submit">Restore</button></form></td>
+      <td class="row-actions"><form method="post" action="{% url 'user_restore' u.pk %}" class="inline">{% csrf_token %}<button type="submit" class="small secondary" aria-label="Restore {{ u.username }}">Restore</button></form></td>
     </tr>
   {% endfor %}
   </tbody>

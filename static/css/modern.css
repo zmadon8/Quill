@@ -185,3 +185,24 @@ body:is(.ledger, .look) .setting-row .who-tag { margin-left: 8px; padding: 0; bo
 body:is(.ledger, .look) .setting-row .who-tag::before { content: "\00B7\00A0"; }
 body:is(.ledger, .look) .setting-row .who-tag.who-you { color: var(--accent); }
 body:is(.ledger, .look) .setting-row > .search-check { display: inline-flex; }
+
+/* Settings tables (Users & Profiles, Backups): the Fee Register table look, a bordered card with a sticky grey heading row, even padding,
+   one-line cells that are cut with an ellipsis (drag a column wider to read more), and small buttons for the row actions. */
+body.look .table-wrap.admin-wrap { width: fit-content; max-width: 100%; max-height: 70vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); }
+body.look table.admin-table { width: auto; border-collapse: collapse; font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; }
+body.look table.admin-table th { padding: 8px 12px; text-align: left; vertical-align: bottom; white-space: nowrap; background: var(--paper-2); color: var(--muted); font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; border-bottom: 0; overflow-wrap: normal; }
+body.look table.admin-table thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--line); }
+body.look table.admin-table td { padding: 8px 12px; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26rem; overflow-wrap: normal; border: 0; }
+body.look table.admin-table tbody tr + tr td { border-top: 1px solid var(--line); }
+body.look table.admin-table tbody tr:hover { background: var(--paper-2); }
+body.look table.admin-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+body.look table.admin-table td.wrap-cell { white-space: normal; min-width: 12rem; max-width: 40rem; }
+body.look table.admin-table td.row-actions { width: 1%; text-align: right; white-space: nowrap; overflow: visible; text-overflow: clip; }
+body.look table.admin-table td.row-actions form { display: inline; margin: 0; }
+body.look table.admin-table td :is(.button, button) { min-height: 28px; padding: 0 10px; font-size: 13px; line-height: 1.2; }
+body.look table.admin-table th[aria-sort] a.sort-link { padding-right: .9rem; }
+body.look table.admin-table.fixed-cols :is(td, th) { overflow-wrap: normal; }
+body.look table.admin-table.fixed-cols td.wrap-cell { white-space: normal; overflow-wrap: anywhere; }
+body.look table.admin-table details.record-counts summary { cursor: pointer; color: var(--ink-3); }
+body.look table.admin-table details.record-counts[open] summary { margin-bottom: 4px; }
+body.look table.admin-table details.record-counts { font-size: 13px; }
