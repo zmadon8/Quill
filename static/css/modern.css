@@ -200,6 +200,7 @@ body.look table.admin-table td.wrap-cell { white-space: normal; min-width: 12rem
 body.look table.admin-table td.row-actions { width: 1%; text-align: right; white-space: nowrap; overflow: visible; text-overflow: clip; }
 body.look table.admin-table td.row-actions form { display: inline; margin: 0; }
 body.look table.admin-table td :is(.button, button) { min-height: 28px; padding: 0 10px; font-size: 13px; line-height: 1.2; }
+body.look table.admin-table th.num { text-align: right; }
 body.look table.admin-table th[aria-sort] a.sort-link { padding-right: .9rem; }
 body.look table.admin-table.fixed-cols :is(td, th) { overflow-wrap: normal; }
 body.look table.admin-table.fixed-cols td.wrap-cell { white-space: normal; overflow-wrap: anywhere; }
