@@ -11,7 +11,7 @@ from diary.tests.helpers import join_main
 
 User = get_user_model()
 PASSWORD = "x-long-pass-123"
-BASE = ["Account and Profile View", "Display", "Start Screens"]
+BASE = ["Account and Profile View", "Display"]
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)

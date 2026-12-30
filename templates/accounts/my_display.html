@@ -8,6 +8,7 @@
   <nav class="settings-nav" aria-label="Pages of this tab">
     <a href="#section-look" data-section-link="look" class="on" aria-current="page">My Display</a>
     <a href="#section-home" data-section-link="home">My Home Page</a>
+    <a href="{% url 'my_settings' %}?tab=start">Start Screens</a>
     {% if user.is_admin %}<a href="{% url 'settings' %}">Names</a>{% endif %}
   </nav>
   <div class="settings-panels">

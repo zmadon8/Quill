@@ -87,6 +87,17 @@ class SettingsTabsTests(TestCase):
             self.assertIn(field, html)
         self.assertNotIn('name="topic_format"', html)
 
+    def test_start_screens_shows_every_part_together_inside_the_display_tab(self):
+        html, found = self.sections("start")
+        self.assertEqual(found, {"site", "diary"})
+        self.assertNotIn("data-section-link", html)  # nothing to switch between: the parts are on the page together
+        self.assertIn("data-show-all", html)
+        self.assertEqual(html.count("data-section-form"), 2)  # each part keeps its own Save
+        self.assertEqual(html.count('name="tab" value="start"'), 2)
+        nav = html.split('aria-label="Pages of this tab"')[1].split("</nav>")[0]
+        self.assertIn('class="on" aria-current="page">Start Screens</a>', nav)
+        self.assertIn(">My Display</a>", nav)
+
     def test_the_diary_personal_section_is_on_the_diary_settings_page_and_the_old_address_goes_there(self):
         resp = self.client.get(reverse("my_settings"), {"tab": "diary"})
         self.assertRedirects(resp, reverse("profile_settings") + "?tab=numbers", fetch_redirect_response=False)
@@ -214,3 +225,4 @@ class MyEditsTests(TestCase):
     def test_needs_a_profile(self):
         self.client.force_login(User.objects.create_user("lone", password=PASSWORD))
         self.assertEqual(self.client.get(reverse("diary_history")).status_code, 403)
+

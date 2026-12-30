@@ -89,13 +89,13 @@ SETTINGS = (
 
     # ---- Start Screens ------------------------------------------------------------------------------------------------
     _s("start", "Open after login", "The screen that opens when you sign in: Home, or one program.",
-       "Settings > Start Screens > When I open the site", YOU, "my_settings", "?tab=start", words="landing program startup"),
+       "Settings > Display > Start Screens > When I open the site", YOU, "my_settings", "?tab=start", words="landing program startup"),
     _s("start", "{diary} opening page", "The page the diary opens on: Subjects, Global Search, the last page you viewed, or a chosen Subject.",
-       "Settings > Start Screens > {diary}", YOU, "my_settings", "?tab=start#section-diary", DIARY, words="start page subject"),
+       "Settings > Display > Start Screens > {diary}", YOU, "my_settings", "?tab=start#section-diary", DIARY, words="start page subject"),
     _s("start", "{fees} opening page", "The page the Fee Register opens on (Memos by default).",
-       "Settings > Start Screens > {fees}", YOU, "my_settings", "?tab=start#section-fees", FEES, words="start page default tab"),
+       "Settings > Display > Start Screens > {fees}", YOU, "my_settings", "?tab=start#section-fees", FEES, words="start page default tab"),
     _s("start", "{inv} start page", "The page Investments opens on: Overview, Holdings, Transactions, Reports, Alerts or Catalogue.",
-       "Settings > Start Screens > {inv}", YOU, "my_settings", "?tab=start#section-investments", INVESTMENTS, words="start page"),
+       "Settings > Display > Start Screens > {inv}", YOU, "my_settings", "?tab=start#section-investments", INVESTMENTS, words="start page"),
 
     # ---- Users & Profiles ---------------------------------------------------------------------------------------------
     _s("users", "Users", "Add a person, change a password, choose roles and profiles, switch an account off, delete or restore a person.",

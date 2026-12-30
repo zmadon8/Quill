@@ -170,9 +170,9 @@ SETTINGS_TABS = (
     ("user_list", "Users & Profiles", "admin", _plain(_USERS_PAGES), ""),
     ("my_settings", "Account and Profile View", "all", _my_tab(""), ""),
     ("backup_list", "Backup", "admin", _plain(lambda n: n.startswith("backup_") or n.startswith("restore_")), ""),
+    # Display holds Start Screens as one of its pages (see SETTINGS_SUBTABS).
     ("my_settings", "Display", "all",
-     lambda n, request: _my_tab("display")(n, request) or n == "settings", "?tab=display"),
-    ("my_settings", "Start Screens", "all", _my_tab("start"), "?tab=start"),
+     lambda n, request: _my_tab("display", "start")(n, request) or n == "settings", "?tab=display"),
     ("profile_settings", DIARY_SETTINGS, "profile", _plain(_is("profile_settings", "export_settings")), ""),
     ("fees_settings", FEES_SETTINGS, "fees", _plain(_starts("fees_settings")), ""),
     ("investments_settings", INVESTMENTS_SETTINGS, "investments",
@@ -191,6 +191,8 @@ SETTINGS_SUBTABS = {
         ("my_settings", "My Display", "all", _my_tab("display"), "?tab=display"),
         # The Home page figures are the second section of the My Display page (opened by its address fragment).
         ("my_settings", "My Home Page", "all", lambda n, request: False, "?tab=display#section-home"),
+        # All four parts (opening the site, Case Law Diary, Fee Register, Investments) are on this one page.
+        ("my_settings", "Start Screens", "all", _my_tab("start"), "?tab=start"),
         ("settings", "Names", "admin", _plain(_is("settings")), ""),
     ),
 }

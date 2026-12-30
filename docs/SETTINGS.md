@@ -38,14 +38,14 @@ settings tab. Its old addresses under `/investments/settings/` redirect (308) to
 | Email, letters in the header badge | Settings > Account and Profile View |
 | Password | Settings > Account and Profile View (Change my password) |
 | Justify text | Settings > Display |
-| Open after login (program) | Settings > Start Screens |
-| Case Law Diary opening page, Subject to open | Settings > Start Screens |
+| Open after login (program) | Settings > Display > Start Screens |
+| Case Law Diary opening page, Subject to open | Settings > Display > Start Screens |
 | Case Law Diary number formats (Topic, Sub-topic, Section, Item, several citations) | Settings > Case Law Diary > My Number Formats |
 | Date in Word file names | Settings > Case Law Diary > My Number Formats |
-| Fee Register Opening page | Settings > Start Screens |
+| Fee Register Opening page | Settings > Display > Start Screens |
 | Fee Register Items per page | Settings > Fee Register > Display |
 | Fee Register Display switches (Feebook paid-together line, Statistics and Dashboard, Memo PDF button, Word button name) | Settings > Fee Register > Display (Mine) |
-| Investments start page | Settings > Start Screens |
+| Investments start page | Settings > Display > Start Screens |
 | Investments period for returns | The **Period** drop-down under the cards on Investments > Overview |
 | Remove the hyphen before the citation | Settings > Case Law Diary > My Number Formats |
 | Column widths of every table in the suite (Fee Register tables also keep hidden columns) | Dragged on the tables themselves |
@@ -77,7 +77,7 @@ are in a section of their own on the diary Settings tab, apart from the shared o
 | `password` | Password | Settings > Account and Profile View > Change my password | Per user | Only you |
 | `is_active` | Account active | Users & Profiles > Users (edit) | Per user | Admin sets |
 | `is_superuser` | Admin | Users & Profiles > Users (edit) | Per user | Admin sets |
-| `landing_program` | Open after login | Settings > Start Screens (Users & Profiles > Users edits it for another user as "Open after login") | Per user | Only you |
+| `landing_program` | Open after login | Settings > Display > Start Screens (Users & Profiles > Users edits it for another user as "Open after login") | Per user | Only you |
 | `justify_text` | Justify text | Settings > Display | Per user | Only you |
 | `group_digits` | Add commas while typing numbers: on (default), every number box in every program regroups what you type in Indian grouping (12,34,567.50) and keeps the caret in place. Off: numbers stay as typed. Commas you type are accepted either way | Settings > Display > My Display | Per user | Only you |
 | `home_show_figures` | Show figures on the Home page: on (default). Off: the Home cards show only the program names, and the details below the cards are left out. The figures you picked are kept | Settings > Display > My Home Page | Per user | Only you |
@@ -93,7 +93,7 @@ are in a section of their own on the diary Settings tab, apart from the shared o
 | `investments_period` | Investments period for returns: 1M, 3M, 6M, 1Y, 3Y, 5Y or All (default). The period behind Gain, Portfolio XIRR, index XIRR and Alpha on the Investments Overview cards and Portfolio XIRR on Home. A period longer than the history uses the whole history | Investments > Overview, **Period** drop-down under the cards | Per user | Only you |
 | `my_money` (Short or Full) | Investments number display: the Short / Full choice applies to every number, units included. Short shows 1,000 and more units as k, lac or cr (1.56 k, 15.6 lac, 1.2 cr), Full the exact Indian-grouped quantity. The units decimals choice (Settings > Investments > Display) still fixes the decimals of a Full quantity and of a Short quantity below 1,000 | Settings > Investments > Display, and the Short / Full buttons on every Investments page | Per user | Only you |
 | `rule_a_fall_enabled`, `rule_a_rise_enabled`, `rule_a_window_enabled`, `rule_b_loss_enabled`, `rule_b_gain_enabled`, `guardrails_enabled`, `maturity_enabled`, `source_problems_enabled` | Alert switches: one per kind (fall in a day, rise in a day, fall over several days, below cost, above cost, guardrails, maturity dates, source-problem notice). All on to begin with; a switched-off kind does not appear on the Alerts page, the red dot, Home or the alert email. The levels (`rule_a_fall_pct`, `rule_a_rise_pct`, `rule_a_window_days`, `rule_a_window_fall_pct`, `rule_b_loss_pct`, `rule_b_gain_pct`, `maturity_alert_days`) sit beside them. Insights are separate (Settings > Insights) | Investments > Alerts > Alert settings | Per profile | Everyone in this profile |
-| `investments_start_page` | Investments start page: Overview (default), Holdings, Transactions, Reports, Alerts or Catalogue. A page you have hidden falls back to the first page that is shown | Settings > Start Screens | Per user | Only you |
+| `investments_start_page` | Investments start page: Overview (default), Holdings, Transactions, Reports, Alerts or Catalogue. A page you have hidden falls back to the first page that is shown | Settings > Display > Start Screens | Per user | Only you |
 | `home_metrics` | Home card figures: up to 3 per program (Case Law Diary, Fee Register, Investments) shown on that program's card on Home, in the order listed. Diary: Subjects, Items, Flagged, Items not flagged, Items per subject. Fees: Memos this year, Outstanding, Financial year, Memos issued, Payments recorded. Investments: Value, XIRR, Alerts, Invested, Gain (read from the cache only, so they show a dash until the Overview has been opened). More than 3 is refused; none ticked keeps the usual three (Subjects, Items, Flagged / Memos this year, Outstanding, Financial year / Value, XIRR, Alerts) | Settings > Display | Per user | Only you |
 | `home_details` | Home page extras: any items of the Fee Register Dashboard (its boxes, Billed by month, Who owes the most, Recently billed matters) and of the Investments Overview (its boxes, the Over time table, Allocation) shown below the cards on Home, in catalogue order, for programs you can open. No limit. The Investments items are read from the cache only and show "Open the Overview once to fill this in" until the Overview has been opened; the value chart and insights are not offered. None ticked: nothing extra | Settings > Display | Per user | Only you |
 | `can_see_active` | Can See Who Is Active (shows the Active Now and Earlier Today panel on Home; an Admin always sees it) | Users & Profiles > Users (edit, create) | Per user | Admin sets |
@@ -135,19 +135,19 @@ One row per key (`key`, `display_name`). Nothing is per user or per profile.
 
 ### 3.1 `diary.UserSettings` (per user, one row per user)
 
-All shown on **Settings > Case Law Diary > My Number Formats / Settings > Start Screens** (`profile_settings?tab=numbers` and `my_settings?tab=start`), tag **Only you**.
+All shown on **Settings > Case Law Diary > My Number Formats / Settings > Display > Start Screens** (`profile_settings?tab=numbers` and `my_settings?tab=start`), tag **Only you**.
 
 | Field | Setting | Page and section | Stored | Who |
 | --- | --- | --- | --- | --- |
-| `opening_page` | Opening page (Subjects, Global Search, The last page I viewed, A chosen Subject) | Settings > Case Law Diary > My Number Formats / Settings > Start Screens | Per user | Only you |
-| `opening_subject` | Subject to open (used only when the opening page is A chosen Subject) | Settings > Case Law Diary > My Number Formats / Settings > Start Screens | Per user | Only you |
-| `topic_format` | Number format of Topics | Settings > Case Law Diary > My Number Formats / Settings > Start Screens > Number formats > Headings | Per user | Only you |
-| `subtopic_format` | Number format of Sub-topics | Settings > Case Law Diary > My Number Formats / Settings > Start Screens > Number formats > Headings | Per user | Only you |
-| `section_format` | Number format of Sections | Settings > Case Law Diary > My Number Formats / Settings > Start Screens > Number formats > Sections and Items | Per user | Only you |
-| `item_format` | Number format of Items | Settings > Case Law Diary > My Number Formats / Settings > Start Screens > Number formats > Sections and Items | Per user | Only you |
+| `opening_page` | Opening page (Subjects, Global Search, The last page I viewed, A chosen Subject) | Settings > Case Law Diary > My Number Formats / Settings > Display > Start Screens | Per user | Only you |
+| `opening_subject` | Subject to open (used only when the opening page is A chosen Subject) | Settings > Case Law Diary > My Number Formats / Settings > Display > Start Screens | Per user | Only you |
+| `topic_format` | Number format of Topics | Settings > Case Law Diary > My Number Formats / Settings > Display > Start Screens > Number formats > Headings | Per user | Only you |
+| `subtopic_format` | Number format of Sub-topics | Settings > Case Law Diary > My Number Formats / Settings > Display > Start Screens > Number formats > Headings | Per user | Only you |
+| `section_format` | Number format of Sections | Settings > Case Law Diary > My Number Formats / Settings > Display > Start Screens > Number formats > Sections and Items | Per user | Only you |
+| `item_format` | Number format of Items | Settings > Case Law Diary > My Number Formats / Settings > Display > Start Screens > Number formats > Sections and Items | Per user | Only you |
 | `multi_citation_format` | Number format of the citations of an Item with several, when they follow its text in a line (Citations in a line) | Settings > Case Law Diary > My Number Formats > Items with several citations | Per user | Only you |
 | `multi_citation_lines_format` | The same, when each citation is on its own line (Citations on separate lines; migration `diary/0025` starts it as a copy of `multi_citation_format`). Which one applies depends on the Item's own layout (`Item.citation_layout`) | Settings > Case Law Diary > My Number Formats > Items with several citations | Per user | Only you |
-| `export_date_format` | Date in Word file names (and on the front page) | Settings > Case Law Diary > My Number Formats / Settings > Start Screens | Per user | Only you |
+| `export_date_format` | Date in Word file names (and on the front page) | Settings > Case Law Diary > My Number Formats / Settings > Display > Start Screens | Per user | Only you |
 
 ### 3.2 Case Law Diary > Settings (the tab that holds the per-profile settings)
 
@@ -236,7 +236,7 @@ One row per (profile, user, key), a JSON `data` object. Interface state, not fee
 
 | Key | Setting | Page and section | Stored | Who |
 | --- | --- | --- | --- | --- |
-| `settings` | `{"default_tab", "items_per_page"}`: your Opening page and Items per page. Resolution: your value, else Memos and 50. Clearing a box removes your value | Settings > Fee Register > Display / Settings > Start Screens | Per user per profile | Only you |
+| `settings` | `{"default_tab", "items_per_page"}`: your Opening page and Items per page. Resolution: your value, else Memos and 50. Clearing a box removes your value | Settings > Fee Register > Display / Settings > Display > Start Screens | Per user per profile | Only you |
 | `stats-metrics` | `{"visible": [metric keys]}`: the rows of the Statistics > Standard table you chose to see (for example `num_appearances`, `amount_billed`). Resolution: your list, else every metric. Saving with none ticked removes your value | Statistics > Standard > Metrics | Per user per profile | Only you |
 | `col-widths:<table-id>` (for example `col-widths:memos`) | Column widths in pixels (40 to 1200, at most 60 columns) | Drag a column edge on a Fee Register table | Per user per profile | Only you |
 

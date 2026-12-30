@@ -63,7 +63,8 @@
   if (match) { wanted = decodeURIComponent(match[1]); }
   var hash = /^#(?:section|settings)-(.+)$/.exec(window.location.hash || "");
   if (hash) { wanted = hash[1]; }
-  show(wanted);
+  // data-show-all: every section stays on the page together (Start Screens); there is nothing to switch.
+  if (!root.hasAttribute("data-show-all")) { show(wanted); }
 
   var mark = function (event) {
     var form = event.target && event.target.form;
