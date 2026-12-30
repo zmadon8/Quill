@@ -274,6 +274,7 @@ Read in `config/settings.py` unless noted. Values below are the defaults.
 | --- | --- | --- | --- |
 | `BACKUP_KEEP_COUNT` | Only the newest N backups are kept, of every kind. Never below 1 | 30 | Server |
 | `BACKUP_STALE_HOURS` | Hours after which the "backup is stale" warning shows | 36 | Server |
+| `DB_DISK_LIMIT_MB` | Size of the database disk in MB (the `diskSizeGB` in `render.yaml` times 1024). Only Backups > Storage Used reads it, to show free space; 0 or unset hides free space | 0 (`render.yaml`: 1024) | Server |
 | `FEES_ENABLED` | `1` switches the Fee Register on. When unset it is on only for DEBUG, `DJANGO_ALLOW_SQLITE` or tests | Off in production | Server |
 | `REMEMBER_ME_DAYS` | Length of a "Remember me" sign-in | 30 | Server |
 | `PASSWORD_RESET_TIMEOUT` | Seconds a password reset link works | 3600 | Server |

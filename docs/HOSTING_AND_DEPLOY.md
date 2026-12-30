@@ -143,6 +143,7 @@ Optional and off until `EMAIL_HOST` is set. See `docs/EMAIL.md` for the settings
 
 **Steps**
 
+0. To see the split without the Shell, sign in as an Admin and open **Backups > Storage Used**, then press **Calculate**. It shows the saved backups, an estimate for each profile and everything else, and it measures only when you press the button. Free space needs `DB_DISK_LIMIT_MB` (set to 1024 in `render.yaml`; keep it equal to the database `diskSizeGB` times 1024). `db_storage_report` prints the same per-profile figures.
 1. Open the Shell of the web service in the Render dashboard and run `python manage.py db_storage_report`. It prints sizes and row counts only, never your data. Look at the database size, the largest tables, and "Sum of stored data" for the backups.
 2. If the backups are small but the database is large, the difference is unreclaimed space. When nobody is using the site, run `python manage.py db_reclaim_space` (a dry run that changes nothing), then `python manage.py db_reclaim_space --confirm`. It locks each table for seconds to minutes, so pick a quiet time. Add other large tables from the report with `--tables name1 name2`.
 3. Run `db_storage_report` again to see the new size.

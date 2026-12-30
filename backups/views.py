@@ -12,7 +12,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.permissions import admin_required
 
-from . import services
+from . import services, storage_usage as storage
 from .models import KEEP_KINDS, BackupFile, BackupLog
 
 logger = logging.getLogger(__name__)
@@ -179,3 +179,18 @@ def restore_preview(request, pk):
             "will_empty": will_empty,
         },
     )
+
+
+@admin_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def storage_usage(request):
+    """Where the database's disk space goes. Nothing is measured until an Admin presses Calculate (a POST, so a link
+    preview or a page reload never starts it)."""
+    report = None
+    if request.method == "POST":
+        try:
+            report = storage.measure()
+        except Exception:
+            logger.exception("Storage usage could not be measured")
+            messages.error(request, "The storage figures could not be worked out. Try again, and see the server log if it keeps failing.")
+    return render(request, "backups/storage_usage.html", {"report": report})

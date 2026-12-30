@@ -278,6 +278,7 @@ SERVER_SETTINGS = (
     ("DJANGO_ALLOWED_HOSTS / CSRF_TRUSTED_ORIGINS", "Needed when the site is served on your own domain name."),
     ("FEES_ENABLED / INVESTMENTS_ENABLED", "1 shows the program, 0 hides it (the data and backups stay)."),
     ("BACKUP_KEEP_COUNT / BACKUP_STALE_HOURS", "How many backups are kept (30) and when the yellow warning bar appears (36 hours)."),
+    ("DB_DISK_LIMIT_MB", "The database disk size in MB (1024). Only used to show free space on Backups > Storage Used."),
     ("OFFSITE_BACKUP_*", "The optional off-site copy of backups (S3-compatible storage)."),
     ("EMAIL_*", "Outgoing mail for Forgot my password, emailed backups and Investments report emails."),
     ("MS_GRAPH_*", "The Microsoft 365 connection that makes memo PDFs."),

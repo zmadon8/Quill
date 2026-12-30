@@ -49,6 +49,7 @@ class Command(BaseCommand):
             self.stdout.write(f"Database type: {connection.vendor}. Sizes are only available on PostgreSQL.")
         self._backups(existing, postgres)
         self._counts(existing, postgres)
+        self._profiles()
 
     def _fetch(self, sql, params=None):
         with connection.cursor() as cursor:
@@ -113,3 +114,16 @@ class Command(BaseCommand):
                 dead, vacuumed, auto = stats[table]
                 line += f", {dead} dead rows, last vacuum {vacuumed or auto or 'never'}"
             self.stdout.write(line)
+
+    def _profiles(self):
+        from backups import storage_usage
+
+        report = storage_usage.measure()
+        self.stdout.write("")
+        self.stdout.write("Profiles (sizes are estimates; the same figures as Backups > Storage Used):")
+        if not report["profiles"]:
+            self.stdout.write("  No profile has any data.")
+        for p in report["profiles"]:
+            size = f", about {_mb(p['bytes'])}" if p["bytes"] is not None else ""
+            deleted = " (deleted)" if p["deleted"] else ""
+            self.stdout.write(f"  {p['name']}{deleted} [{p['program_label'] or p['program']}]: {p['rows']} records{size}")

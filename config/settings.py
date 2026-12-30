@@ -200,6 +200,8 @@ INVESTMENTS_BHAV_BSE_URL = os.environ.get("INVESTMENTS_BHAV_BSE_URL", "")
 # Only the newest BACKUP_KEEP_COUNT backups are kept, of every kind (owner decision). Never below 1.
 BACKUP_KEEP_COUNT = max(1, _int("BACKUP_KEEP_COUNT", 30))
 BACKUP_STALE_HOURS = _int("BACKUP_STALE_HOURS", 36)
+# Size of the database disk in MB (render.yaml diskSizeGB x 1024). Only used by Backups > Storage Used to show free space; 0 = not set.
+DB_DISK_LIMIT_MB = max(0, _int("DB_DISK_LIMIT_MB", 0))
 # Days a deleted profile can be restored before the purge job removes it for good.
 PROFILE_RETENTION_DAYS = max(1, _int("PROFILE_RETENTION_DAYS", 30))
 # Days a deleted user can be restored before the nightly job removes them for good (round 18, D94).
