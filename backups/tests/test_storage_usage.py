@@ -1,4 +1,6 @@
 """Backups > Storage Used: admin only, measures only on a POST, never shows record contents, and the figures add up."""
+from datetime import date
+from decimal import Decimal
 from io import StringIO
 from unittest import mock
 
@@ -14,6 +16,7 @@ from accounts.models import Profile
 from backups import registry, storage_usage
 from backups.models import BackupFile
 from diary.models import Subject
+from investments.models import AmfiScheme, Instrument, NseSecurity, Price
 from diary.tests.helpers import main_profile
 
 User = get_user_model()
@@ -139,6 +142,70 @@ class MeasureTests(TestCase):
                 if model._meta.label not in not_in_registry:
                     missing.append(model._meta.label)
         self.assertEqual(missing, [], "Add these to registry.PROGRAM_PROFILE_MODELS (or to not_in_registry here, with a reason)")
+
+
+class InvestmentBreakdownTests(TestCase):
+    def setUp(self):
+        self.shared = Instrument.objects.create(name="Tata Steel", kind="share", code="TATASTEEL")
+        self.private = Instrument.objects.create(name="Private Bond", kind="alternative", profile=Profile.objects.create(program="investments", name="Family"))
+        for day in range(1, 4):
+            Price.objects.create(instrument=self.shared, date=date(2026, 1, day), close=Decimal("100.5"))
+        Price.objects.create(instrument=self.private, date=date(2026, 1, 1), close=Decimal("10"))
+        AmfiScheme.objects.create(code="118955", name="HDFC Flexi Cap Fund")
+        NseSecurity.objects.create(symbol="TATASTEEL", name="Tata Steel Limited", isin="INE081A01020", series="EQ")
+
+    def test_prices_are_split_by_investment(self):
+        report = storage_usage.measure()
+        rows = {i["name"]: i for i in report["investments"]["instruments"]}
+        self.assertEqual(rows["Tata Steel"]["rows"], 3)
+        self.assertEqual(rows["Tata Steel"]["owner"], "Shared by every profile")
+        self.assertEqual(rows["Private Bond"]["rows"], 1)
+        self.assertEqual(rows["Private Bond"]["owner"], "Family")
+        self.assertTrue(any(t["label"] == "Prices" and t["rows"] == 3 for t in rows["Tata Steel"]["tables"]))
+        tables = {t["table"]: t for t in report["investments"]["tables"]}
+        self.assertEqual(tables[Price._meta.db_table]["rows"], 4)
+
+    def test_the_shared_lists_are_reported_apart_from_any_investment(self):
+        report = storage_usage.measure()
+        lists = {c["table"]: c for c in report["investments"]["catalogues"]}
+        self.assertEqual(lists[AmfiScheme._meta.db_table]["rows"], 1)
+        self.assertEqual(lists[NseSecurity._meta.db_table]["rows"], 1)
+        names = {i["name"] for i in report["investments"]["instruments"]}
+        self.assertNotIn("HDFC Flexi Cap Fund", names)
+
+    def test_profile_scoped_investment_tables_are_not_listed_here(self):
+        report = storage_usage.measure()
+        listed = {t["table"] for t in report["investments"]["tables"]}
+        profile_tables = {apps.get_model(label)._meta.db_table for label in registry.PROGRAM_PROFILE_MODELS["investments"]}
+        self.assertEqual(listed & profile_tables, set())
+
+    @override_settings(SECURE_SSL_REDIRECT=False)
+    def test_the_page_shows_them(self):
+        admin = User.objects.create_user("boss", password=PASSWORD, is_superuser=True)
+        self.client.force_login(admin)
+        response = self.client.post(reverse("storage_usage"))
+        self.assertContains(response, "Investment prices, by investment")
+        self.assertContains(response, "Tata Steel")
+        self.assertContains(response, "Shared lists of every fund and share")
+        self.assertContains(response, AmfiScheme._meta.db_table)
+
+
+class LeftoverJournalTests(TestCase):
+    def test_leftover_tables_are_named_and_a_hint_is_given(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("sizes need PostgreSQL")
+        with connection.cursor() as cursor:
+            cursor.execute("CREATE TABLE journal_entry (id integer, owner_id integer)")
+        report = storage_usage.measure()
+        self.assertEqual(report["journal_tables"], ["journal_entry"])
+        listed = {t["table"]: t for t in report["system"]["tables"]}
+        self.assertIn("Left over from the removed Journal", listed["journal_entry"]["note"])
+        self.assertTrue(any("drop_journal_tables" in h for h in report["hints"]))
+
+    def test_no_leftover_tables_means_no_journal_hint(self):
+        report = storage_usage.measure()
+        self.assertEqual(report["journal_tables"], [])
+        self.assertFalse(any("Journal" in h for h in report["hints"]))
 
 
 @override_settings(DB_DISK_LIMIT_MB=1024)

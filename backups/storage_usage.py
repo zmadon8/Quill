@@ -10,6 +10,9 @@ The database is split into four parts that always add up to its total size:
 * **System**: every other table (users, settings, logins, sessions, logs, shared records), plus empty profile tables.
 * **Other**: what PostgreSQL itself keeps (its catalog) and anything not in a table.
 
+Two views break the "program itself" part down further: the investment price data by investment (``_investments``), and the
+tables left behind by the removed Journal, which are named as such.
+
 PostgreSQL only reports sizes per table, not per profile. A profile's figure is therefore an estimate: each table's real size
 (table + indexes + out-of-line data) is shared among the profiles in proportion to the size of their rows
 (``pg_column_size``). The database total and the backups total are exact. On other databases (tests, local use) only row
@@ -20,6 +23,8 @@ from django.conf import settings
 from django.db import connection
 from django.db.models import Max, Min
 from django.utils import timezone
+
+from accounts import legacy_journal
 
 from . import registry
 from .models import BACKUP_KINDS, BackupFile
@@ -33,6 +38,7 @@ BACKUPS_HINT_PERCENT = 50
 #: How many of the largest system tables are listed by name.
 SYSTEM_TABLES_SHOWN = 12
 
+JOURNAL_NOTE = "Left over from the removed Journal. Private text that no backup ever held. See the note at the top."
 PROGRAM_LABELS = {"diary": "Case Law Diary", "fees": "Fee Register", "investments": "Investments"}
 
 
@@ -57,14 +63,20 @@ def _table_sizes():
     }
 
 
-def _profile_table_rows(model, postgres):
-    """``{profile_id: (rows, estimated bytes)}`` for one profile-scoped table. ``None`` is the key for rows with no profile."""
+def _grouped_rows(model, column, postgres):
+    """``{value of column: (rows, estimated bytes)}`` for one table, grouped by ``column`` (``profile_id`` or ``instrument_id``).
+    ``None`` is the key for rows with no value."""
     table = _quote(model._meta.db_table)
+    column = _quote(column)
     if postgres:
-        found = _rows(f"SELECT profile_id, COUNT(*), COALESCE(SUM(pg_column_size(t.*)), 0) FROM {table} t GROUP BY profile_id")
-        return {pid: (int(n), int(size)) for pid, n, size in found}
-    found = _rows(f"SELECT profile_id, COUNT(*) FROM {table} GROUP BY profile_id")
-    return {pid: (int(n), 0) for pid, n in found}
+        found = _rows(f"SELECT {column}, COUNT(*), COALESCE(SUM(pg_column_size(t.*)), 0) FROM {table} t GROUP BY {column}")
+        return {key: (int(n), int(size)) for key, n, size in found}
+    found = _rows(f"SELECT {column}, COUNT(*) FROM {table} GROUP BY {column}")
+    return {key: (int(n), 0) for key, n in found}
+
+
+def _profile_table_rows(model, postgres):
+    return _grouped_rows(model, "profile_id", postgres)
 
 
 def _backups(table_bytes, postgres, existing):
@@ -134,6 +146,92 @@ def _profiles(table_bytes, postgres, existing):
     return out, shared_rows
 
 
+INSTRUMENTS_SHOWN = 100
+
+
+def _profile_table_names():
+    names = set()
+    for labels in registry.PROGRAM_PROFILE_MODELS.values():
+        for label in labels:
+            try:
+                names.add(apps.get_model(label)._meta.db_table)
+            except LookupError:
+                continue
+    return names
+
+
+def _investments(table_bytes, postgres, existing, profile_tables):
+    """Investment price data by investment.
+
+    Covers every Investments table that points at an instrument but is not profile-scoped (fetched prices, typed prices, symbols,
+    pinned prices and so on). These are part of "the program itself", so this view splits that part; it adds nothing to the total.
+    The two shared lists of every AMFI fund and every NSE share belong to no single investment and are reported by themselves.
+    Returns ``None`` when the Investments program is not installed.
+    """
+    try:
+        instrument_model = apps.get_model("investments.Instrument")
+        config = apps.get_app_config("investments")
+    except LookupError:
+        return None
+    if instrument_model._meta.db_table not in existing:
+        return None
+
+    per_instrument = {}
+    table_totals = []
+    for model in config.get_models():
+        table = model._meta.db_table
+        if table in profile_tables or table not in existing or model is instrument_model:
+            continue
+        if "instrument" not in [f.name for f in model._meta.concrete_fields]:
+            continue
+        found = _grouped_rows(model, "instrument_id", postgres)
+        estimate_total = sum(size for _, size in found.values())
+        real_total = table_bytes.get(table, 0)
+        label = str(model._meta.verbose_name_plural).title()
+        table_rows = 0
+        table_share = 0
+        for iid, (n, size) in found.items():
+            share = round(real_total * size / estimate_total) if postgres and estimate_total else 0
+            table_rows += n
+            table_share += share
+            entry = per_instrument.setdefault(iid, {"rows": 0, "bytes": 0, "tables": []})
+            entry["rows"] += n
+            entry["bytes"] += share
+            entry["tables"].append({"label": label, "rows": n, "bytes": share if postgres else None})
+        table_totals.append({"label": label, "table": table, "rows": table_rows, "bytes": real_total if postgres else None})
+    table_totals.sort(key=lambda t: (-(t["bytes"] or 0), -t["rows"], t["label"]))
+
+    instruments = {i.pk: i for i in instrument_model.objects.select_related("profile").filter(pk__in=[k for k in per_instrument if k is not None])}
+    kinds = dict(instrument_model._meta.get_field("kind").choices)
+    rows = []
+    for iid, entry in per_instrument.items():
+        inst = instruments.get(iid)
+        if inst is None:
+            continue
+        entry["tables"].sort(key=lambda t: (-(t["bytes"] or 0), -t["rows"], t["label"]))
+        rows.append({
+            "name": inst.name,
+            "kind": kinds.get(inst.kind, inst.kind),
+            "code": inst.code,
+            "owner": inst.profile.name if inst.profile_id else "Shared by every profile",
+            "rows": entry["rows"],
+            "bytes": entry["bytes"] if postgres else None,
+            "tables": entry["tables"],
+        })
+    rows.sort(key=lambda r: (-(r["bytes"] or 0), -r["rows"], r["name"].lower()))
+
+    catalogues = []
+    for label, text in (("investments.AmfiScheme", "Every mutual fund scheme in AMFI's daily file"), ("investments.NseSecurity", "Every share on NSE's list of listed securities")):
+        try:
+            model = apps.get_model(label)
+        except LookupError:
+            continue
+        table = model._meta.db_table
+        if table in existing:
+            catalogues.append({"table": table, "text": text, "rows": model.objects.count(), "bytes": table_bytes.get(table) if postgres else None})
+    return {"instruments": rows[:INSTRUMENTS_SHOWN], "instrument_count": len(rows), "tables": table_totals, "catalogues": catalogues}
+
+
 def _dead_rows():
     return int(sum(dead or 0 for (dead,) in _rows("SELECT n_dead_tup FROM pg_stat_user_tables")))
 
@@ -151,13 +249,7 @@ def measure():
     backups = _backups(table_bytes, postgres, existing)
     profiles, shared_rows = _profiles(table_bytes, postgres, existing)
 
-    profile_tables = set()
-    for labels in registry.PROGRAM_PROFILE_MODELS.values():
-        for label in labels:
-            try:
-                profile_tables.add(apps.get_model(label)._meta.db_table)
-            except LookupError:
-                continue
+    profile_tables = _profile_table_names()
     backup_table = BackupFile._meta.db_table
 
     data = {
@@ -172,12 +264,17 @@ def measure():
         "system": {"bytes": None, "tables": [], "rest_bytes": None},
         "other_bytes": None,
         "dead_rows": None,
+        "investments": _investments(table_bytes, postgres, existing, profile_tables),
+        "journal_tables": [],
+        "journal_bytes": 0,
         "hints": [],
     }
 
+    leftover = set(legacy_journal.present_tables())
+    data["journal_tables"] = sorted(leftover)
     system_tables = sorted(
         (
-            {"table": name, "bytes": table_bytes.get(name)}
+            {"table": name, "bytes": table_bytes.get(name), "note": JOURNAL_NOTE if name in leftover else ""}
             for name in existing
             if name not in profile_tables and name != backup_table
         ),
@@ -191,7 +288,9 @@ def measure():
     tables_total = sum(table_bytes.values())
     backups_bytes = backups["bytes"] or 0
     system_bytes = tables_total - backups_bytes - data["profiles_bytes"]
-    listed = system_tables[:SYSTEM_TABLES_SHOWN]
+    # The largest few, plus every leftover Journal table so it is always visible.
+    listed = [t for i, t in enumerate(system_tables) if i < SYSTEM_TABLES_SHOWN or t["table"] in leftover]
+    data["journal_bytes"] = sum(table_bytes.get(t, 0) for t in leftover)
     data["db_bytes"] = db_bytes
     data["system"] = {"bytes": system_bytes, "tables": listed, "rest_bytes": system_bytes - sum(t["bytes"] or 0 for t in listed)}
     data["other_bytes"] = db_bytes - tables_total
@@ -220,6 +319,13 @@ def _hints(data):
         hints.append(
             f"The database holds about {data['dead_rows']:,} deleted rows whose space has not been handed back. In the Render "
             "Shell, run: python manage.py db_reclaim_space (it only reports), then add --confirm to reclaim the space."
+        )
+    if data["journal_tables"]:
+        hints.append(
+            f"The removed Journal's tables are still in the database ({data['journal_bytes'] / 1048576:.1f} MB)"
+            + ". They hold every journal entry as private text, and no backup ever contained it, so they cannot be restored once dropped. "
+            "In the Render Shell, python manage.py drop_journal_tables lists them and adding --yes drops them (docs/MAINTENANCE.md, section 13a). "
+            "Until then, anyone who owned journal entries cannot be deleted for good."
         )
     if data["limit_bytes"] is None:
         hints.append("The disk size is not set, so free space is not shown. Set the server setting DB_DISK_LIMIT_MB to the database disk size in MB.")
