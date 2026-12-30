@@ -1,0 +1,130 @@
+{% extends "base_suite_home.html" %}
+{% load static %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/settings.css' %}">{% endblock %}
+{% block title %}Storage Used - {{ program_label }}{% endblock %}
+{% block content %}
+<h1>Storage Used</h1>
+<p>This shows what uses the database's disk space: the saved backups, each profile's data, and everything else. It only reads sizes and counts, never your diary, fee or investment records. Nothing is measured until you press the button, and nothing is saved.</p>
+<form method="post" class="inline">
+  {% csrf_token %}
+  <button type="submit">{% if report %}Calculate Again{% else %}Calculate{% endif %}</button>
+  <a href="{% url 'backup_list' %}">Back to Backups</a>
+</form>
+
+{% if report %}
+<p class="meta">Worked out at {{ report.measured_at|date:"Y-m-d H:i" }} IST.</p>
+
+{% if not report.sizes_available %}
+<p class="warning-box">Sizes are only available on PostgreSQL. This database is {{ report.database_type }}, so only the number of records is shown.</p>
+{% endif %}
+
+{% if report.db_bytes is not None %}
+<section class="card settings-card">
+<h2>Whole database</h2>
+<p><strong>{{ report.db_bytes|filesizeformat }}</strong> used{% if report.limit_bytes %} of {{ report.limit_bytes|filesizeformat }} ({{ report.used_percent }}%), {{ report.free_bytes|filesizeformat }} free{% endif %}.</p>
+{% if report.limit_bytes %}<p><meter min="0" max="{{ report.limit_bytes }}" value="{{ report.db_bytes }}" low="{{ report.limit_bytes }}" optimum="0" aria-label="Disk used">{{ report.used_percent }}%</meter>{% if report.warn %} <span class="error">Getting full.</span>{% endif %}</p>{% endif %}
+{% for hint in report.hints %}<p>{{ hint }}</p>{% endfor %}
+</section>
+{% endif %}
+
+<section class="card settings-card">
+<h2>Where it goes</h2>
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="storage-parts">
+  <thead><tr><th>Part</th><th>Size</th><th>Share</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Saved backups</td>
+      <td class="num">{% if report.backups.bytes is not None %}{{ report.backups.bytes|filesizeformat }}{% else %}n/a{% endif %}</td>
+      <td class="num">{% if report.db_bytes and report.backups.bytes is not None %}{% widthratio report.backups.bytes report.db_bytes 100 %}%{% endif %}</td>
+      <td>{{ report.backups.count }} backup{{ report.backups.count|pluralize }}{% if report.backups.oldest %}, from {{ report.backups.oldest|date:"Y-m-d" }} to {{ report.backups.newest|date:"Y-m-d" }}{% endif %}</td>
+    </tr>
+    <tr>
+      <td>Profiles (all)</td>
+      <td class="num">{% if report.profiles_bytes is not None %}{{ report.profiles_bytes|filesizeformat }}{% else %}n/a{% endif %}</td>
+      <td class="num">{% if report.db_bytes and report.profiles_bytes is not None %}{% widthratio report.profiles_bytes report.db_bytes 100 %}%{% endif %}</td>
+      <td>{{ report.profiles|length }} profile{{ report.profiles|length|pluralize }} with data (listed below)</td>
+    </tr>
+    <tr>
+      <td>The program itself and its settings</td>
+      <td class="num">{% if report.system.bytes is not None %}{{ report.system.bytes|filesizeformat }}{% else %}n/a{% endif %}</td>
+      <td class="num">{% if report.db_bytes and report.system.bytes is not None %}{% widthratio report.system.bytes report.db_bytes 100 %}%{% endif %}</td>
+      <td>Users, settings, logins, sessions, logs and shared records (listed below)</td>
+    </tr>
+    {% if report.other_bytes is not None %}
+    <tr>
+      <td>PostgreSQL itself</td>
+      <td class="num">{{ report.other_bytes|filesizeformat }}</td>
+      <td class="num">{% widthratio report.other_bytes report.db_bytes 100 %}%</td>
+      <td>The database's own catalog and bookkeeping</td>
+    </tr>
+    {% endif %}
+  </tbody>
+</table>
+</div>
+</section>
+
+<section class="card settings-card">
+<h2>Saved backups, by kind</h2>
+{% if report.backups.by_kind %}
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="storage-backup-kinds">
+  <thead><tr><th>Kind</th><th>Backups</th><th>Size of the files</th></tr></thead>
+  <tbody>
+  {% for k in report.backups.by_kind %}
+    <tr><td>{{ k.label }}</td><td class="num">{{ k.count }}</td><td class="num">{{ k.bytes|filesizeformat }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>There are no saved backups.</p>
+{% endif %}
+</section>
+
+<section class="card settings-card">
+<h2>Profiles</h2>
+<p>{% if report.sizes_available %}Each size is an estimate: the database reports the size of whole tables, and each table is shared among the profiles in proportion to the size of their records. Indexes are included.{% else %}Number of records in each profile.{% endif %} A profile that was deleted but not yet removed for good is marked.</p>
+{% if report.profiles %}
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="storage-profiles">
+  <thead><tr><th>Profile</th><th>Program</th><th>Size (estimate)</th><th>Share</th><th>Records</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for p in report.profiles %}
+    <tr>
+      <td>{{ p.name }}{% if p.deleted %} <em>(deleted)</em>{% endif %}</td>
+      <td>{{ p.program_label }}</td>
+      <td class="num">{% if p.bytes is not None %}{{ p.bytes|filesizeformat }}{% else %}n/a{% endif %}</td>
+      <td class="num">{% if report.db_bytes and p.bytes is not None %}{% widthratio p.bytes report.db_bytes 100 %}%{% endif %}</td>
+      <td class="num">{{ p.rows }}</td>
+      <td class="wrap-cell"><details class="record-counts"><summary>{{ p.tables|length }} table{{ p.tables|length|pluralize }}</summary>{% for t in p.tables %}{{ t.label }}: {{ t.rows }} record{{ t.rows|pluralize }}{% if t.bytes is not None %}, {{ t.bytes|filesizeformat }}{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</details></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>No profile has any data yet.</p>
+{% endif %}
+{% if report.shared_rows %}<p>{{ report.shared_rows }} shared record{{ report.shared_rows|pluralize }} that belong to no profile are counted under the program itself.</p>{% endif %}
+</section>
+
+<section class="card settings-card">
+<h2>The program itself</h2>
+<p>The largest tables outside the profiles and the backups.</p>
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="storage-system">
+  <thead><tr><th>Table</th><th>Size</th></tr></thead>
+  <tbody>
+  {% for t in report.system.tables %}
+    <tr><td>{{ t.table }}</td><td class="num">{% if t.bytes is not None %}{{ t.bytes|filesizeformat }}{% else %}n/a{% endif %}</td></tr>
+  {% endfor %}
+  {% if report.system.rest_bytes %}
+    <tr><td>All other tables, shared records and empty profile tables</td><td class="num">{{ report.system.rest_bytes|filesizeformat }}</td></tr>
+  {% endif %}
+  </tbody>
+</table>
+</div>
+</section>
+{% endif %}
+{% endblock %}

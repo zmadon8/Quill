@@ -1,0 +1,198 @@
+"""Backups > Storage Used: admin only, measures only on a POST, never shows record contents, and the figures add up."""
+from io import StringIO
+from unittest import mock
+
+from django.apps import apps
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.db import connection
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.models import Profile
+from backups import registry, storage_usage
+from backups.models import BackupFile
+from diary.models import Subject
+from diary.tests.helpers import main_profile
+
+User = get_user_model()
+PASSWORD = "correct-horse-battery-9"
+SECRET_TEXT = "Confidential-Client-Strategy-XYZ"
+
+
+def make_backup(n, kind="daily", size=200):
+    raw = b"x" * size
+    return BackupFile.objects.create(
+        created_at=timezone.now(), kind=kind, filename=f"f{n}.json.gz", data=raw, size_bytes=len(raw), sha256="0" * 64
+    )
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class StorageUsagePageTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("boss", password=PASSWORD, is_superuser=True, is_staff=True)
+        self.alice = User.objects.create_user("alice", password=PASSWORD)
+
+    def test_signed_out_goes_to_login_and_non_admin_gets_403(self):
+        url = reverse("storage_usage")
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertEqual(self.client.post(url).status_code, 302)
+        self.client.login(username="alice", password=PASSWORD)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.post(url).status_code, 403)
+
+    def test_opening_the_page_measures_nothing(self):
+        self.client.login(username="boss", password=PASSWORD)
+        with mock.patch.object(storage_usage, "measure") as measure:
+            response = self.client.get(reverse("storage_usage"))
+        self.assertEqual(response.status_code, 200)
+        measure.assert_not_called()
+        self.assertContains(response, ">Calculate<")
+        self.assertNotContains(response, "Worked out at")
+
+    def test_calculate_shows_the_breakdown_and_no_record_text(self):
+        make_backup(1)
+        make_backup(2, kind="manual")
+        Subject.objects.create(profile=main_profile(), name=SECRET_TEXT)
+        other = Profile.objects.create(program="diary", name="Junior Diary")
+        Subject.objects.create(profile=other, name="Another")
+        self.client.login(username="boss", password=PASSWORD)
+        response = self.client.post(reverse("storage_usage"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Worked out at")
+        self.assertContains(response, "Saved backups")
+        self.assertContains(response, "Main")
+        self.assertContains(response, "Junior Diary")
+        self.assertContains(response, "Calculate Again")
+        self.assertNotContains(response, SECRET_TEXT)
+
+    def test_a_failure_shows_a_message_not_a_crash(self):
+        self.client.login(username="boss", password=PASSWORD)
+        with mock.patch.object(storage_usage, "measure", side_effect=RuntimeError("boom")):
+            response = self.client.post(reverse("storage_usage"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "could not be worked out")
+
+    def test_the_backups_page_links_to_it(self):
+        self.client.login(username="boss", password=PASSWORD)
+        self.assertContains(self.client.get(reverse("backup_list")), reverse("storage_usage"))
+
+
+class MeasureTests(TestCase):
+    def test_backups_and_profiles_are_reported(self):
+        make_backup(1, kind="daily", size=300)
+        make_backup(2, kind="daily", size=300)
+        make_backup(3, kind="manual", size=100)
+        main = main_profile()
+        junior = Profile.objects.create(program="diary", name="Junior Diary")
+        Subject.objects.create(profile=main, name="One")
+        Subject.objects.create(profile=main, name="Two")
+        Subject.objects.create(profile=junior, name="Three")
+
+        report = storage_usage.measure()
+
+        self.assertEqual(report["backups"]["count"], 3)
+        self.assertEqual(report["backups"]["payload_bytes"], 700)
+        by_kind = {k["kind"]: k for k in report["backups"]["by_kind"]}
+        self.assertEqual((by_kind["daily"]["count"], by_kind["daily"]["bytes"]), (2, 600))
+        self.assertEqual((by_kind["manual"]["count"], by_kind["manual"]["bytes"]), (1, 100))
+        profiles = {p["name"]: p for p in report["profiles"]}
+        self.assertEqual(profiles["Main"]["rows"], 2)
+        self.assertEqual(profiles["Junior Diary"]["rows"], 1)
+        self.assertFalse(profiles["Main"]["deleted"])
+        self.assertTrue(any(t["rows"] == 2 for t in profiles["Main"]["tables"]))
+
+    def test_a_deleted_profile_is_marked(self):
+        gone = Profile.objects.create(program="diary", name="Gone", deleted_at=timezone.now())
+        Subject.objects.create(profile=gone, name="Old")
+        report = storage_usage.measure()
+        self.assertTrue({p["name"]: p for p in report["profiles"]}["Gone"]["deleted"])
+
+    def test_no_backups_and_no_data(self):
+        report = storage_usage.measure()
+        self.assertEqual(report["backups"]["count"], 0)
+        self.assertEqual(report["backups"]["by_kind"], [])
+
+    @override_settings(DB_DISK_LIMIT_MB=0)
+    def test_without_a_disk_size_no_free_space_is_given(self):
+        report = storage_usage.measure()
+        self.assertIsNone(report["limit_bytes"])
+        self.assertIsNone(report["free_bytes"])
+
+    def test_every_profile_model_in_the_registry_really_has_a_profile_column(self):
+        for labels in registry.PROGRAM_PROFILE_MODELS.values():
+            for label in labels:
+                model = apps.get_model(label)
+                self.assertIn("profile", [f.name for f in model._meta.concrete_fields], label)
+
+    def test_every_model_with_a_profile_column_is_in_the_registry_or_listed_here(self):
+        # Profile-scoped models that are deliberately not in the registry (links, caches and per-person prefs, small and
+        # derived), so their space is counted under "the program itself".
+        not_in_registry = {
+            "accounts.ProfileMembership", "accounts.OfflineLink", "fees.StatsCache", "fees.FeesUserPrefs", "investments.InvestmentsStatsCache",
+        }
+        listed = {label for labels in registry.PROGRAM_PROFILE_MODELS.values() for label in labels}
+        missing = []
+        for model in apps.get_models():
+            if "profile" in [f.name for f in model._meta.concrete_fields] and model._meta.label not in listed:
+                if model._meta.label not in not_in_registry:
+                    missing.append(model._meta.label)
+        self.assertEqual(missing, [], "Add these to registry.PROGRAM_PROFILE_MODELS (or to not_in_registry here, with a reason)")
+
+
+@override_settings(DB_DISK_LIMIT_MB=1024)
+class PostgresFiguresTests(TestCase):
+    """Sizes exist only on PostgreSQL (CI and Render); on SQLite these checks are skipped."""
+
+    def setUp(self):
+        if connection.vendor != "postgresql":
+            self.skipTest("sizes need PostgreSQL")
+
+    def test_the_four_parts_add_up_to_the_database_size(self):
+        make_backup(1, size=5000)
+        Subject.objects.create(profile=main_profile(), name="One")
+        report = storage_usage.measure()
+        parts = report["backups"]["bytes"] + report["profiles_bytes"] + report["system"]["bytes"] + report["other_bytes"]
+        self.assertEqual(parts, report["db_bytes"])
+        self.assertGreater(report["db_bytes"], 0)
+
+    def test_the_profile_estimates_never_exceed_the_real_table_sizes(self):
+        Subject.objects.create(profile=main_profile(), name="One")
+        report = storage_usage.measure()
+        real = storage_usage._table_sizes()
+        subject_table = Subject._meta.db_table
+        profile_share = sum(t["bytes"] for p in report["profiles"] for t in p["tables"] if t["label"] == "Subjects")
+        self.assertLessEqual(profile_share, real[subject_table])
+        self.assertGreater(profile_share, 0)
+
+    def test_free_space_and_percent_use_the_disk_size(self):
+        report = storage_usage.measure()
+        self.assertEqual(report["limit_bytes"], 1024 * 1024 * 1024)
+        self.assertEqual(report["free_bytes"], report["limit_bytes"] - report["db_bytes"])
+        self.assertFalse(report["warn"])
+
+    @override_settings(DB_DISK_LIMIT_MB=1)
+    def test_a_nearly_full_disk_warns(self):
+        report = storage_usage.measure()
+        self.assertTrue(report["warn"])
+        self.assertTrue(any("close to the disk size" in h for h in report["hints"]))
+
+    def test_the_page_shows_sizes(self):
+        admin = User.objects.create_user("boss", password=PASSWORD, is_superuser=True)
+        self.client.force_login(admin)
+        with override_settings(SECURE_SSL_REDIRECT=False):
+            response = self.client.post(reverse("storage_usage"))
+        self.assertContains(response, "of 1.0")  # "... of 1.0 GB (x%)"
+        self.assertContains(response, "<meter")
+
+
+class StorageReportCommandTests(TestCase):
+    def test_the_command_lists_profiles_without_record_text(self):
+        Subject.objects.create(profile=main_profile(), name=SECRET_TEXT)
+        out = StringIO()
+        call_command("db_storage_report", stdout=out)
+        text = out.getvalue()
+        self.assertIn("Profiles (sizes are estimates", text)
+        self.assertIn("Main", text)
+        self.assertNotIn(SECRET_TEXT, text)
