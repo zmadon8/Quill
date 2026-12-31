@@ -6,8 +6,10 @@ import re
 
 from django.conf import settings
 from django.contrib import messages
-from django.http import FileResponse, JsonResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.permissions import admin_required
@@ -32,7 +34,7 @@ def _max_bytes():
     return settings.MAX_BACKUP_UPLOAD_MB * 1024 * 1024
 
 
-def render_backup_page(request, email_form=None, tab="saved"):
+def render_backup_page(request, email_form=None, tab="saved", extra=None):
     """The Admin Backups page: saved backups, and (a second section) email backups. ``email_form`` is a bound form after
     an error in the email section."""
     from mailer.views import email_context  # lazy: mailer imports accounts only
@@ -40,13 +42,14 @@ def render_backup_page(request, email_form=None, tab="saved"):
     backups = BackupFile.objects.defer("data").order_by("-created_at", "-id")
     logs = BackupLog.objects.select_related("created_by").order_by("-started_at", "-id")[:30]
     return render(request, "backups/backup_list.html", {
-        "backups": backups, "logs": logs, "offsite": services.offsite_status(), "tab": tab, **email_context(email_form),
+        "backups": backups, "logs": logs, "offsite": services.offsite_status(), "tab": tab, **email_context(email_form), **(extra or {}),
     })
 
 
 @admin_required
 def backup_list(request):
-    return render_backup_page(request, tab="email" if request.GET.get("tab") == "email" else "saved")
+    asked = request.GET.get("tab")
+    return render_backup_page(request, tab=asked if asked in ("email", "storage") else "saved")
 
 
 @admin_required
@@ -183,14 +186,20 @@ def restore_preview(request, pk):
 
 @admin_required
 @require_http_methods(["GET", "HEAD", "POST"])
-def storage_usage(request):
-    """Where the database's disk space goes. Nothing is measured until an Admin presses Calculate (a POST, so a link
-    preview or a page reload never starts it)."""
-    report = None
-    if request.method == "POST":
-        try:
-            report = storage.measure()
-        except Exception:
-            logger.exception("Storage usage could not be measured")
-            messages.error(request, "The storage figures could not be worked out. Try again, and see the server log if it keeps failing.")
-    return render(request, "backups/storage_usage.html", {"report": report})
+def backup_storage(request):
+    """Settings > Backup > Storage Used: where the database's disk space goes. Nothing is measured until an Admin presses Calculate
+    (a POST, so a link preview or a page reload never starts it). Export (CSV) measures again and sends the figures as a file."""
+    if request.method != "POST":
+        return redirect(reverse("backup_list") + "?tab=storage")
+    try:
+        report = storage.measure()
+    except Exception:
+        logger.exception("Storage usage could not be measured")
+        messages.error(request, "The storage figures could not be worked out. Try again, and see the server log if it keeps failing.")
+        report = None
+    if report is not None and request.POST.get("action") == "export":
+        stamp = timezone.localtime(report["measured_at"]).strftime("%Y%m%d-%H%M")
+        response = HttpResponse(storage.to_csv(report), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="storage-used-{stamp}.csv"'
+        return response
+    return render_backup_page(request, tab="storage", extra={"report": report})

@@ -4,7 +4,7 @@ from . import views
 
 urlpatterns = [
     path("backups/", views.backup_list, name="backup_list"),
-    path("backups/storage/", views.storage_usage, name="storage_usage"),
+    path("backups/storage/", views.backup_storage, name="backup_storage"),
     path("backups/now/", views.backup_now, name="backup_now"),
     path("backups/restore/", views.restore_upload, name="restore_upload"),
     path("backups/<int:pk>/download/", views.backup_download, name="backup_download"),

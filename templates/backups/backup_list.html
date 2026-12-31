@@ -6,8 +6,9 @@
 <h1 class="visually-hidden">Backups</h1>
 <div class="settings-layout" data-settings-sections data-initial="{{ tab }}">
 <nav class="settings-nav" aria-label="Sections of Backups">
-  <a href="?tab=saved" data-section-link="saved"{% if tab == "saved" %} class="on" aria-current="page"{% endif %}>Saved Backups</a>
-  <a href="?tab=email" data-section-link="email"{% if tab == "email" %} class="on" aria-current="page"{% endif %}>Email Backups</a>
+  <a href="{% url 'backup_list' %}?tab=saved" data-section-link="saved"{% if tab == "saved" %} class="on" aria-current="page"{% endif %}>Saved Backups</a>
+  <a href="{% url 'backup_list' %}?tab=email" data-section-link="email"{% if tab == "email" %} class="on" aria-current="page"{% endif %}>Email Backups</a>
+  <a href="{% url 'backup_list' %}?tab=storage" data-section-link="storage"{% if tab == "storage" %} class="on" aria-current="page"{% endif %}>Storage Used</a>
 </nav>
 <div class="settings-panels">
 
@@ -20,7 +21,6 @@
     <button type="submit">Backup Now</button>
   </form>
   <a href="{% url 'restore_upload' %}">Restore from a file on my computer</a>
-  <a href="{% url 'storage_usage' %}">Storage Used</a>
 </div>
 
 <h3 class="small-caps">Off-site copy</h3>
@@ -128,6 +128,8 @@
 {% if schedule.last_sent_at %}<p class="meta">Last successful send: {{ schedule.last_sent_at|date:"Y-m-d H:i" }} IST.</p>{% endif %}
 {% if schedule.enabled and due %}<p class="meta">Due at the next nightly run: {{ due_kinds|join:", " }}.</p>{% endif %}
 </section>
+
+{% include "backups/_storage_usage.html" %}
 
 </div>
 </div>

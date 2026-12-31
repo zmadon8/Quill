@@ -18,6 +18,9 @@ PostgreSQL only reports sizes per table, not per profile. A profile's figure is 
 (``pg_column_size``). The database total and the backups total are exact. On other databases (tests, local use) only row
 counts are available.
 """
+import csv
+import io
+
 from django.apps import apps
 from django.conf import settings
 from django.db import connection
@@ -332,3 +335,65 @@ def _hints(data):
     elif data["warn"]:
         hints.append("The database is close to the disk size. A disk can be enlarged in the Render dashboard but never made smaller.")
     return hints
+
+
+def _cell(value):
+    """A value for a CSV cell. Text that a spreadsheet would run as a formula (names are typed by users) gets a leading quote."""
+    if value is None:
+        return ""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
+def csv_rows(report):
+    """The whole report as rows of ``Section, Name, Detail, Records, Size (bytes), Note`` (sizes in bytes; empty where unknown)."""
+    rows = [["Section", "Name", "Detail", "Records", "Size (bytes)", "Note"]]
+
+    def add(section, name, detail="", records=None, size=None, note=""):
+        rows.append([section, name, detail, records, size, note])
+
+    stamp = timezone.localtime(report["measured_at"]).strftime("%Y-%m-%d %H:%M")
+    add("Summary", "Measured at", stamp)
+    add("Summary", "Database used", report["database_type"], None, report["db_bytes"])
+    add("Summary", "Disk size", "", None, report["limit_bytes"])
+    add("Summary", "Free space", "", None, report["free_bytes"])
+    backups = report["backups"]
+    add("Parts", "Saved backups", "", backups["count"], backups["bytes"], "Exact")
+    add("Parts", "Profiles (all)", "", len(report["profiles"]), report["profiles_bytes"], "Estimate")
+    add("Parts", "The program itself and its settings", "", None, report["system"]["bytes"])
+    add("Parts", "PostgreSQL itself", "", None, report["other_bytes"])
+    for kind in backups["by_kind"]:
+        add("Backups by kind", kind["label"], "", kind["count"], kind["bytes"])
+    for p in report["profiles"]:
+        note = "Estimate" + ("; deleted, waiting for removal" if p["deleted"] else "")
+        add("Profiles", p["name"], p["program_label"] or p["program"], p["rows"], p["bytes"], note)
+        for t in p["tables"]:
+            add("Profile tables", f"{p['name']} / {t['label']}", p["program_label"] or p["program"], t["rows"], t["bytes"], "Estimate")
+    for t in report["system"]["tables"]:
+        add("Program tables", t["table"], "", None, t["bytes"], t.get("note", ""))
+    if report["system"]["rest_bytes"]:
+        add("Program tables", "All other tables, shared records and empty profile tables", "", report["shared_rows"] or None, report["system"]["rest_bytes"])
+    inv = report["investments"]
+    if inv:
+        for i in inv["instruments"]:
+            add("Investments by investment", i["name"], f"{i['kind']}; {i['owner']}", i["rows"], i["bytes"], "Estimate")
+            for t in i["tables"]:
+                add("Investment tables by investment", f"{i['name']} / {t['label']}", i["owner"], t["rows"], t["bytes"], "Estimate")
+        for t in inv["tables"]:
+            add("Investment tables", t["table"], t["label"], t["rows"], t["bytes"])
+        for c in inv["catalogues"]:
+            add("Shared lists", c["table"], c["text"], c["rows"], c["bytes"])
+    for hint in report["hints"]:
+        add("Hints", hint)
+    return rows
+
+
+def to_csv(report):
+    """The report as CSV text (with a byte-order mark so Excel reads names in any script correctly)."""
+    out = io.StringIO()
+    out.write("\ufeff")
+    writer = csv.writer(out, lineterminator="\r\n")
+    for row in csv_rows(report):
+        writer.writerow([_cell(v) for v in row])
+    return out.getvalue()

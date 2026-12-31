@@ -190,7 +190,7 @@ Open Render > the service > **Shell**. Useful, safe ones:
 | `python manage.py check` | Checks the settings load. Changes nothing. |
 | `python manage.py backup_rehearsal` | Backs up, reads back, compares. Restores nothing. |
 | `python manage.py run_backup` | Makes a backup now. |
-| `python manage.py db_storage_report` | Database size, biggest tables and an estimate for each profile (no data shown). The same figures are on Backups > Storage Used. |
+| `python manage.py db_storage_report` | Database size, biggest tables and an estimate for each profile (no data shown). The same figures are on Settings > Backup > Storage Used. |
 | `python manage.py send_email_backups --force` | Sends every ticked emailed backup now. |
 | `python manage.py refresh_offline_copies` | Remakes the saved Offline copies. |
 | `python manage.py pdf_keepalive` | Renews the Microsoft sign-in and clears leftover PDF files. |

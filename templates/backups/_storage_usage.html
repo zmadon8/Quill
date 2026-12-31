@@ -1,15 +1,15 @@
-{% extends "base_suite_home.html" %}
-{% load static %}
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/settings.css' %}">{% endblock %}
-{% block title %}Storage Used - {{ program_label }}{% endblock %}
-{% block content %}
-<h1>Storage Used</h1>
-<p>This shows what uses the database's disk space: the saved backups, each profile's data, and everything else. It only reads sizes and counts, never your diary, fee or investment records. Nothing is measured until you press the button, and nothing is saved.</p>
-<form method="post" class="inline">
+{# The Storage Used tab of Settings > Backup (included by backup_list.html). Nothing is measured until Calculate is pressed. #}
+<div class="settings-panel-body" data-section="storage" id="section-storage">
+<section class="card settings-card">
+<h2>Storage Used</h2>
+<p>This shows what uses the database's disk space: the saved backups, each profile's data, and everything else. It only reads sizes and counts, never your diary, fee or investment records. Nothing is measured until you press <strong>Calculate</strong>, and nothing is saved.</p>
+<form method="post" action="{% url 'backup_storage' %}" class="inline">
   {% csrf_token %}
-  <button type="submit">{% if report %}Calculate Again{% else %}Calculate{% endif %}</button>
-  <a href="{% url 'backup_list' %}">Back to Backups</a>
+  <button type="submit" name="action" value="calculate">{% if report %}Calculate Again{% else %}Calculate{% endif %}</button>
+  {% if report %}<button type="submit" name="action" value="export" class="secondary">Export (CSV)</button>{% endif %}
 </form>
+{% if report %}<p class="meta">The export measures again, so it can differ slightly from what is shown. Sizes are in bytes.</p>{% endif %}
+</section>
 
 {% if report %}
 <p class="meta">Worked out at {{ report.measured_at|date:"Y-m-d H:i" }} IST.</p>
@@ -182,4 +182,4 @@
 </section>
 {% endif %}
 {% endif %}
-{% endblock %}
+</div>
