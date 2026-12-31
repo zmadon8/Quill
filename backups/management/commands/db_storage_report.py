@@ -120,7 +120,7 @@ class Command(BaseCommand):
 
         report = storage_usage.measure()
         self.stdout.write("")
-        self.stdout.write("Profiles (sizes are estimates; the same figures as Backups > Storage Used):")
+        self.stdout.write("Profiles (sizes are estimates; the same figures as Settings > Backup > Storage Used):")
         if not report["profiles"]:
             self.stdout.write("  No profile has any data.")
         for p in report["profiles"]:

@@ -38,19 +38,22 @@ class StorageUsagePageTests(TestCase):
         self.alice = User.objects.create_user("alice", password=PASSWORD)
 
     def test_signed_out_goes_to_login_and_non_admin_gets_403(self):
-        url = reverse("storage_usage")
+        url = reverse("backup_storage")
         self.assertEqual(self.client.get(url).status_code, 302)
         self.assertEqual(self.client.post(url).status_code, 302)
         self.client.login(username="alice", password=PASSWORD)
         self.assertEqual(self.client.get(url).status_code, 403)
         self.assertEqual(self.client.post(url).status_code, 403)
+        self.assertEqual(self.client.post(url, {"action": "export"}).status_code, 403)
 
     def test_opening_the_page_measures_nothing(self):
         self.client.login(username="boss", password=PASSWORD)
         with mock.patch.object(storage_usage, "measure") as measure:
-            response = self.client.get(reverse("storage_usage"))
+            response = self.client.get(reverse("backup_list"), {"tab": "storage"})
         self.assertEqual(response.status_code, 200)
         measure.assert_not_called()
+        self.assertNotContains(response, "Export (CSV)")
+        self.assertContains(response, 'data-section-link="storage"')
         self.assertContains(response, ">Calculate<")
         self.assertNotContains(response, "Worked out at")
 
@@ -61,7 +64,7 @@ class StorageUsagePageTests(TestCase):
         other = Profile.objects.create(program="diary", name="Junior Diary")
         Subject.objects.create(profile=other, name="Another")
         self.client.login(username="boss", password=PASSWORD)
-        response = self.client.post(reverse("storage_usage"))
+        response = self.client.post(reverse("backup_storage"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Worked out at")
         self.assertContains(response, "Saved backups")
@@ -73,13 +76,49 @@ class StorageUsagePageTests(TestCase):
     def test_a_failure_shows_a_message_not_a_crash(self):
         self.client.login(username="boss", password=PASSWORD)
         with mock.patch.object(storage_usage, "measure", side_effect=RuntimeError("boom")):
-            response = self.client.post(reverse("storage_usage"))
+            response = self.client.post(reverse("backup_storage"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "could not be worked out")
 
-    def test_the_backups_page_links_to_it(self):
+    def test_it_is_a_tab_of_settings_backup(self):
         self.client.login(username="boss", password=PASSWORD)
-        self.assertContains(self.client.get(reverse("backup_list")), reverse("storage_usage"))
+        page = self.client.get(reverse("backup_list")).content.decode()
+        self.assertIn('data-section-link="storage"', page)
+        self.assertIn('data-section="storage"', page)
+        self.assertIn('data-initial="saved"', page)
+        # After Calculate the page is the Backup page again, on the Storage Used tab, under the Backup settings tab.
+        after = self.client.post(reverse("backup_storage")).content.decode()
+        self.assertIn('data-initial="storage"', after)
+        self.assertIn('data-section-link="saved"', after)
+        tabs = after.split('class="subnav"')[1].split("</nav>")[0]
+        self.assertIn('class="on" aria-current="page">Backup</a>', tabs)
+
+    def test_the_old_address_opens_the_tab(self):
+        self.client.login(username="boss", password=PASSWORD)
+        response = self.client.get(reverse("backup_storage"))
+        self.assertRedirects(response, reverse("backup_list") + "?tab=storage")
+
+    def test_export_is_a_csv_file_without_record_text(self):
+        make_backup(1)
+        Subject.objects.create(profile=main_profile(), name=SECRET_TEXT)
+        Profile.objects.create(program="diary", name="=HYPERLINK(\"http://x\")")
+        self.client.login(username="boss", password=PASSWORD)
+        response = self.client.post(reverse("backup_storage"), {"action": "export"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response["Content-Type"])
+        self.assertRegex(response["Content-Disposition"], r'attachment; filename="storage-used-\d{8}-\d{4}\.csv"')
+        text = response.content.decode("utf-8-sig")
+        self.assertTrue(text.startswith("Section,Name,Detail,Records,Size (bytes),Note"))
+        self.assertIn("Saved backups", text)
+        self.assertIn("Main", text)
+        self.assertNotIn(SECRET_TEXT, text)
+
+    def test_export_failure_shows_a_message(self):
+        self.client.login(username="boss", password=PASSWORD)
+        with mock.patch.object(storage_usage, "measure", side_effect=RuntimeError("boom")):
+            response = self.client.post(reverse("backup_storage"), {"action": "export"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "could not be worked out")
 
 
 class MeasureTests(TestCase):
@@ -144,6 +183,26 @@ class MeasureTests(TestCase):
         self.assertEqual(missing, [], "Add these to registry.PROGRAM_PROFILE_MODELS (or to not_in_registry here, with a reason)")
 
 
+class CsvTests(TestCase):
+    def test_names_that_a_spreadsheet_would_run_as_formulas_are_quoted(self):
+        for text in ("=SUM(A1)", "+1", "-1", "@x"):
+            self.assertEqual(storage_usage._cell(text), "'" + text)
+        self.assertEqual(storage_usage._cell("Main"), "Main")
+        self.assertEqual(storage_usage._cell(None), "")
+        self.assertEqual(storage_usage._cell(-5), -5)
+
+    def test_every_row_has_six_columns_and_profiles_are_included(self):
+        Profile.objects.create(program="diary", name="=evil")
+        Subject.objects.create(profile=Profile.objects.get(name="=evil"), name="x")
+        report = storage_usage.measure()
+        rows = storage_usage.csv_rows(report)
+        self.assertTrue(all(len(r) == 6 for r in rows))
+        self.assertIn("Profiles", {r[0] for r in rows})
+        text = storage_usage.to_csv(report)
+        self.assertIn("'=evil", text)
+        self.assertNotIn(",=evil", text)
+
+
 class InvestmentBreakdownTests(TestCase):
     def setUp(self):
         self.shared = Instrument.objects.create(name="Tata Steel", kind="share", code="TATASTEEL")
@@ -183,7 +242,7 @@ class InvestmentBreakdownTests(TestCase):
     def test_the_page_shows_them(self):
         admin = User.objects.create_user("boss", password=PASSWORD, is_superuser=True)
         self.client.force_login(admin)
-        response = self.client.post(reverse("storage_usage"))
+        response = self.client.post(reverse("backup_storage"))
         self.assertContains(response, "Investment prices, by investment")
         self.assertContains(response, "Tata Steel")
         self.assertContains(response, "Shared lists of every fund and share")
@@ -249,7 +308,7 @@ class PostgresFiguresTests(TestCase):
         admin = User.objects.create_user("boss", password=PASSWORD, is_superuser=True)
         self.client.force_login(admin)
         with override_settings(SECURE_SSL_REDIRECT=False):
-            response = self.client.post(reverse("storage_usage"))
+            response = self.client.post(reverse("backup_storage"))
         self.assertContains(response, "of 1.0")  # "... of 1.0 GB (x%)"
         self.assertContains(response, "<meter")
 
