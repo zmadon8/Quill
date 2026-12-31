@@ -113,7 +113,8 @@ class PrunePageTests(InvTestCase):
         self.client.post(self.url, {"action": "prune_years", "years": "2", "confirm": "1", "reason": "tidy"})
         left = list(Price.objects.filter(instrument=self.reliance).values_list("date", flat=True))
         self.assertLess(len(left), 10)                       # about one a year
-        self.assertTrue(all(day.month == 3 for day in left), left)
+        years = [catalogue._year_end_for(day) for day in left]
+        self.assertEqual(len(years), len(set(years)), left)      # one price for each financial year, and nothing else
         self.assertTrue(CatalogueHistory.objects.filter(record_type="prices_pruned", reason="tidy").exists())
 
     def test_a_bad_number_of_years_says_so_and_removes_nothing(self):

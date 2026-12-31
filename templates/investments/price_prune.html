@@ -10,7 +10,7 @@
   <li>Prices dated before <b>{{ preview.cutoff|date:"j M Y" }}</b> ({{ years }} years ago) are pruned. Everything from that day on is left as it is.</li>
   <li>Fetched daily prices removed: <b>{{ preview.remove }}</b>. They can be brought back with &ldquo;Fetch the price history from&rdquo; an earlier date.</li>
   {% if preview.remove_uploaded %}<li><label class="chk"><input type="checkbox" name="include_uploaded" value="1"> Also remove the <b>{{ preview.remove_uploaded }}</b> uploaded price{{ preview.remove_uploaded|pluralize }}</label> <span class="hint">(they are not in the backup and cannot be fetched again; upload the file again to restore them)</span></li>{% endif %}
-  <li>Kept: <b>{{ preview.kept_pinned }}</b> price{{ preview.kept_pinned|pluralize }} on pinned dates (31 March and transaction dates) and <b>{{ preview.kept_year_end }}</b> more, the last stored price on or before 31 March of each year. Hand-entered prices, your transactions and every other record are not touched.</li>
+  <li>Kept: <b>{{ preview.kept_pinned }}</b> price{{ preview.kept_pinned|pluralize }} on pinned dates (31 March and transaction dates) and <b>{{ preview.kept_year_end }}</b> more, the last stored price on or before 31 March of each year (if there is no price on 31 March itself, the latest one before it). Hand-entered prices, your transactions and every other record are not touched.</li>
 </ul>
 <p class="hint">Prices are shared, so this applies to every profile that holds {{ inst.name }}. Charts and figures that need a day in between (for example a value on a date that is not a 31 March) will use the nearest earlier price that is kept.</p>
 <label>Reason (optional) <input name="reason" size="30"></label>
