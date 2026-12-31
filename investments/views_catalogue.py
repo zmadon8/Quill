@@ -241,6 +241,18 @@ def price_action(request, pk):
             preview["own"] = bool(preview["first"]) and preview["first"] == catalogue.first_purchase_date(inst, profile=profile)
             return page(request, "investments/price_trim.html", {"page_title_text": "Remove older prices", "inst": inst,
                                                                  "preview": preview, "next": back}, selectors=False)
+    elif action == "prune_years":
+        try:
+            years = int((request.POST.get("years") or "").strip())
+        except ValueError:
+            years = None
+        if request.POST.get("confirm"):
+            n = catalogue.prune_to_year_ends(user, inst, years, include_uploaded=bool(request.POST.get("include_uploaded")), reason=reason)
+            messages.success(request, f"{n} older price{'s' if n != 1 else ''} removed. Pinned dates and each 31 March are kept; "
+                                      "fetch from an earlier date to bring the rest back.")
+        else:
+            return page(request, "investments/price_prune.html", {"page_title_text": "Prune price history", "inst": inst, "years": years,
+                                                                  "preview": catalogue.prune_years_preview(inst, years), "next": back}, selectors=False)
     elif action == "clear_prices":
         if request.POST.get("confirm"):
             n = catalogue.clear_price_history(user, inst, include_uploaded=bool(request.POST.get("include_uploaded")),
