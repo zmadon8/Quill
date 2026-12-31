@@ -4,8 +4,8 @@
 {% block title %}Start Screens - {{ site_name }}{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">Start Screens</h1>
-{# One page: the four parts (opening the site, then each program) are shown together, one under the other. data-show-all keeps the
-   unsaved-changes notes of static/js/settings-sections.js but stops it hiding all but one part. #}
+{% comment %} One page: the four parts (opening the site, then each program) are shown together, one under the other. data-show-all keeps the
+   unsaved-changes notes of static/js/settings-sections.js but stops it hiding all but one part. {% endcomment %}
 <div class="settings-layout" data-settings-sections data-show-all>
   <nav class="settings-nav" aria-label="Pages of this tab">
     <a href="{% url 'my_settings' %}?tab=display">My Display</a>
