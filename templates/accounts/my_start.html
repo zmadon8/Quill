@@ -4,12 +4,14 @@
 {% block title %}Start Screens - {{ site_name }}{% endblock %}
 {% block content %}
 <h1 class="visually-hidden">Start Screens</h1>
-<div class="settings-layout" data-settings-sections data-initial="site">
-  <nav class="settings-nav" aria-label="Sections of this page">
-    <a href="#section-site" data-section-link="site" class="on" aria-current="page">When I open the site</a>
-    {% if diary_form %}<a href="#section-diary" data-section-link="diary">{{ diary_name }}</a>{% endif %}
-    {% if fees_form %}<a href="#section-fees" data-section-link="fees">{{ fees_name }}</a>{% endif %}
-    {% if inv_profile %}<a href="#section-investments" data-section-link="investments">{{ investments_name }}</a>{% endif %}
+{# One page: the four parts (opening the site, then each program) are shown together, one under the other. data-show-all keeps the
+   unsaved-changes notes of static/js/settings-sections.js but stops it hiding all but one part. #}
+<div class="settings-layout" data-settings-sections data-show-all>
+  <nav class="settings-nav" aria-label="Pages of this tab">
+    <a href="{% url 'my_settings' %}?tab=display">My Display</a>
+    <a href="{% url 'my_settings' %}?tab=display#section-home">My Home Page</a>
+    <a href="{% url 'my_settings' %}?tab=start" class="on" aria-current="page">Start Screens</a>
+    {% if user.is_admin %}<a href="{% url 'settings' %}">Names</a>{% endif %}
   </nav>
   <div class="settings-panels">
 

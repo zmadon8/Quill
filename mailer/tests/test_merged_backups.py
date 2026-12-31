@@ -71,7 +71,7 @@ class MergedBackupsTests(TestCase):
         self.client.force_login(self.admin)
         html = self.client.get(reverse("backup_list")).content.decode()
         nav = html.split('class="subnav"')[1].split("</nav>")[0]
-        for label in ("Users &amp; Profiles", "Account and Profile View", "Backup", "Display", "Start Screens"):
+        for label in ("Users &amp; Profiles", "Account and Profile View", "Backup", "Display"):
             self.assertIn(">%s</a>" % label, nav)
         self.assertNotIn("Email Backups", nav)
         self.assertNotIn("Import", nav)

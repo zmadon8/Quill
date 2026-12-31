@@ -136,12 +136,12 @@ class HeaderStyleTests(TestCase):
 @override_settings(SECURE_SSL_REDIRECT=False)
 class SuiteHeaderTests(TestCase):
     """The main Home page header is words too: just Help (no Settings item; the user name opens settings). Settings is one row of tabs over every settings page: Users &
-    Profiles (Admin), Account and Profile View, Backup (Admin), Display, Start Screens and one tab per program the user can open.
+    Profiles (Admin), Account and Profile View, Backup (Admin), Display (which holds Start Screens) and one tab per program the user can open.
     The user name in the header opens My settings."""
 
     GROUPS = ("Help",)
-    ADMIN_TABS = ["Users &amp; Profiles", "Account and Profile View", "Backup", "Display", "Start Screens", "Case Law Diary"]
-    USER_TABS = ["Account and Profile View", "Display", "Start Screens", "Case Law Diary"]
+    ADMIN_TABS = ["Users &amp; Profiles", "Account and Profile View", "Backup", "Display", "Case Law Diary"]
+    USER_TABS = ["Account and Profile View", "Display", "Case Law Diary"]
 
     def setUp(self):
         self.admin = join_main(User.objects.create_user("adam", password=PASSWORD, is_superuser=True), "editor")
@@ -196,7 +196,7 @@ class SuiteHeaderTests(TestCase):
                                    ("admin_profile_access", "", "Users &amp; Profiles"), ("my_settings", "", "Account and Profile View"),
                                    ("password_change", "", "Account and Profile View"), ("backup_list", "", "Backup"),
                                    ("settings", "", "Display"), ("my_settings", "?tab=display", "Display"),
-                                   ("my_settings", "?tab=start", "Start Screens"), ("profile_settings", "", "Case Law Diary")):
+                                   ("my_settings", "?tab=start", "Display"), ("profile_settings", "", "Case Law Diary")):
             html = self.page(name, query)
             nav = html.split('class="subnav"')[1].split("</nav>")[0]
             on = re.findall(r'class="on" aria-current="page">([^<]+)</a>', nav)
@@ -206,8 +206,9 @@ class SuiteHeaderTests(TestCase):
         for name in ("user_list", "user_create"):
             self.assertEqual(self.second_row(name), ["Users", "Profiles", "Profile Access"], name)
         self.assertEqual(self.second_row("profile_list"), ["Users", "Profiles", "Profile Access"])
-        self.assertEqual(self.second_row("settings"), ["My Display", "My Home Page", "Names"])
-        self.assertEqual(self.second_row("my_settings", "?tab=display"), ["My Display", "My Home Page", "Names"])
+        self.assertEqual(self.second_row("settings"), ["My Display", "My Home Page", "Start Screens", "Names"])
+        self.assertEqual(self.second_row("my_settings", "?tab=display"), ["My Display", "My Home Page", "Start Screens", "Names"])
+        self.assertEqual(self.second_row("my_settings", "?tab=start"), ["My Display", "My Home Page", "Start Screens", "Names"])
         self.assertEqual(self.second_row("my_settings"), [])
 
     def test_the_old_email_backups_and_import_tabs_are_gone(self):
@@ -244,6 +245,6 @@ class SuiteHeaderTests(TestCase):
         self.assertEqual(self.tabs("my_settings"), self.USER_TABS)
         loner = User.objects.create_user("lone", password=PASSWORD)  # no program profile: only the personal tabs
         self.client.force_login(loner)
-        self.assertEqual(self.tabs("my_settings"), ["Account and Profile View", "Display", "Start Screens"])
+        self.assertEqual(self.tabs("my_settings"), ["Account and Profile View", "Display"])
         self.assertNotIn('aria-label="Case Law Diary"', self.header())
         self.assertEqual(self.client.get(reverse("user_list")).status_code, 403)
