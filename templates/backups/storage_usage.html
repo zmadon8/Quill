@@ -117,7 +117,7 @@
   <thead><tr><th>Table</th><th>Size</th></tr></thead>
   <tbody>
   {% for t in report.system.tables %}
-    <tr><td>{{ t.table }}</td><td class="num">{% if t.bytes is not None %}{{ t.bytes|filesizeformat }}{% else %}n/a{% endif %}</td></tr>
+    <tr><td>{{ t.table }}{% if t.note %}<br><span class="meta">{{ t.note }}</span>{% endif %}</td><td class="num">{% if t.bytes is not None %}{{ t.bytes|filesizeformat }}{% else %}n/a{% endif %}</td></tr>
   {% endfor %}
   {% if report.system.rest_bytes %}
     <tr><td>All other tables, shared records and empty profile tables</td><td class="num">{{ report.system.rest_bytes|filesizeformat }}</td></tr>
@@ -126,5 +126,60 @@
 </table>
 </div>
 </section>
+{% if report.investments %}
+<section class="card settings-card">
+<h2>Investment prices, by investment</h2>
+<p>Fetched closing prices are kept one row per investment per day, so they are usually the largest Investments tables. This splits the investment tables that are not tied to a profile by investment. It is part of "The program itself", not extra space. {% if report.sizes_available %}Each size is an estimate, worked out the same way as for profiles.{% endif %}</p>
+{% if report.investments.instruments %}
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="storage-investments">
+  <thead><tr><th>Investment</th><th>Kind</th><th>Owner</th><th>Size (estimate)</th><th>Records</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for i in report.investments.instruments %}
+    <tr>
+      <td>{{ i.name }}{% if i.code %} <span class="meta">{{ i.code }}</span>{% endif %}</td>
+      <td>{{ i.kind }}</td>
+      <td>{{ i.owner }}</td>
+      <td class="num">{% if i.bytes is not None %}{{ i.bytes|filesizeformat }}{% else %}n/a{% endif %}</td>
+      <td class="num">{{ i.rows }}</td>
+      <td class="wrap-cell"><details class="record-counts"><summary>{{ i.tables|length }} table{{ i.tables|length|pluralize }}</summary>{% for t in i.tables %}{{ t.label }}: {{ t.rows }} record{{ t.rows|pluralize }}{% if t.bytes is not None %}, {{ t.bytes|filesizeformat }}{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</details></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if report.investments.instrument_count > report.investments.instruments|length %}<p>Showing the largest {{ report.investments.instruments|length }} of {{ report.investments.instrument_count }} investments.</p>{% endif %}
+{% else %}
+<p>No investment has price data yet.</p>
+{% endif %}
+
+<h3 class="small-caps">By table</h3>
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="storage-investment-tables">
+  <thead><tr><th>Table</th><th>Records</th><th>Size</th></tr></thead>
+  <tbody>
+  {% for t in report.investments.tables %}
+    <tr><td>{{ t.label }} <span class="meta">{{ t.table }}</span></td><td class="num">{{ t.rows }}</td><td class="num">{% if t.bytes is not None %}{{ t.bytes|filesizeformat }}{% else %}n/a{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if report.investments.catalogues %}
+<h3 class="small-caps">Shared lists of every fund and share</h3>
+<p>These belong to no single investment. They hold every scheme and security on the exchange lists, so that you can search for one when adding an investment. They can be fetched again and are not in backups.</p>
+<div class="table-wrap admin-wrap">
+<table class="admin-table" data-table-id="storage-catalogues">
+  <thead><tr><th>List</th><th>Records</th><th>Size</th></tr></thead>
+  <tbody>
+  {% for c in report.investments.catalogues %}
+    <tr><td>{{ c.text }} <span class="meta">{{ c.table }}</span></td><td class="num">{{ c.rows }}</td><td class="num">{% if c.bytes is not None %}{{ c.bytes|filesizeformat }}{% else %}n/a{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+</section>
+{% endif %}
 {% endif %}
 {% endblock %}
