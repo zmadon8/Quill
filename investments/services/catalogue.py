@@ -350,6 +350,89 @@ def trim_before_first_purchase(user, instrument, reason=""):
     return removed
 
 
+PRUNE_MAX_YEARS = 60
+
+
+def _year_end_for(day):
+    """The 31 March that closes the financial year ``day`` falls in (1 April to 31 March)."""
+    end = datetime.date(day.year, 3, 31)
+    return end if day <= end else datetime.date(day.year + 1, 3, 31)
+
+
+def prune_years_preview(instrument, years, today=None):
+    """What "prune to pinned dates and 31 March" would do for one shared investment, for every date before ``years`` years ago.
+
+    Kept: the dates of its pinned prices, and for each financial year the last stored price on or before 31 March. Everything else older
+    than the cutoff goes. Fetched rows (``api``, ``helper``) are removed; uploaded rows only when chosen (they are not in the backup and
+    cannot be fetched again). Hand-entered prices live in another table and are never touched. Refused for an index, for a private or
+    alternative investment, and while a required pinned price is missing (reports would lose it)."""
+    from investments.models import KIND_INDEX
+    from investments.services import pins, pruning
+
+    out = {"years": years, "cutoff": None, "remove": 0, "remove_uploaded": 0, "kept_pinned": 0, "kept_year_end": 0, "problem": ""}
+    if instrument.kind == KIND_INDEX:
+        out["problem"] = "An index is compared with purchases of every investment, so its history is never pruned this way."
+        return out
+    if instrument.profile_id is not None or instrument.kind == "alternative":
+        out["problem"] = "This investment has no fetched price history to prune."
+        return out
+    if not isinstance(years, int) or years < pruning.MIN_YEARS or years > PRUNE_MAX_YEARS:
+        out["problem"] = f"Enter a whole number of years from {pruning.MIN_YEARS} to {PRUNE_MAX_YEARS} (alerts, the 52-week range and short charts need the last {pruning.MIN_YEARS})."
+        return out
+    cutoff = pruning.cutoff_date(years, today)
+    out["cutoff"] = cutoff
+    if instrument.pk in pins.blocked_instrument_ids(cutoff):
+        out["problem"] = ("A pinned price that reports need is missing for this investment, so its history is left alone. "
+                          "Open Price history and choose Re-pin from stored prices, then try again.")
+        return out
+    pinned = set(PinnedPrice.objects.filter(instrument=instrument).values_list("trading_date", flat=True))
+    rows = list(Price.objects.filter(instrument=instrument, date__lt=cutoff).values_list("pk", "date", "source"))
+    last_in_year = {}
+    for _pk, day, _src in rows:
+        end = _year_end_for(day)
+        if end < cutoff and day > last_in_year.get(end, datetime.date.min):
+            last_in_year[end] = day
+    year_ends = set(last_in_year.values())
+    doomed_fetched, doomed_uploaded, doomed_ids_fetched, doomed_ids_uploaded = 0, 0, [], []
+    for pk, day, src in rows:
+        if day in pinned or day in year_ends:
+            out["kept_pinned"] += 1 if day in pinned else 0
+            out["kept_year_end"] += 1 if (day in year_ends and day not in pinned) else 0
+            continue
+        if src == "upload":
+            doomed_uploaded += 1
+            doomed_ids_uploaded.append(pk)
+        else:
+            doomed_fetched += 1
+            doomed_ids_fetched.append(pk)
+    out["remove"], out["remove_uploaded"] = doomed_fetched, doomed_uploaded
+    out["_ids_fetched"], out["_ids_uploaded"] = doomed_ids_fetched, doomed_ids_uploaded
+    return out
+
+
+def prune_to_year_ends(user, instrument, years, include_uploaded=False, reason="", today=None):
+    """Delete the older prices :func:`prune_years_preview` lists. They can be brought back with :func:`fetch_from` (fetched ones)."""
+    from investments.services import locks
+
+    require_editor(user)
+    preview = prune_years_preview(instrument, years, today)
+    if preview["problem"]:
+        raise InvestmentsError("NOT_APPLICABLE", preview["problem"], 409)
+    ids = list(preview["_ids_fetched"]) + (list(preview["_ids_uploaded"]) if include_uploaded else [])
+    removed = 0
+    try:
+        with locks.heavy("price_import"):
+            for i in range(0, len(ids), 5000):
+                with transaction.atomic():
+                    removed += Price.objects.filter(pk__in=ids[i:i + 5000], instrument=instrument).delete()[0]
+    except locks.Busy as exc:
+        raise InvestmentsError("BUSY", "Prices are being updated or imported just now. Try again in a minute.", 503) from exc
+    log(user, instrument, "prices_pruned", None, f"before {preview['cutoff']} ({years} years)", f"{removed} rows", "",
+        reason or "kept pinned dates and 31 March")
+    fetch.bump_version()
+    return removed
+
+
 def clear_preview(instrument):
     """What "clear the price history" of one shared investment would delete. Fetched rows always go; uploaded and hand-entered prices only
     when chosen; pinned prices (31 March and transaction dates, which reports depend on) are always kept."""

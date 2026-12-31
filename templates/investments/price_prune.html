@@ -1,0 +1,19 @@
+{% extends "investments/base_investments.html" %}
+{# Prune the stored prices of one shared investment to its pinned dates and each 31 March, for every date older than N years: what goes, then the confirmation. #}
+{% block inv_content %}
+<div class="page-head"><h1>Prune the price history of {{ inst.name }}</h1></div>
+{% if preview.problem %}<div class="ban al"><span>{{ preview.problem }}</span></div>
+<div class="acts-row"><a class="btn q" href="{{ next }}">Back</a></div>
+{% else %}
+<form method="post" action="{% url 'investments_price_action' inst.pk %}">{% csrf_token %}<input type="hidden" name="action" value="prune_years"><input type="hidden" name="confirm" value="1"><input type="hidden" name="years" value="{{ years }}"><input type="hidden" name="next" value="{{ next }}">
+<ul>
+  <li>Prices dated before <b>{{ preview.cutoff|date:"j M Y" }}</b> ({{ years }} years ago) are pruned. Everything from that day on is left as it is.</li>
+  <li>Fetched daily prices removed: <b>{{ preview.remove }}</b>. They can be brought back with &ldquo;Fetch the price history from&rdquo; an earlier date.</li>
+  {% if preview.remove_uploaded %}<li><label class="chk"><input type="checkbox" name="include_uploaded" value="1"> Also remove the <b>{{ preview.remove_uploaded }}</b> uploaded price{{ preview.remove_uploaded|pluralize }}</label> <span class="hint">(they are not in the backup and cannot be fetched again; upload the file again to restore them)</span></li>{% endif %}
+  <li>Kept: <b>{{ preview.kept_pinned }}</b> price{{ preview.kept_pinned|pluralize }} on pinned dates (31 March and transaction dates) and <b>{{ preview.kept_year_end }}</b> more, the last stored price on or before 31 March of each year. Hand-entered prices, your transactions and every other record are not touched.</li>
+</ul>
+<p class="hint">Prices are shared, so this applies to every profile that holds {{ inst.name }}. Charts and figures that need a day in between (for example a value on a date that is not a 31 March) will use the nearest earlier price that is kept.</p>
+<label>Reason (optional) <input name="reason" size="30"></label>
+<div class="acts-row"><button class="btn dng" type="submit"{% if not preview.remove and not preview.remove_uploaded %} disabled{% endif %}>Prune {{ preview.remove }} price{{ preview.remove|pluralize }}</button><a class="btn q" href="{{ next }}">Cancel</a></div></form>
+{% endif %}
+{% endblock %}
